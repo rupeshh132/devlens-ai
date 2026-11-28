@@ -534,6 +534,52 @@ public class LearnProfileService {
                 .filter(a -> matchesGoalTrack(examGoal, lookup.get(a.getMockTestId())))
                 .collect(Collectors.toList());
 
+        // Pre-compute chronological attempt order (oldest -> newest) for score progression & retake deltas
+        List<Map<String, Object>> scoreTrend = new ArrayList<>();
+        Map<UUID, Integer> attemptNumById = new HashMap<>();
+        Map<UUID, Double> deltaPctByAttemptId = new HashMap<>();
+        Map<UUID, Double> prevBestByAttemptId = new HashMap<>();
+        Map<UUID, Double> bestPctByTest = new HashMap<>();
+        Map<UUID, Integer> countByTest = new HashMap<>();
+
+        List<LearnTestAttempt> chronological = new ArrayList<>(completed);
+        Collections.reverse(chronological);
+        for (LearnTestAttempt att : chronological) {
+            com.devlens.learn.entity.LearnMockTest test = testMap.get(att.getMockTestId());
+            int totalMarks = (test != null && test.getTotalMarks() != null && test.getTotalMarks() > 0)
+                    ? test.getTotalMarks() : 100;
+            java.math.BigDecimal rawScore = att.getScore() != null ? att.getScore() : java.math.BigDecimal.ZERO;
+            double pct = Math.round(((rawScore.doubleValue() / totalMarks) * 100.0) * 10.0) / 10.0;
+            int c = att.getCorrectAnswers() != null ? att.getCorrectAnswers() : 0;
+            int w = att.getWrongAnswers() != null ? att.getWrongAnswers() : 0;
+            double acc = (c + w) > 0 ? Math.round(((c * 100.0) / (c + w)) * 10.0) / 10.0 : 0.0;
+
+            int attemptNumber = countByTest.merge(att.getMockTestId(), 1, Integer::sum);
+            Double prevBest = bestPctByTest.get(att.getMockTestId());
+            if (prevBest != null) {
+                prevBestByAttemptId.put(att.getId(), prevBest);
+                deltaPctByAttemptId.put(att.getId(), Math.round((pct - prevBest) * 10.0) / 10.0);
+            }
+            bestPctByTest.put(att.getMockTestId(), prevBest == null ? pct : Math.max(prevBest, pct));
+            attemptNumById.put(att.getId(), attemptNumber);
+
+            Map<String, Object> trendPoint = new LinkedHashMap<>();
+            trendPoint.put("attemptId", att.getId());
+            trendPoint.put("testId", att.getMockTestId());
+            trendPoint.put("title", test != null ? test.getTitle() : "Mock Test");
+            trendPoint.put("testType", test != null && test.getTestType() != null ? test.getTestType() : "FULL");
+            trendPoint.put("score", rawScore);
+            trendPoint.put("maxMarks", totalMarks);
+            trendPoint.put("percentage", pct);
+            trendPoint.put("accuracy", acc);
+            trendPoint.put("attemptNumber", attemptNumber);
+            trendPoint.put("submittedAt", att.getSubmittedAt());
+            scoreTrend.add(trendPoint);
+        }
+        if (scoreTrend.size() > 10) {
+            scoreTrend = new ArrayList<>(scoreTrend.subList(scoreTrend.size() - 10, scoreTrend.size()));
+        }
+
         // Aggregate subject stats (correct, wrong, partial, total, netScore, maxMarks)
         Map<String, java.math.BigDecimal[]> subjectAgg = new LinkedHashMap<>();
         List<Map<String, Object>> recentHistory = new ArrayList<>();
@@ -562,6 +608,7 @@ public class LearnProfileService {
                 h.put("attemptId", att.getId());
                 h.put("testId", att.getMockTestId());
                 h.put("title", test != null ? test.getTitle() : "Mock Test");
+                h.put("testType", test != null && test.getTestType() != null ? test.getTestType() : "FULL");
                 h.put("score", rawScore);
                 h.put("totalMarks", totalMarks);
                 h.put("maxMarks", totalMarks);
@@ -569,6 +616,11 @@ public class LearnProfileService {
                 h.put("correctAnswers", att.getCorrectAnswers() != null ? att.getCorrectAnswers() : 0);
                 h.put("wrongAnswers", att.getWrongAnswers() != null ? att.getWrongAnswers() : 0);
                 h.put("submittedAt", att.getSubmittedAt());
+                h.put("attemptNumber", attemptNumById.getOrDefault(att.getId(), 1));
+                if (prevBestByAttemptId.containsKey(att.getId())) {
+                    h.put("previousBestPercentage", prevBestByAttemptId.get(att.getId()));
+                    h.put("scoreDeltaPercentage", deltaPctByAttemptId.get(att.getId()));
+                }
                 recentHistory.add(h);
             }
 
@@ -710,6 +762,7 @@ public class LearnProfileService {
         resp.put("recentMistakes", recentMistakes);
         resp.put("weakChapters", weakChapters);
         resp.put("recentHistory", recentHistory);
+        resp.put("scoreTrend", scoreTrend);
         resp.put("timeAutopsy", timeAutopsy);
         return resp;
     }

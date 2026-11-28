@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Clock, Trophy, Play, CheckCircle, Search, Loader2, Lock, AlertCircle, RefreshCw, BookOpen, ChevronLeft, ChevronRight, Filter } from 'lucide-react';
+import { Clock, Trophy, Play, CheckCircle, Search, Loader2, Lock, AlertCircle, RefreshCw, BookOpen, ChevronLeft, ChevronRight, Filter, Plus } from 'lucide-react';
 import { learnApi, fetchLearnProfileCached } from '../../../lib/learn-api';
 import { usePremium } from '../../../hooks/usePremium';
 import { PaywallModal } from '../../../components/learn/PaywallModal';
+import { CustomPracticeModal } from '../../../components/learn/CustomPracticeModal';
 
 interface MockTest {
   id: string;
@@ -13,6 +14,9 @@ interface MockTest {
   free: boolean;
   taken: boolean;
   score?: number;
+  latestScore?: number;
+  attemptsCount?: number;
+  customDrill?: boolean;
   subject?: string;
   testType?: string;
   classLevel?: string;
@@ -94,6 +98,8 @@ export function TestsPage() {
   const [loading, setLoading] = useState<boolean>(initialCache.tests.length === 0);
   const [error, setError] = useState<string>('');
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [paywallSource, setPaywallSource] = useState<'tests' | 'custom'>('tests');
+  const [customBuilderOpen, setCustomBuilderOpen] = useState(false);
   const { isPremium, loading: premiumLoading } = usePremium();
 
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
@@ -238,6 +244,7 @@ export function TestsPage() {
 
   const handleStart = (test: MockTest) => {
     if (isTestLocked(test)) {
+      setPaywallSource('tests');
       setPaywallOpen(true);
       return;
     }
@@ -269,6 +276,7 @@ export function TestsPage() {
         { id: 'PART_TEST', label: 'Part / Cumulative Tests' },
         { id: 'DPP', label: 'Daily Practice (DPPs)' },
         { id: 'PYQ_MOCK', label: 'Shift / Year PYQ Mocks' },
+        { id: 'CUSTOM_DRILL', label: 'My Custom Drills' },
       ];
     }
     return [
@@ -279,6 +287,7 @@ export function TestsPage() {
       { id: 'PRE_BOARD', label: 'All India Pre-Board Series' },
       { id: 'KVS_NVS', label: 'KVS & NVS National Series' },
       { id: 'TOP_SCHOOLS', label: 'Top Schools Model Papers' },
+      { id: 'CUSTOM_DRILL', label: 'My Custom Drills' },
     ];
   }, [isCompetitiveGoal, isJeeAdvGoal, isNeetGoal, isSeniorSecondary]);
 
@@ -287,10 +296,24 @@ export function TestsPage() {
       <PaywallModal
         isOpen={paywallOpen}
         onClose={() => setPaywallOpen(false)}
-        featureName="Premium Mock Tests"
-        featureDescription={isCompetitiveGoal
+        featureName={paywallSource === 'custom' ? 'Unlimited Custom Mini-Tests' : 'Premium Mock Tests'}
+        featureDescription={paywallSource === 'custom'
+          ? 'Free students get 1 Custom Chapter/Topic Mini-Test per day. Upgrade to PrepLens Pro for unlimited custom drills across every chapter & difficulty.'
+          : isCompetitiveGoal
           ? 'Unlock all NTA/IIT/NMC synchronized full-length CBT mocks, chapter-wise drills, DPPs, and speed-accuracy analytics.'
           : 'Unlock all 500+ authentic CBSE mock tests and get a detailed step-by-step marking rubric and AI Weakness Report after every attempt. Free users get access to the first 2 tests.'}
+      />
+
+      <CustomPracticeModal
+        isOpen={customBuilderOpen}
+        onClose={() => setCustomBuilderOpen(false)}
+        examGoal={examGoal}
+        isPremium={isPremium}
+        onCreated={(testId) => navigate(`/learn/test/${testId}`)}
+        onUpgradeRequested={() => {
+          setPaywallSource('custom');
+          setPaywallOpen(true);
+        }}
       />
 
       {/* Header */}
@@ -312,17 +335,27 @@ export function TestsPage() {
               : `Authentic board format papers (${isSeniorSecondary ? '70/80 Marks' : '80 Marks'} / 3 Hours, Sections A to E) & Chapter-Wise Mastery Drills with model answers & marking schemes.`}
           </p>
         </div>
-        {!loading && (
+        <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
           <button
             type="button"
-            onClick={() => loadTests(true)}
-            className="inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-xs transition-colors"
-            title="Refresh mock tests"
+            onClick={() => setCustomBuilderOpen(true)}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
-            Refresh Tests
+            <Plus className="w-3.5 h-3.5" />
+            Build Chapter Mini-Test
           </button>
-        )}
+          {!loading && (
+            <button
+              type="button"
+              onClick={() => loadTests(true)}
+              className="inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-xs transition-colors"
+              title="Refresh mock tests"
+            >
+              <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
+              Refresh Tests
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Free user notice */}
@@ -330,8 +363,8 @@ export function TestsPage() {
         <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 shadow-xs">
           <Lock className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5 sm:mt-0" />
           <div className="flex-1">
-            <p className="text-amber-900 font-bold text-sm">Free plan: First {FREE_TEST_LIMIT} tests unlocked per subject</p>
-            <p className="text-amber-800 text-xs mt-0.5">Upgrade to PrepLens Pro to unlock 500+ full-length papers with AI marking rubrics.</p>
+            <p className="text-amber-900 font-bold text-sm">Free plan: First {FREE_TEST_LIMIT} tests unlocked per subject + 1 Custom Mini-Test / day</p>
+            <p className="text-amber-800 text-xs mt-0.5">Upgrade to PrepLens Pro to unlock 500+ full-length papers & unlimited custom chapter drills.</p>
           </div>
           <button
             onClick={() => navigate('/learn/pricing')}
@@ -512,11 +545,15 @@ export function TestsPage() {
                           </span>
                         )}
                         <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg ${
-                          test.testType === 'CHAPTER_WISE'
+                          test.testType === 'CUSTOM_DRILL'
+                            ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                            : test.testType === 'CHAPTER_WISE'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : 'text-slate-600 bg-slate-100'
                         }`}>
-                          {test.testType === 'CHAPTER_WISE'
+                          {test.testType === 'CUSTOM_DRILL'
+                            ? 'Custom Mini-Test'
+                            : test.testType === 'CHAPTER_WISE'
                             ? 'Chapter-Wise Mock'
                             : test.testType === 'PART_TEST'
                             ? 'Part / Cumulative'
@@ -582,9 +619,14 @@ export function TestsPage() {
                     {test.taken && !locked ? (
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Score</p>
+                          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                            {(test.attemptsCount || 0) > 1 ? `Best (${test.attemptsCount} runs)` : 'Score'}
+                          </p>
                           <p className="text-base font-black text-slate-900">
                             {test.score} <span className="text-xs text-slate-500 font-semibold">/ {test.totalMarks}</span>
+                            {(test.attemptsCount || 0) > 1 && test.latestScore != null && (
+                              <span className="ml-2 text-[11px] font-bold text-slate-500">Latest: {test.latestScore}</span>
+                            )}
                           </p>
                         </div>
                         <button

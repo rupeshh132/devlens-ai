@@ -56,6 +56,9 @@ public class LearnMockTest {
     @Column(name = "syllabus_version")
     private String syllabusVersion;
 
+    @Column(name = "created_by_user_id")
+    private UUID createdByUserId;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

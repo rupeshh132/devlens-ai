@@ -36,13 +36,32 @@ public class MockTestService {
     private final com.devlens.learn.repository.LearnTopicRepository topicRepository;
     private final ObjectMapper objectMapper;
 
+    public static final int FREE_CUSTOM_DRILL_DAILY_LIMIT = 1;
+
     public List<LearnMockTest> getAvailableTests(UUID examTypeId) {
-        return mockTestRepository.findByExamTypeId(examTypeId);
+        return mockTestRepository.findByExamTypeId(examTypeId).stream()
+                .filter(t -> t.getCreatedByUserId() == null)
+                .collect(Collectors.toList());
     }
 
     public LearnMockTest getTestDetails(UUID mockTestId) {
-        return mockTestRepository.findById(mockTestId)
+        return getTestDetails(mockTestId, null);
+    }
+
+    public LearnMockTest getTestDetails(UUID mockTestId, UUID viewerUserId) {
+        LearnMockTest test = mockTestRepository.findById(mockTestId)
                 .orElseThrow(() -> new com.devlens.api.exception.ResourceNotFoundException("Mock test not found: " + mockTestId));
+        if (viewerUserId != null) {
+            verifyTestAccess(test, viewerUserId);
+        }
+        return test;
+    }
+
+    private void verifyTestAccess(LearnMockTest mockTest, UUID viewerUserId) {
+        if (mockTest != null && mockTest.getCreatedByUserId() != null
+                && (viewerUserId == null || !mockTest.getCreatedByUserId().equals(viewerUserId))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Private custom drill belongs to another student.");
+        }
     }
 
     public LearnTestAttempt getAttemptDetails(UUID attemptId) {
@@ -207,6 +226,11 @@ public class MockTestService {
             }
         }
 
+        // Hide private custom drills owned by other students
+        tests = tests.stream()
+                .filter(t -> t.getCreatedByUserId() == null || t.getCreatedByUserId().equals(userId))
+                .collect(Collectors.toList());
+
         tests.sort(Comparator
                 .comparing(LearnMockTest::isFree).reversed()
                 .thenComparing(t -> t.getId().toString()));
@@ -225,15 +249,21 @@ public class MockTestService {
             dto.setClassLevel(test.getClassLevel() != null ? test.getClassLevel() : "Class 9");
             dto.setPaperPairId(test.getPaperPairId());
             dto.setPaperNumber(test.getPaperNumber());
+            dto.setCustomDrill(test.getCreatedByUserId() != null || "CUSTOM_DRILL".equalsIgnoreCase(test.getTestType()));
             
-            // Find highest score among attempts for this test
-            Optional<LearnTestAttempt> bestAttempt = userAttempts.stream()
+            List<LearnTestAttempt> completedForTest = userAttempts.stream()
                 .filter(a -> a.getMockTestId().equals(test.getId()) && "COMPLETED".equals(a.getStatus()))
+                .collect(Collectors.toList());
+            dto.setAttemptsCount(completedForTest.size());
+
+            // Find highest score & latest score among completed attempts for this test
+            Optional<LearnTestAttempt> bestAttempt = completedForTest.stream()
                 .max(Comparator.comparing(a -> a.getScore() != null ? a.getScore() : java.math.BigDecimal.ZERO));
                 
             if (bestAttempt.isPresent()) {
                 dto.setTaken(true);
                 dto.setScore(bestAttempt.get().getScore());
+                dto.setLatestScore(completedForTest.get(0).getScore());
             } else {
                 dto.setTaken(false);
             }
@@ -245,6 +275,8 @@ public class MockTestService {
     public LearnTestAttempt startTest(UUID userId, UUID mockTestId) {
         LearnMockTest mockTest = mockTestRepository.findById(mockTestId)
                 .orElseThrow(() -> new com.devlens.api.exception.ResourceNotFoundException("Mock test not found: " + mockTestId));
+
+        verifyTestAccess(mockTest, userId);
 
         if (!mockTest.isFree()) {
             com.devlens.learn.entity.LearnUser user = userRepository.findById(userId)
@@ -267,7 +299,14 @@ public class MockTestService {
     }
 
     public List<Map<String, Object>> getTestQuestions(UUID mockTestId) {
+        return getTestQuestions(mockTestId, null);
+    }
+
+    public List<Map<String, Object>> getTestQuestions(UUID mockTestId, UUID viewerUserId) {
         LearnMockTest mockTest = mockTestRepository.findById(mockTestId).orElse(null);
+        if (viewerUserId != null) {
+            verifyTestAccess(mockTest, viewerUserId);
+        }
         List<LearnTestQuestion> testQuestions = testQuestionRepository.findByMockTestIdOrderByOrderIndexAsc(mockTestId);
         
         List<UUID> questionIds = testQuestions.stream().map(LearnTestQuestion::getQuestionId).collect(Collectors.toList());
@@ -732,5 +771,270 @@ public class MockTestService {
             if (!trimmed.isEmpty()) tokens.add(trimmed);
         }
         return tokens;
+    }
+
+    private static final Set<String> OBJECTIVE_TYPES = Set.of(
+            "MCQ", "SCQ", "MSQ", "NUMERICAL", "INTEGER", "ASSERTION_REASON", "STATEMENT"
+    );
+
+    private record CustomPoolEntry(
+            LearnQuestion question,
+            LearnTestQuestion templateLink,
+            LearnMockTest sourceTest,
+            String subject,
+            String chapter,
+            String difficulty
+    ) {}
+
+    private String resolveFallbackTitleToken(String examGoal) {
+        if (examGoal == null) return null;
+        String gUpper = examGoal.toUpperCase();
+        if (gUpper.contains("12")) return "Class 12";
+        if (gUpper.contains("11")) return "Class 11";
+        if (gUpper.contains("10")) return "Class 10";
+        if (gUpper.contains("9")) return "Class 9";
+        if (gUpper.contains("JEE") && (gUpper.contains("ADV") || gUpper.contains("IIT"))) return "JEE Advanced";
+        if (gUpper.contains("JEE")) return "JEE Main";
+        if (gUpper.contains("NEET")) return "NEET";
+        return null;
+    }
+
+    private String resolveEffectiveChapter(LearnQuestion q, LearnMockTest sourceTest) {
+        if (q != null && q.getChapter() != null && !q.getChapter().isBlank()) {
+            return q.getChapter().trim();
+        }
+        if (sourceTest != null && sourceTest.getTitle() != null) {
+            String title = sourceTest.getTitle();
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("Chapter\\s*Mock:\\s*(.+?)\\s*-\\s*Set\\s*\\d+", java.util.regex.Pattern.CASE_INSENSITIVE)
+                    .matcher(title);
+            if (m.find() && m.group(1) != null && !m.group(1).isBlank()) {
+                return m.group(1).trim();
+            }
+        }
+        return "General";
+    }
+
+    private List<LearnMockTest> findCuratedTrackTests(String examGoal, Set<UUID> examTypeIds) {
+        List<LearnMockTest> trackTests = !examTypeIds.isEmpty()
+                ? mockTestRepository.findByExamTypeIdIn(examTypeIds).stream()
+                        .filter(t -> t.getCreatedByUserId() == null)
+                        .collect(Collectors.toList())
+                : new ArrayList<>();
+        if (trackTests.isEmpty()) {
+            String token = resolveFallbackTitleToken(examGoal);
+            if (token != null) {
+                trackTests = mockTestRepository.findAll().stream()
+                        .filter(t -> t.getCreatedByUserId() == null)
+                        .filter(t -> t.getTitle() != null && t.getTitle().contains(token))
+                        .collect(Collectors.toList());
+            }
+        }
+        return trackTests;
+    }
+
+    private List<CustomPoolEntry> loadTrackQuestionPool(com.devlens.learn.entity.LearnUser user) {
+        String examGoal = user.getExamGoal() != null ? user.getExamGoal() : "";
+        Set<UUID> examTypeIds = resolveAllMatchingExamTypeIds(examGoal);
+        List<LearnMockTest> trackTests = findCuratedTrackTests(examGoal, examTypeIds);
+        if (trackTests.isEmpty()) return Collections.emptyList();
+
+        Map<UUID, LearnMockTest> testById = trackTests.stream()
+                .collect(Collectors.toMap(LearnMockTest::getId, t -> t, (a, b) -> a));
+        List<LearnTestQuestion> links = testQuestionRepository.findByMockTestIdIn(testById.keySet());
+        if (links.isEmpty()) return Collections.emptyList();
+
+        Map<UUID, LearnTestQuestion> firstLinkByQuestion = new LinkedHashMap<>();
+        for (LearnTestQuestion link : links) {
+            if (link.getQuestionId() != null) {
+                firstLinkByQuestion.putIfAbsent(link.getQuestionId(), link);
+            }
+        }
+        if (firstLinkByQuestion.isEmpty()) return Collections.emptyList();
+
+        List<LearnQuestion> loadedQuestions = questionRepository.findAllById(firstLinkByQuestion.keySet());
+        List<CustomPoolEntry> objectivePool = new ArrayList<>();
+        List<CustomPoolEntry> fallbackPool = new ArrayList<>();
+
+        for (LearnQuestion q : loadedQuestions) {
+            if (q == null || q.getQuestionText() == null || q.getQuestionText().isBlank()) continue;
+            LearnTestQuestion tq = firstLinkByQuestion.get(q.getId());
+            LearnMockTest sourceTest = tq != null ? testById.get(tq.getMockTestId()) : null;
+            String subj = resolveEffectiveSubject(tq, q);
+            String chap = resolveEffectiveChapter(q, sourceTest);
+            String diff = q.getDifficulty() != null && !q.getDifficulty().isBlank()
+                    ? q.getDifficulty().trim().toUpperCase()
+                    : "MEDIUM";
+            CustomPoolEntry entry = new CustomPoolEntry(q, tq, sourceTest, subj, chap, diff);
+            String qType = q.getQuestionType() != null ? q.getQuestionType().trim().toUpperCase() : "MCQ";
+            if (OBJECTIVE_TYPES.contains(qType)) {
+                objectivePool.add(entry);
+            }
+            fallbackPool.add(entry);
+        }
+        return !objectivePool.isEmpty() ? objectivePool : fallbackPool;
+    }
+
+    public Map<String, Object> getCustomPracticeOptions(UUID userId) {
+        com.devlens.learn.entity.LearnUser user = userRepository.findById(userId)
+                .orElseThrow(() -> new com.devlens.api.exception.ResourceNotFoundException("User not found"));
+
+        List<CustomPoolEntry> pool = loadTrackQuestionPool(user);
+        Map<String, Set<String>> chaptersBySubject = new LinkedHashMap<>();
+        Map<String, Integer> subjectCounts = new LinkedHashMap<>();
+        Map<String, Integer> difficultyCounts = new LinkedHashMap<>();
+
+        for (CustomPoolEntry e : pool) {
+            subjectCounts.merge(e.subject(), 1, Integer::sum);
+            chaptersBySubject.computeIfAbsent(e.subject(), k -> new TreeSet<>(String.CASE_INSENSITIVE_ORDER)).add(e.chapter());
+            difficultyCounts.merge(e.difficulty(), 1, Integer::sum);
+        }
+
+        long usedToday = mockTestRepository.countByCreatedByUserIdAndTestTypeIgnoreCaseAndCreatedAtAfter(
+                userId,
+                "CUSTOM_DRILL",
+                LocalDateTime.now().toLocalDate().atStartOfDay()
+        );
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("examGoal", user.getExamGoal() != null ? user.getExamGoal() : "");
+        resp.put("subjects", new ArrayList<>(subjectCounts.keySet()));
+        resp.put("subjectQuestionCounts", subjectCounts);
+        Map<String, List<String>> chaptersMap = new LinkedHashMap<>();
+        chaptersBySubject.forEach((k, v) -> chaptersMap.put(k, new ArrayList<>(v)));
+        resp.put("chaptersBySubject", chaptersMap);
+        resp.put("difficultyCounts", difficultyCounts);
+        resp.put("totalAvailableQuestions", pool.size());
+        resp.put("isPaidUser", user.isPaidUser());
+        resp.put("freeUsedToday", usedToday);
+        resp.put("freeDailyLimit", FREE_CUSTOM_DRILL_DAILY_LIMIT);
+        resp.put("quotaRemaining", user.isPaidUser() ? -1 : Math.max(0, FREE_CUSTOM_DRILL_DAILY_LIMIT - (int) usedToday));
+        return resp;
+    }
+
+    @Transactional
+    public Map<String, Object> createCustomPracticeTest(UUID userId, Map<String, Object> body) {
+        com.devlens.learn.entity.LearnUser user = userRepository.findById(userId)
+                .orElseThrow(() -> new com.devlens.api.exception.ResourceNotFoundException("User not found"));
+
+        LocalDateTime startOfToday = LocalDateTime.now().toLocalDate().atStartOfDay();
+        long usedToday = mockTestRepository.countByCreatedByUserIdAndTestTypeIgnoreCaseAndCreatedAtAfter(
+                userId, "CUSTOM_DRILL", startOfToday
+        );
+        if (!user.isPaidUser() && usedToday >= FREE_CUSTOM_DRILL_DAILY_LIMIT) {
+            throw new IllegalStateException("FREE_CUSTOM_DRILL_LIMIT_REACHED");
+        }
+
+        List<String> selectedSubjects = extractStringList(body != null ? body.get("subjects") : null);
+        List<String> selectedChapters = extractStringList(body != null ? body.get("chapters") : null);
+        String difficulty = body != null && body.get("difficulty") instanceof String d && !d.isBlank()
+                ? d.trim().toUpperCase()
+                : "ALL";
+        int requestedCount = body != null && body.get("questionCount") instanceof Number n
+                ? Math.max(5, Math.min(30, n.intValue()))
+                : 15;
+
+        List<CustomPoolEntry> pool = loadTrackQuestionPool(user);
+        List<CustomPoolEntry> filtered = pool.stream()
+                .filter(e -> selectedSubjects.isEmpty() || selectedSubjects.stream().anyMatch(s -> s.equalsIgnoreCase(e.subject())))
+                .filter(e -> selectedChapters.isEmpty() || selectedChapters.stream().anyMatch(c -> c.equalsIgnoreCase(e.chapter())))
+                .filter(e -> "ALL".equals(difficulty) || difficulty.equalsIgnoreCase(e.difficulty()))
+                .collect(Collectors.toList());
+
+        if (filtered.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No matching questions found for selected filters.");
+        }
+
+        Collections.shuffle(filtered);
+        List<CustomPoolEntry> picked = filtered.subList(0, Math.min(requestedCount, filtered.size()));
+
+        int durationMins = body != null && body.get("durationMins") instanceof Number dm
+                ? Math.max(5, Math.min(180, dm.intValue()))
+                : Math.max(10, (int) Math.round(picked.size() * 1.5));
+
+        String goal = user.getExamGoal() != null ? user.getExamGoal() : "General";
+        boolean isCompetitive = goal.toLowerCase().contains("jee") || goal.toLowerCase().contains("neet");
+        java.math.BigDecimal testNegative = isCompetitive ? new java.math.BigDecimal("1.00") : java.math.BigDecimal.ZERO;
+
+        int totalMarks = 0;
+        for (CustomPoolEntry e : picked) {
+            int qm = (e.templateLink() != null && e.templateLink().getMarks() != null)
+                    ? e.templateLink().getMarks()
+                    : (e.question().getMarks() != null ? e.question().getMarks() : (isCompetitive ? 4 : 1));
+            totalMarks += qm;
+        }
+
+        Set<UUID> examTypeIds = resolveAllMatchingExamTypeIds(goal);
+        UUID primaryExamTypeId = !examTypeIds.isEmpty()
+                ? examTypeIds.iterator().next()
+                : (picked.get(0).sourceTest() != null ? picked.get(0).sourceTest().getExamTypeId() : null);
+
+        String subjectSummary = selectedSubjects.size() == 1
+                ? selectedSubjects.get(0)
+                : (selectedSubjects.isEmpty() ? "Mixed" : "Multi-Subject");
+        String titleSuffix = !selectedChapters.isEmpty()
+                ? (selectedChapters.size() == 1 ? selectedChapters.get(0) : selectedChapters.size() + " Chapters")
+                : subjectSummary;
+
+        LearnMockTest customTest = new LearnMockTest();
+        customTest.setExamTypeId(primaryExamTypeId);
+        customTest.setTitle("Custom Drill (" + goal + "): " + titleSuffix + " (" + picked.size() + " Qs)");
+        customTest.setDurationMins(durationMins);
+        customTest.setTotalMarks(totalMarks);
+        customTest.setNegativeMarking(testNegative);
+        customTest.setFree(true);
+        customTest.setSubject(subjectSummary);
+        customTest.setTestType("CUSTOM_DRILL");
+        customTest.setClassLevel(goal);
+        customTest.setCreatedByUserId(userId);
+        customTest.setInstructions("Personal zero-LLM Custom Chapter/Topic Mini-Test generated from your active syllabus track.");
+        LearnMockTest savedTest = mockTestRepository.save(customTest);
+
+        List<LearnTestQuestion> testQuestions = new ArrayList<>();
+        for (int i = 0; i < picked.size(); i++) {
+            CustomPoolEntry e = picked.get(i);
+            int qm = (e.templateLink() != null && e.templateLink().getMarks() != null)
+                    ? e.templateLink().getMarks()
+                    : (e.question().getMarks() != null ? e.question().getMarks() : (isCompetitive ? 4 : 1));
+            java.math.BigDecimal qNeg = resolveEffectiveNegativeMarksStatic(e.sourceTest(), e.templateLink(), e.question());
+            if (isCompetitive && qNeg.compareTo(java.math.BigDecimal.ZERO) == 0) {
+                qNeg = testNegative;
+            }
+            LearnTestQuestion tq = new LearnTestQuestion();
+            tq.setMockTestId(savedTest.getId());
+            tq.setQuestionId(e.question().getId());
+            tq.setOrderIndex(i + 1);
+            tq.setMarks(qm);
+            tq.setNegativeMarks(qNeg);
+            tq.setSubjectLabel(e.subject());
+            tq.setSectionName(e.subject());
+            testQuestions.add(tq);
+        }
+        testQuestionRepository.saveAll(testQuestions);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("testId", savedTest.getId());
+        result.put("title", savedTest.getTitle());
+        result.put("questionCount", picked.size());
+        result.put("totalMarks", totalMarks);
+        result.put("durationMins", durationMins);
+        result.put("freeUsedToday", usedToday + 1);
+        result.put("freeDailyLimit", FREE_CUSTOM_DRILL_DAILY_LIMIT);
+        return result;
+    }
+
+    private List<String> extractStringList(Object raw) {
+        List<String> list = new ArrayList<>();
+        if (raw instanceof Collection<?> col) {
+            for (Object item : col) {
+                if (item != null) {
+                    String s = String.valueOf(item).trim();
+                    if (!s.isEmpty() && !"ALL".equalsIgnoreCase(s)) {
+                        list.add(s);
+                    }
+                }
+            }
+        }
+        return list;
     }
 }

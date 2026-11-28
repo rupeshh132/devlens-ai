@@ -292,4 +292,64 @@ class LearnProfileServiceTest {
         List<String> afterCheck = learnProfileService.updateTopicProgress(userId, "math-calc-1", true, null);
         assertEquals(List.of("chem-atom-2", "math-calc-1"), afterCheck);
     }
+
+    @Test
+    void scoreTrendAndRetakeDeltaCalculatedChronologically() {
+        UUID userId = UUID.randomUUID();
+        UUID jeeTestId = UUID.randomUUID();
+
+        LearnUser user = new LearnUser();
+        user.setId(userId);
+        user.setExamGoal("JEE Mains");
+
+        com.devlens.learn.entity.LearnMockTest jeeTest = new com.devlens.learn.entity.LearnMockTest();
+        jeeTest.setId(jeeTestId);
+        jeeTest.setTitle("JEE Main Physics Drill");
+        jeeTest.setClassLevel("JEE Mains");
+        jeeTest.setTotalMarks(100);
+        jeeTest.setTestType("CUSTOM_DRILL");
+
+        LearnTestAttempt older = new LearnTestAttempt();
+        older.setId(UUID.randomUUID());
+        older.setUserId(userId);
+        older.setMockTestId(jeeTestId);
+        older.setStatus("COMPLETED");
+        older.setScore(new BigDecimal("40"));
+        older.setCorrectAnswers(10);
+        older.setWrongAnswers(10);
+        older.setSubmittedAt(LocalDateTime.now().minusHours(3));
+
+        LearnTestAttempt newerRetake = new LearnTestAttempt();
+        newerRetake.setId(UUID.randomUUID());
+        newerRetake.setUserId(userId);
+        newerRetake.setMockTestId(jeeTestId);
+        newerRetake.setStatus("COMPLETED");
+        newerRetake.setScore(new BigDecimal("70"));
+        newerRetake.setCorrectAnswers(14);
+        newerRetake.setWrongAnswers(2);
+        newerRetake.setSubmittedAt(LocalDateTime.now());
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(testAttemptRepository.findByUserIdOrderByStartedAtDesc(userId))
+                .thenReturn(List.of(newerRetake, older));
+        when(mockTestRepository.findAllById(any()))
+                .thenReturn(List.of(jeeTest));
+
+        Map<String, Object> summary = learnProfileService.getCompetitiveAnalyticsSummary(userId);
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> trend = (List<Map<String, Object>>) summary.get("scoreTrend");
+        assertEquals(2, trend.size());
+        assertEquals(40.0, ((Number) trend.get(0).get("percentage")).doubleValue(), 0.05);
+        assertEquals(70.0, ((Number) trend.get(1).get("percentage")).doubleValue(), 0.05);
+        assertEquals(50.0, ((Number) trend.get(0).get("accuracy")).doubleValue(), 0.05);
+        assertEquals(87.5, ((Number) trend.get(1).get("accuracy")).doubleValue(), 0.05);
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> history = (List<Map<String, Object>>) summary.get("recentHistory");
+        assertEquals(2, history.size());
+        assertEquals(2, ((Number) history.get(0).get("attemptNumber")).intValue());
+        assertEquals(40.0, ((Number) history.get(0).get("previousBestPercentage")).doubleValue(), 0.05);
+        assertEquals(30.0, ((Number) history.get(0).get("scoreDeltaPercentage")).doubleValue(), 0.05);
+    }
 }

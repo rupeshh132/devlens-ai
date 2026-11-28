@@ -1,9 +1,11 @@
 package com.devlens.learn.service;
 
+import com.devlens.learn.entity.LearnExamType;
 import com.devlens.learn.entity.LearnMockTest;
 import com.devlens.learn.entity.LearnQuestion;
 import com.devlens.learn.entity.LearnTestAttempt;
 import com.devlens.learn.entity.LearnTestQuestion;
+import com.devlens.learn.entity.LearnUser;
 import com.devlens.learn.repository.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -12,6 +14,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -180,5 +183,119 @@ class MockTestCompetitiveEvaluatorTest {
         List<Map<String, Object>> revQuestions = (List<Map<String, Object>>) review.get("questions");
         assertEquals(1, revQuestions.size());
         assertEquals(42, revQuestions.get(0).get("timeSpentSeconds"));
+    }
+
+    @Test
+    void customPracticeCreatesPrivateTrackDrillAndEnforcesIsolationAndFreeQuota() {
+        UUID studentId = UUID.randomUUID();
+        UUID otherStudentId = UUID.randomUUID();
+        UUID examTypeId = UUID.randomUUID();
+        UUID sourceTestId = UUID.randomUUID();
+        UUID customTestId = UUID.randomUUID();
+
+        LearnUser student = new LearnUser();
+        student.setId(studentId);
+        student.setExamGoal("JEE Mains");
+        student.setSubscriptionPlan("FREE");
+
+        LearnUser otherStudent = new LearnUser();
+        otherStudent.setId(otherStudentId);
+        otherStudent.setExamGoal("JEE Mains");
+        otherStudent.setSubscriptionPlan("FREE");
+
+        LearnExamType examType = new LearnExamType();
+        examType.setId(examTypeId);
+        examType.setName("JEE Mains");
+        examType.setSlug("jee-mains");
+
+        LearnMockTest sourceTest = new LearnMockTest();
+        sourceTest.setId(sourceTestId);
+        sourceTest.setExamTypeId(examTypeId);
+        sourceTest.setTitle("JEE Mains Full Test 1");
+        sourceTest.setSubject("Physics");
+        sourceTest.setClassLevel("JEE Mains");
+
+        List<LearnQuestion> poolQuestions = new ArrayList<>();
+        List<LearnTestQuestion> sourceLinks = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            UUID qId = UUID.randomUUID();
+            LearnQuestion q = new LearnQuestion();
+            q.setId(qId);
+            q.setSubject("Physics");
+            q.setChapter("Electrostatics");
+            q.setDifficulty("MEDIUM");
+            q.setQuestionType("MCQ");
+            q.setQuestionText("Electrostatics Q" + i);
+            q.setMarks(4);
+            poolQuestions.add(q);
+
+            LearnTestQuestion link = new LearnTestQuestion();
+            link.setMockTestId(sourceTestId);
+            link.setQuestionId(qId);
+            link.setMarks(4);
+            link.setSubjectLabel("Physics");
+            sourceLinks.add(link);
+        }
+
+        when(userRepository.findById(studentId)).thenReturn(Optional.of(student));
+        when(userRepository.findById(otherStudentId)).thenReturn(Optional.of(otherStudent));
+        when(examTypeRepository.findBySlug("jee-mains")).thenReturn(Optional.of(examType));
+        when(mockTestRepository.findByExamTypeIdIn(Set.of(examTypeId))).thenReturn(List.of(sourceTest));
+        when(testQuestionRepository.findByMockTestIdIn(Set.of(sourceTestId))).thenReturn(sourceLinks);
+        when(questionRepository.findAllById(any())).thenReturn(poolQuestions);
+        when(mockTestRepository.countByCreatedByUserIdAndTestTypeIgnoreCaseAndCreatedAtAfter(eq(studentId), eq("CUSTOM_DRILL"), any()))
+                .thenReturn(0L);
+        when(mockTestRepository.save(any(LearnMockTest.class))).thenAnswer(inv -> {
+            LearnMockTest t = inv.getArgument(0);
+            if (t.getId() == null) t.setId(customTestId);
+            return t;
+        });
+
+        Map<String, Object> created = mockTestService.createCustomPracticeTest(
+                studentId,
+                Map.of(
+                        "subjects", List.of("Physics"),
+                        "chapters", List.of("Electrostatics"),
+                        "difficulty", "MEDIUM",
+                        "questionCount", 5,
+                        "durationMins", 15
+                )
+        );
+
+        assertEquals(customTestId, created.get("testId"));
+        assertEquals(5, created.get("questionCount"));
+        assertEquals(20, created.get("totalMarks"));
+        verify(testQuestionRepository).saveAll(argThat(iterable -> {
+            int cnt = 0;
+            for (LearnTestQuestion ignored : iterable) cnt++;
+            return cnt == 5;
+        }));
+
+        // Owner isolation checks
+        LearnMockTest privateDrill = new LearnMockTest();
+        privateDrill.setId(customTestId);
+        privateDrill.setExamTypeId(examTypeId);
+        privateDrill.setTitle("Custom Drill (JEE Mains): Electrostatics (5 Qs)");
+        privateDrill.setTestType("CUSTOM_DRILL");
+        privateDrill.setCreatedByUserId(studentId);
+        privateDrill.setFree(true);
+
+        when(mockTestRepository.findByExamTypeIdIn(Set.of(examTypeId))).thenReturn(List.of(sourceTest, privateDrill));
+        when(attemptRepository.findByUserIdOrderByStartedAtDesc(otherStudentId)).thenReturn(List.of());
+        var otherList = mockTestService.getMyTests(otherStudentId);
+        assertEquals(1, otherList.size());
+        assertEquals(sourceTestId, otherList.get(0).getId());
+
+        when(mockTestRepository.findById(customTestId)).thenReturn(Optional.of(privateDrill));
+        assertThrows(ResponseStatusException.class, () -> mockTestService.startTest(otherStudentId, customTestId));
+        assertThrows(ResponseStatusException.class, () -> mockTestService.getTestDetails(customTestId, otherStudentId));
+
+        // Free tier 1/day quota check
+        when(mockTestRepository.countByCreatedByUserIdAndTestTypeIgnoreCaseAndCreatedAtAfter(eq(studentId), eq("CUSTOM_DRILL"), any()))
+                .thenReturn(1L);
+        IllegalStateException quotaEx = assertThrows(IllegalStateException.class, () ->
+                mockTestService.createCustomPracticeTest(studentId, Map.of("questionCount", 5))
+        );
+        assertEquals("FREE_CUSTOM_DRILL_LIMIT_REACHED", quotaEx.getMessage());
     }
 }

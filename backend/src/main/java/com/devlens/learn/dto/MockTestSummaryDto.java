@@ -19,4 +19,7 @@ public class MockTestSummaryDto {
     private Integer questionCount;
     private UUID paperPairId;
     private Short paperNumber;
+    private Integer attemptsCount;
+    private BigDecimal latestScore;
+    private boolean customDrill;
 }

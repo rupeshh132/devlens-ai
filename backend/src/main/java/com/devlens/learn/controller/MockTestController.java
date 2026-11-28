@@ -35,9 +35,35 @@ public class MockTestController {
     }
 
     @PreAuthorize("hasRole('LEARN_USER')")
+    @GetMapping("/custom-options")
+    public ResponseEntity<?> getCustomPracticeOptions(@AuthenticationPrincipal LearnUserPrincipal principal) {
+        return ResponseEntity.ok(mockTestService.getCustomPracticeOptions(principal.getId()));
+    }
+
+    @PreAuthorize("hasRole('LEARN_USER')")
+    @PostMapping("/custom-practice")
+    public ResponseEntity<?> createCustomPracticeTest(
+            @AuthenticationPrincipal LearnUserPrincipal principal,
+            @RequestBody Map<String, Object> body) {
+        try {
+            return ResponseEntity.ok(mockTestService.createCustomPracticeTest(principal.getId(), body));
+        } catch (IllegalStateException ex) {
+            if ("FREE_CUSTOM_DRILL_LIMIT_REACHED".equals(ex.getMessage())) {
+                return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).body(Map.of(
+                        "code", "FREE_CUSTOM_DRILL_LIMIT_REACHED",
+                        "error", "Daily free Custom Mini-Test limit (1/day) reached. Upgrade to Pro for unlimited chapter drills!"
+                ));
+            }
+            throw ex;
+        }
+    }
+
+    @PreAuthorize("hasRole('LEARN_USER')")
     @GetMapping("/{mockTestId}")
-    public ResponseEntity<?> getTestDetails(@PathVariable UUID mockTestId) {
-        return ResponseEntity.ok(mockTestService.getTestDetails(mockTestId));
+    public ResponseEntity<?> getTestDetails(
+            @AuthenticationPrincipal LearnUserPrincipal principal,
+            @PathVariable UUID mockTestId) {
+        return ResponseEntity.ok(mockTestService.getTestDetails(mockTestId, principal.getId()));
     }
 
     @PreAuthorize("hasRole('LEARN_USER')")
@@ -50,8 +76,10 @@ public class MockTestController {
 
     @PreAuthorize("hasRole('LEARN_USER')")
     @GetMapping("/{mockTestId}/questions")
-    public ResponseEntity<?> getTestQuestions(@PathVariable UUID mockTestId) {
-        return ResponseEntity.ok(mockTestService.getTestQuestions(mockTestId));
+    public ResponseEntity<?> getTestQuestions(
+            @AuthenticationPrincipal LearnUserPrincipal principal,
+            @PathVariable UUID mockTestId) {
+        return ResponseEntity.ok(mockTestService.getTestQuestions(mockTestId, principal.getId()));
     }
 
     @PreAuthorize("hasRole('LEARN_USER')")

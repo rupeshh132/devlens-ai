@@ -6,6 +6,7 @@ import { syncPendingDailyChallengeWithBackend, isItemSaved, startRedemptionDrill
 import { saveMistakeToLocker } from '../../../lib/rankPredictor';
 import { MistakeRedemptionModal, type RedemptionQuestionItem } from '../../../components/learn/MistakeRedemptionModal';
 import { PaywallModal } from '../../../components/learn/PaywallModal';
+import { ScoreTrendChart } from '../../../components/learn/ScoreTrendChart';
 import { toast } from 'sonner';
 
 interface Transaction {
@@ -263,6 +264,7 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
   const subjects: any[] = summary?.subjectBreakdown || [];
   const mistakes: any[] = summary?.recentMistakes || [];
   const history: any[] = summary?.recentHistory || [];
+  const scoreTrend: any[] = summary?.scoreTrend || [];
 
   const getMistakeTitle = (m: any) => {
     const rawText = (m.questionText || m.text || '').trim();
@@ -409,6 +411,8 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
               </div>
             )}
 
+            <ScoreTrendChart points={scoreTrend} onRetake={(testId) => navigate(`/learn/test/${testId}`)} />
+
             {history.length > 0 && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -432,7 +436,25 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
                     return (
                     <div key={h.attemptId || h.testId || idx} className="flex items-center justify-between gap-3 px-4 py-3 text-xs hover:bg-white transition-colors">
                       <div className="min-w-0">
-                        <p className="font-bold text-slate-900 truncate">{h.testTitle || h.title || 'Mock Assessment'}</p>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="font-bold text-slate-900 truncate">{h.testTitle || h.title || 'Mock Assessment'}</p>
+                          {(h.attemptNumber || 1) > 1 && (
+                            <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+                              Attempt #{h.attemptNumber}
+                            </span>
+                          )}
+                          {typeof h.scoreDeltaPercentage === 'number' && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                                h.scoreDeltaPercentage >= 0
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : 'bg-rose-50 text-rose-700 border-rose-200'
+                              }`}
+                            >
+                              {h.scoreDeltaPercentage >= 0 ? `+${h.scoreDeltaPercentage}%` : `${h.scoreDeltaPercentage}%`} vs prev best
+                            </span>
+                          )}
+                        </div>
                         <p className="text-[11px] text-slate-500 font-medium mt-0.5">
                           Score: {h.score ?? 0}/{maxMarks} ({pct.toFixed(1)}%)
                           {h.submittedAt ? ` • ${new Date(h.submittedAt).toLocaleDateString()}` : ''}
@@ -444,7 +466,7 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
                           onClick={() => navigate(`/learn/test/${h.testId}`)}
                           className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-indigo-600 hover:bg-indigo-50 font-bold transition-colors"
                         >
-                          Review <ExternalLink className="w-3 h-3" />
+                          Retake / Open <ExternalLink className="w-3 h-3" />
                         </button>
                       )}
                     </div>
