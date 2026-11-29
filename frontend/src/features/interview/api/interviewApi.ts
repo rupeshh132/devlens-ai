@@ -13,7 +13,7 @@ export const getLatestInterview = async (): Promise<InterviewSession | null> => 
   } catch (error) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const err = error as any;
-    if (err.response?.status === 404 || err.response?.status === 500) {
+    if (err.response?.status === 404) {
       return null;
     }
     throw error;

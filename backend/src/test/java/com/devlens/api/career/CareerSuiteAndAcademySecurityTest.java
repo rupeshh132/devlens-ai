@@ -12,6 +12,7 @@ import com.devlens.api.interview.InterviewEvaluationResponse;
 import com.devlens.api.interview.InterviewService;
 import com.devlens.api.interview.InterviewSession;
 import com.devlens.api.interview.InterviewSessionRepository;
+import com.devlens.api.interview.InterviewSessionRequest;
 import com.devlens.api.repository.RepositoryRepository;
 import com.devlens.api.repository.UserRepository;
 import com.devlens.api.repository.lms.CourseRepository;
@@ -208,7 +209,8 @@ class CareerSuiteAndAcademySecurityTest {
     @Test
     void interviewEvaluationPersistsWithDeterministicFallbackOnRateLimit() {
         InterviewService service = new InterviewService(
-                interviewSessionRepository, skillGapRepository, groqClientService, new DevTemplateCache(), new ObjectMapper(), gamificationService
+                interviewSessionRepository, skillGapRepository, resumeRepository, repositoryRepository,
+                groqClientService, new DevTemplateCache(), new ObjectMapper(), gamificationService
         );
         UUID userId = UUID.randomUUID();
         UUID sessionId = UUID.randomUUID();
@@ -231,11 +233,17 @@ class CareerSuiteAndAcademySecurityTest {
         InterviewEvaluationResponse res = service.evaluateInterview(user, req);
 
         assertTrue(res.getOverallScore() >= 35);
+        assertTrue(res.isFallbackEvaluation());
         assertEquals(1, res.getFeedback().size());
         assertNotNull(session.getEvaluationData());
         assertTrue(session.getEvaluationData().contains("bucket locks"));
         verify(interviewSessionRepository).save(session);
-        verify(gamificationService).awardPoints(user, 30);
+        verify(gamificationService, times(1)).awardPoints(user, 30);
+
+        // Re-submitting the same already-evaluated session must NOT award duplicate XP
+        InterviewEvaluationResponse secondRes = service.evaluateInterview(user, req);
+        assertEquals(res.getOverallScore(), secondRes.getOverallScore());
+        verify(gamificationService, times(1)).awardPoints(user, 30);
     }
 
     @Test
@@ -319,5 +327,52 @@ class CareerSuiteAndAcademySecurityTest {
         assertTrue(fallbackRoadmap.getRoadmapData().contains("\"isTemplateFallback\":true"));
         assertTrue(fallbackRoadmap.getRoadmapData().contains("\"status\":\"pending\""));
         verify(gamificationService, times(2)).awardPoints(user, 15);
+    }
+
+    @Test
+    void interviewServiceGuardsBlankRoleEmptyAnswersAndNormalizesQuestions() {
+        InterviewService service = new InterviewService(
+                interviewSessionRepository, skillGapRepository, resumeRepository, repositoryRepository,
+                groqClientService, new DevTemplateCache(), new ObjectMapper(), gamificationService
+        );
+        UUID userId = UUID.randomUUID();
+        User user = User.builder().id(userId).email("dev@example.com").role(UserRole.USER).build();
+
+        InterviewSessionRequest blankReq = new InterviewSessionRequest();
+        blankReq.setTargetRole("   ");
+        assertThrows(IllegalArgumentException.class, () -> service.generateInterviewSession(user, blankReq));
+
+        InterviewEvaluationRequest emptyAnswersReq = new InterviewEvaluationRequest();
+        InterviewEvaluationRequest.AnswerItem blankAnswer = new InterviewEvaluationRequest.AnswerItem();
+        blankAnswer.setQuestion("Q1");
+        blankAnswer.setUserAnswer("   ");
+        emptyAnswersReq.setAnswers(List.of(blankAnswer));
+        assertThrows(IllegalArgumentException.class, () -> service.evaluateInterview(user, emptyAnswersReq));
+
+        when(skillGapRepository.findFirstByUserOrderByCreatedAtDesc(user)).thenReturn(Optional.empty());
+        when(resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId))
+                .thenReturn(Optional.of(Resume.builder().id(UUID.randomUUID()).parsedText("Spring Boot, PostgreSQL").build()));
+        when(repositoryRepository.findByUserIdAndStatusNot(userId, RepositoryStatus.DELETED, PageRequest.of(0, 15)))
+                .thenReturn(new PageImpl<>(List.of(Repository.builder().id(UUID.randomUUID()).language("Java").build())));
+        when(interviewSessionRepository.save(any(InterviewSession.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Partial AI JSON wrapped in fences with invalid difficulty gets normalized
+        when(groqClientService.generateInterviewQuestions(eq("Backend Java Engineer"), contains("Java")))
+                .thenReturn("```json\n{\"questions\":[{\"question\":\"Explain JPA N+1 problem\",\"difficulty\":\"Expert\"}]}\n```");
+
+        InterviewSessionRequest validReq = new InterviewSessionRequest();
+        validReq.setTargetRole("  Backend Java Engineer  ");
+        InterviewSession aiSession = service.generateInterviewSession(user, validReq);
+        assertEquals("Backend Java Engineer", aiSession.getTargetRole());
+        assertTrue(aiSession.getSessionData().contains("\"difficulty\":\"Medium\""));
+        assertTrue(aiSession.getSessionData().contains("\"isTemplateFallback\":false"));
+
+        // Invalid empty questions triggers template fallback & tags isTemplateFallback=true
+        when(groqClientService.generateInterviewQuestions(eq("React Engineer"), contains("Java")))
+                .thenReturn("{\"questions\":[]}");
+        InterviewSessionRequest fallbackReq = new InterviewSessionRequest();
+        fallbackReq.setTargetRole("React Engineer");
+        InterviewSession fallbackSession = service.generateInterviewSession(user, fallbackReq);
+        assertTrue(fallbackSession.getSessionData().contains("\"isTemplateFallback\":true"));
     }
 }

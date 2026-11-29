@@ -9,6 +9,7 @@ export interface InterviewSession {
 
 export interface InterviewSessionData {
   questions: InterviewQuestion[];
+  isTemplateFallback?: boolean;
 }
 
 export interface InterviewQuestion {
@@ -40,5 +41,6 @@ export interface FeedbackItem {
 
 export interface InterviewEvaluationResponse {
   overallScore: number;
+  isFallbackEvaluation?: boolean;
   feedback: FeedbackItem[];
 }

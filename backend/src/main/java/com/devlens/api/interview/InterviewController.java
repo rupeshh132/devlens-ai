@@ -24,6 +24,9 @@ public class InterviewController {
     public ResponseEntity<ApiResponse<InterviewSessionResponse>> generateInterview(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @RequestBody InterviewSessionRequest request) {
+        if (request == null || request.getTargetRole() == null || request.getTargetRole().isBlank()) {
+            throw new IllegalArgumentException("Target role is required.");
+        }
 
         User user = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -56,10 +59,13 @@ public class InterviewController {
     public ResponseEntity<ApiResponse<InterviewEvaluationResponse>> evaluateInterview(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @RequestBody InterviewEvaluationRequest request) {
-            
+        if (request == null || request.getAnswers() == null || request.getAnswers().isEmpty()) {
+            throw new IllegalArgumentException("Interview answers are required for evaluation.");
+        }
+
         User user = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-                
+
         InterviewEvaluationResponse evaluation = interviewService.evaluateInterview(user, request);
         return ResponseEntity.ok(ApiResponse.success(evaluation, "Interview evaluated successfully"));
     }

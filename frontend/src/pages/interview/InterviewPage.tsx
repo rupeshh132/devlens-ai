@@ -28,7 +28,7 @@ export const InterviewPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       <PageHeader 
         title="Mock Interview" 
         description="Practice with AI-generated technical questions tailored to your skills." 
