@@ -170,27 +170,31 @@ public class GroqClientService {
 
     // ─── Public API Methods with Dual-Model Routing ──────────────────────────
 
-    public String analyzeCode(String codeContent) {
+    public GroqCallResult analyzeCodeWithUsage(String codeContent, boolean deepAudit) {
         String trimmedCode = trimCodeForAnalysis(codeContent);
 
-        String prompt = "You are a Senior Security Engineer and Code Reviewer. Analyze the following code and return ONLY a valid JSON response (no markdown, no backticks, no other text) with the following structure:\n" +
+        String prompt = "You are a Senior Security Engineer and Code Reviewer. Analyze this compact repository digest (metrics, local static rule hits, and risk-ranked code excerpts) and return ONLY a valid JSON response (no markdown, no backticks, no other text) with this exact structure:\n" +
                 "{\n" +
-                "  \"score\": (a double between 0.0 and 100.0, representing code quality and security),\n" +
-                "  \"summary\": \"A short overall summary of the code quality\",\n" +
+                "  \"score\": (double between 0.0 and 100.0 for overall code quality and security),\n" +
+                "  \"summary\": \"Concise 2-4 sentence architectural & security review (avoid repeating local rule noise)\",\n" +
                 "  \"vulnerabilities\": [\n" +
                 "    {\n" +
-                "      \"filePath\": \"(the file name if known, else Unknown)\",\n" +
+                "      \"filePath\": \"(exact file path from the excerpt, else Unknown)\",\n" +
                 "      \"lineNumber\": (approximate line number if applicable, else 0),\n" +
                 "      \"severity\": \"(HIGH, MEDIUM, LOW, INFO)\",\n" +
-                "      \"description\": \"Description of the bug or vulnerability\",\n" +
-                "      \"suggestedFix\": \"How to fix it\"\n" +
+                "      \"description\": \"Specific bug, logic flaw, or vulnerability\",\n" +
+                "      \"suggestedFix\": \"Actionable code fix\"\n" +
                 "    }\n" +
                 "  ]\n" +
                 "}\n\n" +
-                "Code to analyze:\n\n" + trimmedCode;
+                "Repository Digest:\n\n" + trimmedCode;
 
-        // Heavy model for deep code analysis
-        return callGroq(prompt, "Code Analysis", HEAVY_MODEL);
+        String targetModel = deepAudit ? HEAVY_MODEL : FAST_MODEL;
+        return callGroqWithUsage(prompt, "Code Analysis", targetModel);
+    }
+
+    public String analyzeCode(String codeContent) {
+        return analyzeCodeWithUsage(codeContent, false).getContent();
     }
 
     public String analyzeSkillGap(String resumeText, String targetRole) {

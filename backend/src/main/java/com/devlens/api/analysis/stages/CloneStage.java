@@ -38,6 +38,7 @@ public class CloneStage implements AnalysisStage {
             }
             workspaceManager.recordAccess(context.getRepository().getId());
             context.setWorkspacePath(workspacePath);
+            context.setCommitSha(null);
             return;
         }
         gitCloneService.pullLatest(
@@ -47,6 +48,7 @@ public class CloneStage implements AnalysisStage {
         );
         Path workspacePath = workspaceManager.getWorkspacePath(context.getRepository().getId());
         context.setWorkspacePath(workspacePath);
+        context.setCommitSha(gitCloneService.getHeadCommitSha(context.getRepository().getId()));
     }
 
     @Override

@@ -10,6 +10,13 @@ public class IgnoreRules {
             "target",
             "build",
             "dist",
+            ".next",
+            ".nuxt",
+            "out",
+            "coverage",
+            "__pycache__",
+            ".venv",
+            "venv",
             ".idea",
             ".vscode",
             "workspaces",
@@ -22,7 +29,7 @@ public class IgnoreRules {
             "exe", "dll", "so", "dylib", "class", "pyc", "o", "obj",
             "woff", "woff2", "ttf", "eot", "otf",
             "mp4", "mp3", "wav", "avi", "mov", "mkv",
-            "db", "sqlite", "log", "lock"
+            "db", "sqlite", "log", "lock", "map"
     );
 
     public static boolean shouldIgnore(Path path) {
@@ -36,6 +43,12 @@ public class IgnoreRules {
         }
 
         String filename = path.getFileName().toString().toLowerCase();
+        if (filename.endsWith(".min.js") || filename.endsWith(".min.css")
+                || filename.equals("package-lock.json")
+                || filename.equals("yarn.lock")
+                || filename.equals("pnpm-lock.yaml")) {
+            return true;
+        }
         int dotIndex = filename.lastIndexOf('.');
         if (dotIndex > 0 && dotIndex < filename.length() - 1) {
             String ext = filename.substring(dotIndex + 1);

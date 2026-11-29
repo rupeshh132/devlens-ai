@@ -37,13 +37,15 @@ public class ReportService {
             throw new AccessDeniedException("Unauthorized");
         }
 
+        byte[] pdfBytes = buildPdfBytes(job);
+
         return ReportResponse.builder()
-                .id(UUID.randomUUID())
+                .id(job.getId())
                 .analysisId(job.getId())
                 .fileFormat("PDF")
                 .storageUrl("/api/v1/analyses/" + job.getId() + "/report/pdf")
-                .sizeBytes(1024L) // Mock size for now
-                .generatedAt(Instant.now())
+                .sizeBytes((long) pdfBytes.length)
+                .generatedAt(job.getCompletedAt() != null ? job.getCompletedAt() : Instant.now())
                 .build();
     }
 
@@ -56,6 +58,10 @@ public class ReportService {
             throw new AccessDeniedException("Unauthorized");
         }
 
+        return new InputStreamResource(new ByteArrayInputStream(buildPdfBytes(job)));
+    }
+
+    private byte[] buildPdfBytes(AnalysisJob job) {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Document document = new Document();
             PdfWriter.getInstance(document, out);
@@ -71,10 +77,19 @@ public class ReportService {
             
             document.add(new Paragraph("Repository: " + job.getRepository().getName(), headerFont));
             document.add(new Paragraph("Score: " + (job.getScore() != null ? job.getScore() : "N/A") + "/100", headerFont));
+            if (job.getCommitSha() != null && !job.getCommitSha().isBlank()) {
+                String shortSha = job.getCommitSha().length() > 7 ? job.getCommitSha().substring(0, 7) : job.getCommitSha();
+                document.add(new Paragraph("Commit: " + shortSha + "   |   Branch: " + job.getRepository().getBranch(), normalFont));
+            }
+            if (job.getTotalFiles() != null || job.getTotalLines() != null) {
+                document.add(new Paragraph("Scanned: " + (job.getTotalFiles() != null ? job.getTotalFiles() : 0)
+                        + " files, " + (job.getTotalLines() != null ? job.getTotalLines() : 0) + " lines"
+                        + (job.getAnalysisMode() != null ? "   |   Mode: " + job.getAnalysisMode() : ""), normalFont));
+            }
             document.add(new Paragraph("Generated At: " + Instant.now().toString(), normalFont));
             document.add(new Paragraph(" "));
             
-            document.add(new Paragraph("AI Summary", headerFont));
+            document.add(new Paragraph("AI & Static Summary", headerFont));
             document.add(new Paragraph(job.getSummary() != null ? job.getSummary() : "No summary available.", normalFont));
             document.add(new Paragraph(" "));
 
@@ -99,7 +114,7 @@ public class ReportService {
             }
 
             document.close();
-            return new InputStreamResource(new ByteArrayInputStream(out.toByteArray()));
+            return out.toByteArray();
         } catch (Exception e) {
             throw new RuntimeException("Failed to generate PDF report", e);
         }

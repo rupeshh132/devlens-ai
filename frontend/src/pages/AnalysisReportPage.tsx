@@ -1,10 +1,10 @@
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useAnalysisReport } from '../features/analysis/hooks/useAnalysisReport';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, Info, ShieldAlert, FileText, CheckCircle2, Download, Loader2 } from 'lucide-react';
+import { AlertTriangle, Info, ShieldAlert, FileText, CheckCircle2, Download, Loader2, ArrowLeft, GitCommit, Files, Layers } from 'lucide-react';
 import { api } from '@/lib/api';
 
 export function AnalysisReportPage() {
@@ -32,14 +32,22 @@ export function AnalysisReportPage() {
     );
   }
 
-  if (report.status === 'FAILED') {
+  if (report.status === 'FAILED' || report.status === 'CANCELLED') {
     return (
       <div className="p-4 md:p-8 space-y-6 text-center flex flex-col items-center justify-center min-h-[60vh]">
         <AlertTriangle className="w-16 h-16 text-destructive mb-4" />
-        <h1 className="text-3xl font-bold text-destructive">Analysis Failed</h1>
+        <h1 className="text-3xl font-bold text-destructive">
+          {report.status === 'CANCELLED' ? 'Analysis Cancelled' : 'Analysis Failed'}
+        </h1>
         <p className="text-muted-foreground max-w-md mx-auto">
           {report.errorMessage || 'An unknown error occurred during analysis.'}
         </p>
+        <Button asChild variant="outline">
+          <Link to={report.repositoryId ? `/repositories/${report.repositoryId}` : '/repositories'}>
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Repository
+          </Link>
+        </Button>
       </div>
     );
   }
@@ -52,11 +60,13 @@ export function AnalysisReportPage() {
         </div>
         <h1 className="text-4xl font-black tracking-tight text-brand-navy mb-4">Analysis in Progress</h1>
         <p className="text-lg text-muted-foreground max-w-md mx-auto">
-          We are currently analyzing your codebase for vulnerabilities and generating a skill gap report. Please wait...
+          Scanning files, executing deterministic rules, and reviewing security hotspots. Please wait...
         </p>
       </div>
     );
   }
+
+  const numericScore = report.score ?? 0;
 
   const getSeverityIcon = (severity: string) => {
     switch (severity.toUpperCase()) {
@@ -105,10 +115,39 @@ export function AnalysisReportPage() {
   return (
     <div className="p-4 md:p-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
         <div className="flex items-center justify-between flex-wrap gap-4">
-          <h1 className="text-4xl font-black tracking-tight text-brand-navy flex items-center gap-3">
-            <FileText className="w-10 h-10 text-brand-coral" />
-            Analysis Report
-          </h1>
+          <div className="space-y-2">
+            <Link
+              to={report.repositoryId ? `/repositories/${report.repositoryId}` : '/repositories'}
+              className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4 mr-1" />
+              {report.repositoryName || 'Back to Repositories'}
+            </Link>
+            <h1 className="text-4xl font-black tracking-tight text-brand-navy flex items-center gap-3">
+              <FileText className="w-10 h-10 text-brand-coral" />
+              Analysis Report
+            </h1>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              {report.commitSha && (
+                <span className="inline-flex items-center gap-1 font-mono bg-muted px-2 py-1 rounded-md">
+                  <GitCommit className="w-3.5 h-3.5" />
+                  {report.commitSha.slice(0, 7)}
+                </span>
+              )}
+              {report.totalFiles != null && (
+                <span className="inline-flex items-center gap-1 bg-muted px-2 py-1 rounded-md">
+                  <Files className="w-3.5 h-3.5" />
+                  {report.totalFiles} files {report.totalLines != null ? `· ${report.totalLines.toLocaleString()} LOC` : ''}
+                </span>
+              )}
+              {report.analysisMode && (
+                <span className="inline-flex items-center gap-1 bg-muted px-2 py-1 rounded-md uppercase font-semibold">
+                  <Layers className="w-3.5 h-3.5" />
+                  {report.analysisMode.replace('_', ' ')}
+                </span>
+              )}
+            </div>
+          </div>
           <div className="flex items-center gap-6">
             <Button variant="outline" onClick={handleDownloadPdf} className="h-12 px-6 rounded-full font-bold border-border hover:bg-muted text-brand-navy">
               <Download className="w-4 h-4 mr-2" />
@@ -116,8 +155,8 @@ export function AnalysisReportPage() {
             </Button>
             <div className="flex flex-col items-end">
               <span className="text-sm font-semibold text-muted-foreground uppercase tracking-widest">Score</span>
-              <span className={`text-4xl font-black ${report.score >= 80 ? 'text-green-600' : report.score >= 50 ? 'text-yellow-600' : 'text-red-600'}`}>
-                {report.score}/100
+              <span className={`text-4xl font-black ${numericScore >= 80 ? 'text-green-600' : numericScore >= 50 ? 'text-yellow-600' : 'text-red-600'}`}>
+                {numericScore}/100
               </span>
             </div>
           </div>

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-@Order(2)
+@Order(3)
 @RequiredArgsConstructor
 public class ScanStage implements AnalysisStage {
 
@@ -31,6 +31,8 @@ public class ScanStage implements AnalysisStage {
                 .repositoryId(context.getRepository().getId())
                 .workspacePath(context.getWorkspacePath())
                 .jobId(context.getJob().getId())
+                .commitSha(context.getCommitSha())
+                .staticFindings(context.getFindings())
                 .build();
                 
         ScanResult scanResult = scannerService.scanWorkspace(scanContext);
@@ -39,6 +41,6 @@ public class ScanStage implements AnalysisStage {
 
     @Override
     public int getProgressWeight() {
-        return 20; // 20% of total job progress
+        return 39; // 39% of total job progress (pipeline caps at 99 until COMPLETED)
     }
 }

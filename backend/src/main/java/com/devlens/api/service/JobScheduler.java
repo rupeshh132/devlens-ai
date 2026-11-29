@@ -86,16 +86,19 @@ public class JobScheduler {
 
             AnalysisResult result = analysisPipeline.execute(context);
 
+            // Reload fresh job so changes saved inside ScannerService (@Transactional) are preserved
+            job = jobRepository.findById(jobId).orElse(job);
+
             if (result.isSuccessful()) {
                 job.setStatus(AnalysisJobStatus.COMPLETED);
                 job.setCompletedAt(Instant.now());
                 job.setProgress(100);
                 
-                // Only calculate fallback score if not already set by AI
+                // Only calculate fallback score if not already set by ScannerService
                 if (job.getScore() == null) {
                     int score = 100;
                     if (result.getFindings() != null) {
-                        score = Math.max(0, 100 - (result.getFindings().size() * 5));
+                        score = Math.max(25, 100 - (result.getFindings().size() * 5));
                     }
                     job.setScore((double) score);
                 }

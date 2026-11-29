@@ -19,6 +19,7 @@ public class AnalysisContext {
     private final Repository repository;
     
     private Path workspacePath;
+    private String commitSha;
     private ScanResult scanResult;
     private final List<RuleResult> findings = new ArrayList<>();
     

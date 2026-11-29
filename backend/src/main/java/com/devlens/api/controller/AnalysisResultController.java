@@ -44,10 +44,18 @@ public class AnalysisResultController {
 
         AnalysisReportResponse response = AnalysisReportResponse.builder()
                 .jobId(job.getId())
+                .repositoryId(job.getRepository().getId())
+                .repositoryName(job.getRepository().getName())
+                .branch(job.getRepository().getBranch())
                 .status(job.getStatus())
                 .errorMessage(job.getErrorMessage())
                 .score(job.getScore())
                 .summary(job.getSummary())
+                .commitSha(job.getCommitSha())
+                .totalFiles(job.getTotalFiles())
+                .totalLines(job.getTotalLines())
+                .aiTokensUsed(job.getAiTokensUsed())
+                .analysisMode(job.getAnalysisMode())
                 .vulnerabilities(vulnerabilities.stream().map(v ->
                         AnalysisReportResponse.VulnerabilityDto.builder()
                                 .id(v.getId())

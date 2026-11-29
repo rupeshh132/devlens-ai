@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useQueryClient } from '@tanstack/react-query';
- 
 import { useState, useEffect } from 'react';
+import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { AnalysisOverview } from '@/features/analysis/components/AnalysisOverview';
 import { FindingsExplorer } from '@/features/analysis/components/FindingsExplorer';
 import { AnalyticsSection } from '@/features/analysis/components/AnalyticsSection';
@@ -17,21 +17,32 @@ import { useAnalysisStream } from '@/features/analysis/hooks/useAnalysisStream';
 import { useCancelAnalysis } from '@/features/analysis/hooks/useCancelAnalysis';
 import { useAnalysisHistory } from '@/features/analysis/hooks/useAnalysisHistory';
 import { useExportPdf } from '@/features/analysis/hooks/useExportPdf';
+import { useRepositories } from '@/features/repositories/hooks/useRepositories';
+import { Button } from '@/components/ui/button';
+import { FolderGit2 } from 'lucide-react';
 
 import type { Progress as AnalysisProgressType } from '@/features/analysis/types/analysis';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
 export function AnalysisDashboard() {
-  const REPOSITORY_ID = 'repo-1'; // Real app would get this from route params
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { data: repositories = [], isLoading: reposLoading } = useRepositories();
 
-  const [jobId, setJobId] = useState<string | undefined>();
+  const paramRepoId = searchParams.get('repoId');
+  const activeRepo = repositories.find((r) => r.id === paramRepoId) || repositories[0];
+  const repositoryId = activeRepo?.id || '';
+
+  const [jobId, setJobId] = useState<string | undefined>(searchParams.get('jobId') || undefined);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  const { analysis, isLoading, error } = useAnalysis(jobId || 'ana-12345');
+  const { history } = useAnalysisHistory(repositoryId);
+  const effectiveJobId = jobId || history?.[0]?.id || '';
+
+  const { analysis, isLoading, error } = useAnalysis(effectiveJobId);
   const { progress, isConnectionClosed } = useAnalysisStream(jobId);
-  const { history } = useAnalysisHistory(REPOSITORY_ID);
-  
+
   const startMutation = useStartAnalysis();
   const cancelMutation = useCancelAnalysis();
   const exportPdfMutation = useExportPdf();
@@ -43,16 +54,23 @@ export function AnalysisDashboard() {
       if (progress.status === 'COMPLETED') {
         toast.success('Analysis completed successfully!');
         queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+        queryClient.invalidateQueries({ queryKey: ['analysis', effectiveJobId] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
       } else if (progress.status === 'FAILED') {
         toast.error(`Analysis failed: ${progress.message || 'Unknown error'}`);
       }
     }
-  }, [isConnectionClosed, progress?.status, progress, queryClient]);
+  }, [isConnectionClosed, progress?.status, progress, queryClient, effectiveJobId]);
 
   const handleAnalyze = async () => {
+    if (!repositoryId) {
+      toast.error('Please add or upload a repository first.');
+      navigate('/repositories');
+      return;
+    }
     try {
       setIsAnalyzing(true);
-      const res = await startMutation.mutateAsync(REPOSITORY_ID);
+      const res = await startMutation.mutateAsync(repositoryId);
       setJobId(res.id);
     } catch {
       setIsAnalyzing(false);
@@ -80,10 +98,25 @@ export function AnalysisDashboard() {
     }
   };
 
-  if (isLoading && !isAnalyzing) {
+  if (reposLoading || (effectiveJobId && isLoading && !isAnalyzing)) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-indigo-500"></div>
+      </div>
+    );
+  }
+
+  if (!repositoryId) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center space-y-4">
+        <FolderGit2 className="h-12 w-12 text-muted-foreground" />
+        <h2 className="text-2xl font-bold text-foreground">No Repositories Connected</h2>
+        <p className="text-muted-foreground max-w-md">
+          Connect a GitHub repository or upload a local .zip archive first to view code analysis reports.
+        </p>
+        <Button asChild>
+          <Link to="/repositories">Go to Repositories</Link>
+        </Button>
       </div>
     );
   }
@@ -113,21 +146,23 @@ export function AnalysisDashboard() {
       {isAnalyzing ? (
         <AnalysisProgress 
           progress={progress as AnalysisProgressType} 
-          startedAt={new Date().toISOString()} // Mock started at
+          startedAt={analysis?.startedAt || new Date().toISOString()} 
           onCancel={handleCancel}
           onRetry={handleAnalyze}
-          queuePosition={progress?.status === 'QUEUED' ? 2 : 0}
+          queuePosition={progress?.status === 'QUEUED' ? 1 : 0}
         />
       ) : (
         <div className="space-y-8">
           <AnalysisOverview 
             analysis={analysis}
+            repositoryName={activeRepo?.name}
+            branch={activeRepo?.branch || 'main'}
             progress={progress as AnalysisProgressType}
             onAnalyze={handleAnalyze}
             onCancel={handleCancel}
             onDownloadReport={handleDownloadReport}
-            onViewReport={() => toast.info('Navigating to detailed report...')}
-            onViewHistory={() => toast.info('Navigating to history...')}
+            onViewReport={() => analysis?.id ? navigate(`/analysis/${analysis.id}`) : toast.info('No report available yet')}
+            onViewHistory={() => document.getElementById('analysis-history')?.scrollIntoView({ behavior: 'smooth' })}
             isAnalyzing={isAnalyzing}
           />
           {analysis && analysis.findings && analysis.findings.length > 0 && (
@@ -142,11 +177,11 @@ export function AnalysisDashboard() {
           )}
 
           {analysis && (
-            <>
+            <div id="analysis-history" className="space-y-8">
               <AnalysisHistory initialHistory={history} />
               <ReportPreview analysis={analysis} />
               <CompareAnalyses baseAnalysis={analysis as any} targetAnalysis={analysis as any} history={history} />
-            </>
+            </div>
           )}
         </div>
       )}

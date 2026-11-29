@@ -10,5 +10,7 @@ import org.mapstruct.ReportingPolicy;
 public interface AnalysisMapper {
 
     @Mapping(source = "repository.id", target = "repositoryId")
+    @Mapping(source = "repository.name", target = "repositoryName")
+    @Mapping(source = "repository.branch", target = "branch")
     AnalysisResponse toResponse(AnalysisJob analysisJob);
 }

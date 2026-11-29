@@ -10,10 +10,18 @@ import java.util.UUID;
 @Builder
 public class AnalysisReportResponse {
     private UUID jobId;
+    private UUID repositoryId;
+    private String repositoryName;
+    private String branch;
     private com.devlens.api.entity.AnalysisJobStatus status;
     private String errorMessage;
     private Double score;
     private String summary;
+    private String commitSha;
+    private Integer totalFiles;
+    private Long totalLines;
+    private Integer aiTokensUsed;
+    private String analysisMode;
     private List<VulnerabilityDto> vulnerabilities;
 
     @Data

@@ -14,7 +14,7 @@ import java.util.List;
 
 @Slf4j
 @Component
-@Order(3)
+@Order(2)
 @RequiredArgsConstructor
 public class RuleStage implements AnalysisStage {
 
@@ -33,6 +33,7 @@ public class RuleStage implements AnalysisStage {
                 .repositoryId(context.getRepository().getId())
                 .workspacePath(context.getWorkspacePath())
                 .jobId(context.getJob().getId())
+                .commitSha(context.getCommitSha())
                 .build();
 
         List<RuleResult> findings = ruleEngine.executeRules(scanContext);
@@ -41,6 +42,6 @@ public class RuleStage implements AnalysisStage {
 
     @Override
     public int getProgressWeight() {
-        return 40; // 40% of total job progress
+        return 30; // 30% of total job progress
     }
 }

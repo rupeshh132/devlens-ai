@@ -43,6 +43,22 @@ public class AnalysisJob {
     @Column(columnDefinition = "TEXT")
     private String summary;
 
+    @Column(name = "commit_sha", length = 64)
+    private String commitSha;
+
+    @Column(name = "total_files")
+    private Integer totalFiles;
+
+    @Column(name = "total_lines")
+    private Long totalLines;
+
+    @Column(name = "ai_tokens_used")
+    @Builder.Default
+    private Integer aiTokensUsed = 0;
+
+    @Column(name = "analysis_mode", length = 32)
+    private String analysisMode;
+
     @Column
     private Instant startedAt;
 

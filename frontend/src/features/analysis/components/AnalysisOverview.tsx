@@ -10,6 +10,8 @@ import { Card, CardContent } from '@/components/ui/card';
 
 interface AnalysisOverviewProps {
   analysis: Analysis | null;
+  repositoryName?: string;
+  branch?: string;
   progress?: Progress;
   onAnalyze: () => void;
   onCancel: () => void;
@@ -21,6 +23,8 @@ interface AnalysisOverviewProps {
 
 export function AnalysisOverview({
   analysis,
+  repositoryName = 'Repository',
+  branch = 'main',
   progress,
   onAnalyze,
   onCancel,
@@ -33,13 +37,13 @@ export function AnalysisOverview({
   if (!analysis && !isAnalyzing) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] text-center">
-        <h2 className="text-2xl font-bold text-white mb-4">No Analysis Found</h2>
-        <p className="text-gray-400 mb-8 max-w-md">
+        <h2 className="text-2xl font-bold text-foreground mb-4">No Analysis Found</h2>
+        <p className="text-muted-foreground mb-8 max-w-md">
           This repository hasn't been analyzed yet. Run your first analysis to get detailed insights into code quality, security, and architecture.
         </p>
         <AnalysisHeader 
-          repositoryName="preplens" 
-          branch="main"
+          repositoryName={repositoryName} 
+          branch={branch}
           onAnalyze={onAnalyze}
           onDownloadReport={onDownloadReport}
           isAnalyzing={isAnalyzing}
@@ -60,8 +64,8 @@ export function AnalysisOverview({
   return (
     <div className="space-y-6">
       <AnalysisHeader 
-        repositoryName="preplens" // In a real app, this would come from repo context
-        branch="main"
+        repositoryName={repositoryName}
+        branch={branch}
         lastAnalysisDate={analysis?.completedAt}
         onAnalyze={onAnalyze}
         onDownloadReport={onDownloadReport}
