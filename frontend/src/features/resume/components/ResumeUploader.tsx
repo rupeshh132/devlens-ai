@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { Upload, FileText, CheckCircle, AlertCircle } from 'lucide-react';
+import { Upload, FileText, CheckCircle, AlertCircle, X } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card';
 import { uploadResume } from '../api/resumeApi';
 import type { Resume } from '../types';
 import { useQueryClient } from '@tanstack/react-query';
+
+const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 interface ResumeUploaderProps {
   onUploadSuccess: (resume: Resume) => void;
@@ -12,22 +15,52 @@ interface ResumeUploaderProps {
 
 export const ResumeUploader: React.FC<ResumeUploaderProps> = ({ onUploadSuccess }) => {
   const [file, setFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const selectedFile = e.target.files[0];
-      if (selectedFile.type === 'application/pdf' || 
-          selectedFile.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
-        setFile(selectedFile);
-        setError(null);
-      } else {
-        setFile(null);
-        setError('Please upload a PDF or DOCX file.');
-      }
+  const validateAndSelectFile = (selectedFile: File | undefined) => {
+    if (!selectedFile) return;
+    const lowerName = selectedFile.name.toLowerCase();
+    const validMime = selectedFile.type === 'application/pdf' || selectedFile.type === DOCX_MIME;
+    const validExt = lowerName.endsWith('.pdf') || lowerName.endsWith('.docx');
+
+    if (!validMime && !validExt) {
+      setFile(null);
+      setError('Please upload a PDF or DOCX file.');
+      return;
     }
+    if (selectedFile.size > MAX_RESUME_BYTES) {
+      setFile(null);
+      setError('File exceeds maximum allowed size of 5MB.');
+      return;
+    }
+    setFile(selectedFile);
+    setError(null);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    validateAndSelectFile(e.target.files?.[0]);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    validateAndSelectFile(e.dataTransfer.files?.[0]);
   };
 
   const handleUpload = async () => {
@@ -59,13 +92,18 @@ export const ResumeUploader: React.FC<ResumeUploaderProps> = ({ onUploadSuccess 
       <CardHeader>
         <CardTitle>Upload Resume</CardTitle>
         <CardDescription>
-          Upload your latest resume (PDF or DOCX) to get an ATS score and AI-powered suggestions based on your GitHub projects.
+          Upload your latest resume (PDF or DOCX) to get an ATS score, improvement tips, and GitHub stack matching.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div 
-          className="border-2 border-dashed border-border rounded-2xl p-12 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+          className={`border-2 border-dashed rounded-2xl p-12 flex flex-col items-center justify-center text-center cursor-pointer transition-colors ${
+            isDragging ? 'border-primary bg-primary/5' : 'border-border hover:bg-black/5 dark:hover:bg-white/5'
+          }`}
           onClick={() => document.getElementById('resume-upload-input')?.click()}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
         >
           <Upload className="h-12 w-12 text-muted-foreground mb-4" />
           <h3 className="text-xl font-semibold tracking-tight">Click to browse or drag and drop</h3>
@@ -88,7 +126,18 @@ export const ResumeUploader: React.FC<ResumeUploaderProps> = ({ onUploadSuccess 
                 <p className="text-xs text-gray-500">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
               </div>
             </div>
-            <CheckCircle className="h-5 w-5 text-green-500" />
+            <div className="flex items-center gap-2">
+              <CheckCircle className="h-5 w-5 text-green-500" />
+              <button
+                type="button"
+                onClick={() => setFile(null)}
+                disabled={isUploading}
+                className="text-muted-foreground hover:text-destructive p-1"
+                title="Remove file"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         )}
 

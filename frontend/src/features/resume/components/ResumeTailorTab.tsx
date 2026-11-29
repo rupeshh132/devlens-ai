@@ -3,10 +3,23 @@ import { useResumeTailor, type TailoredResume } from '../hooks/useResumeTailor';
 import { Button } from '../../../components/ui/button';
 import { Textarea } from '../../../components/ui/textarea';
 import { Badge } from '../../../components/ui/badge';
+import { toast } from 'sonner';
 import {
   Loader2, Upload, FileText, Sparkles, Download, Copy, Check,
   Target, AlertTriangle, BookOpen, Briefcase, GraduationCap, X
 } from 'lucide-react';
+
+const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+function escapeHtml(text: string): string {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Option A: ATS PDF Template Generator
@@ -15,12 +28,12 @@ function generatePdfHtml(data: TailoredResume, userName: string): string {
   const experienceHtml = data.experiences.map(exp => `
     <div class="section-item">
       <div class="item-header">
-        <span class="item-title">${exp.role}</span>
-        <span class="item-date">${exp.duration}</span>
+        <span class="item-title">${escapeHtml(exp.role)}</span>
+        <span class="item-date">${escapeHtml(exp.duration)}</span>
       </div>
-      <div class="item-subtitle">${exp.company}</div>
+      <div class="item-subtitle">${escapeHtml(exp.company)}</div>
       <ul>
-        ${exp.bullets.map(b => `<li>${b}</li>`).join('')}
+        ${exp.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
       </ul>
     </div>
   `).join('');
@@ -28,10 +41,10 @@ function generatePdfHtml(data: TailoredResume, userName: string): string {
   const educationHtml = data.educations.map(edu => `
     <div class="section-item">
       <div class="item-header">
-        <span class="item-title">${edu.degree}</span>
-        <span class="item-date">${edu.year}</span>
+        <span class="item-title">${escapeHtml(edu.degree)}</span>
+        <span class="item-date">${escapeHtml(edu.year)}</span>
       </div>
-      <div class="item-subtitle">${edu.institution}</div>
+      <div class="item-subtitle">${escapeHtml(edu.institution)}</div>
     </div>
   `).join('');
 
@@ -59,12 +72,12 @@ function generatePdfHtml(data: TailoredResume, userName: string): string {
 </style>
 </head>
 <body>
-  <h1>${userName}</h1>
-  <div class="contact">Tailored for: ${data.jobTitle}</div>
+  <h1>${escapeHtml(userName)}</h1>
+  <div class="contact">Tailored for: ${escapeHtml(data.jobTitle)}</div>
   <h2>Professional Summary</h2>
-  <p>${data.tailoredSummary}</p>
+  <p>${escapeHtml(data.tailoredSummary)}</p>
   <h2>Key Skills</h2>
-  <div class="skills">${data.keySkills.map(s => `<span class="skill">${s}</span>`).join('')}</div>
+  <div class="skills">${data.keySkills.map(s => `<span class="skill">${escapeHtml(s)}</span>`).join('')}</div>
   <h2>Experience</h2>
   ${experienceHtml}
   <h2>Education</h2>
@@ -95,9 +108,26 @@ interface Props {
 export function ResumeTailorTab({ hasStoredResume, userName = 'Your Name' }: Props) {
   const [jd, setJd] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [copied, setCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { tailor, loading, error, tailored } = useResumeTailor();
+  const { tailor, loading, error, tailored, setTailored } = useResumeTailor();
+
+  const validateAndSelectFile = (selected: File | undefined) => {
+    if (!selected) return;
+    const lower = selected.name.toLowerCase();
+    const validMime = selected.type === 'application/pdf' || selected.type === DOCX_MIME;
+    const validExt = lower.endsWith('.pdf') || lower.endsWith('.docx');
+    if (!validMime && !validExt) {
+      toast.error('Only PDF and DOCX resume files are supported.');
+      return;
+    }
+    if (selected.size > MAX_RESUME_BYTES) {
+      toast.error('Resume file must be 5MB or smaller.');
+      return;
+    }
+    setFile(selected);
+  };
 
   const handleSubmit = () => {
     if (!jd.trim()) return;
@@ -108,12 +138,14 @@ export function ResumeTailorTab({ hasStoredResume, userName = 'Your Name' }: Pro
     if (!tailored) return;
     const html = generatePdfHtml(tailored, userName);
     const win = window.open('', '_blank');
-    if (win) {
-      win.document.write(html);
-      win.document.close();
-      win.focus();
-      setTimeout(() => win.print(), 500);
+    if (!win) {
+      toast.error('Pop-up blocked by browser. Please allow pop-ups to print or save as PDF.');
+      return;
     }
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 500);
   };
 
   const handleCopy = () => {
@@ -140,14 +172,23 @@ export function ResumeTailorTab({ hasStoredResume, userName = 'Your Name' }: Pro
               </div>
             )}
             <div
-              className="border-2 border-dashed border-border rounded-xl p-6 text-center cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-colors"
+              className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
+                isDragging ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50 hover:bg-primary/5'
+              }`}
               onClick={() => fileInputRef.current?.click()}
+              onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+              onDragLeave={(e) => { e.preventDefault(); setIsDragging(false); }}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDragging(false);
+                validateAndSelectFile(e.dataTransfer.files?.[0]);
+              }}
             >
               {file ? (
                 <div className="flex items-center justify-center gap-3">
                   <FileText className="h-5 w-5 text-primary" />
                   <span className="text-sm font-medium">{file.name}</span>
-                  <button onClick={(e) => { e.stopPropagation(); setFile(null); }} className="text-muted-foreground hover:text-destructive">
+                  <button type="button" onClick={(e) => { e.stopPropagation(); setFile(null); }} className="text-muted-foreground hover:text-destructive">
                     <X className="h-4 w-4" />
                   </button>
                 </div>
@@ -155,7 +196,7 @@ export function ResumeTailorTab({ hasStoredResume, userName = 'Your Name' }: Pro
                 <div className="space-y-2">
                   <Upload className="h-8 w-8 mx-auto text-muted-foreground" />
                   <p className="text-sm text-muted-foreground">
-                    {hasStoredResume ? 'Optional: Upload a different PDF resume' : 'Upload your resume (PDF or DOCX)'}
+                    {hasStoredResume ? 'Optional: Drop or choose a different PDF/DOCX resume' : 'Drop or choose your resume (PDF or DOCX, max 5MB)'}
                   </p>
                 </div>
               )}
@@ -164,12 +205,12 @@ export function ResumeTailorTab({ hasStoredResume, userName = 'Your Name' }: Pro
                 type="file"
                 accept=".pdf,.docx"
                 className="hidden"
-                onChange={e => setFile(e.target.files?.[0] || null)}
+                onChange={e => validateAndSelectFile(e.target.files?.[0])}
               />
             </div>
             {!hasStoredResume && !file && (
               <p className="text-xs text-amber-600 flex items-center gap-1.5">
-                <AlertTriangle className="h-3.5 w-3.5" /> No resume found. Please upload a PDF to continue.
+                <AlertTriangle className="h-3.5 w-3.5" /> No resume found. Please upload a PDF or DOCX to continue.
               </p>
             )}
           </div>
@@ -306,7 +347,15 @@ export function ResumeTailorTab({ hasStoredResume, userName = 'Your Name' }: Pro
             </div>
           )}
 
-          <Button variant="outline" onClick={() => window.location.reload()} className="w-full rounded-xl">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setTailored(null);
+              setJd('');
+              setFile(null);
+            }}
+            className="w-full rounded-xl"
+          >
             Tailor for Another Job
           </Button>
         </div>

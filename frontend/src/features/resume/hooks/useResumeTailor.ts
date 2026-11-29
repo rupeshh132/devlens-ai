@@ -41,10 +41,35 @@ export function useResumeTailor() {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
 
-      const parsed: TailoredResume = JSON.parse(response.data.result);
+      const rawResult = (response.data.result || '')
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```$/i, '')
+        .trim();
+      const rawParsed = JSON.parse(rawResult) as Partial<TailoredResume>;
+      const parsed: TailoredResume = {
+        matchScore: typeof rawParsed.matchScore === 'number' ? rawParsed.matchScore : 0,
+        jobTitle: rawParsed.jobTitle || 'Target Role',
+        tailoredSummary: rawParsed.tailoredSummary || '',
+        keySkills: Array.isArray(rawParsed.keySkills) ? rawParsed.keySkills : [],
+        experiences: Array.isArray(rawParsed.experiences)
+          ? rawParsed.experiences.map((exp) => ({
+              company: exp.company || '',
+              role: exp.role || '',
+              duration: exp.duration || '',
+              bullets: Array.isArray(exp.bullets) ? exp.bullets : [],
+            }))
+          : [],
+        educations: Array.isArray(rawParsed.educations) ? rawParsed.educations : [],
+        missingKeywords: Array.isArray(rawParsed.missingKeywords) ? rawParsed.missingKeywords : [],
+      };
       setTailored(parsed);
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Something went wrong. Please try again.');
+      if (err?.response?.status === 429) {
+        setError('AI rate limit reached. Please try again in a few minutes.');
+      } else {
+        setError(err?.response?.data?.error || err?.response?.data?.message || 'Something went wrong. Please try again.');
+      }
     } finally {
       setLoading(false);
     }

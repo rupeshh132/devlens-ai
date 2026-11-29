@@ -49,8 +49,14 @@ export const ResumePage: React.FC = () => {
     setActiveTab(tab);
   };
 
+  const displayName =
+    [currentUser?.firstName, currentUser?.lastName].filter(Boolean).join(' ') ||
+    currentUser?.fullName ||
+    currentUser?.email?.split('@')[0] ||
+    'Your Name';
+
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6">
       <DevPaywallModal
         isOpen={paywallOpen}
         onClose={() => setPaywallOpen(false)}
@@ -113,7 +119,7 @@ export const ResumePage: React.FC = () => {
           ) : (
             <ResumeTailorTab
               hasStoredResume={!!resume}
-              userName={currentUser?.email?.split('@')[0] || 'Your Name'}
+              userName={displayName}
             />
           )}
         </div>

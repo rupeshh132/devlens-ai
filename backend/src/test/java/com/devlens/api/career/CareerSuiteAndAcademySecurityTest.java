@@ -19,8 +19,10 @@ import com.devlens.api.repository.lms.EnrollmentRepository;
 import com.devlens.api.repository.lms.ModuleRepository;
 import com.devlens.api.repository.lms.UserProgressRepository;
 import com.devlens.api.resume.Resume;
+import com.devlens.api.resume.ResumeController;
 import com.devlens.api.resume.ResumeRepository;
 import com.devlens.api.resume.ResumeService;
+import com.devlens.api.security.UserPrincipal;
 import com.devlens.api.roadmap.Roadmap;
 import com.devlens.api.roadmap.RoadmapRepository;
 import com.devlens.api.roadmap.RoadmapService;
@@ -108,6 +110,66 @@ class CareerSuiteAndAcademySecurityTest {
         assertEquals(84.0, saved.getAtsScore());
         assertEquals("Java, TypeScript", saved.getGithubLanguages());
         assertEquals(50.0, saved.getVerifiedSkillsMatch());
+    }
+
+    @Test
+    void resumeServiceFallsBackToDeterministicHeuristicAndEnforces5MbLimit() {
+        ResumeService service = new ResumeService(
+                resumeRepository, userRepository, repositoryRepository, groqClientService, new ObjectMapper(), gamificationService
+        );
+        UUID userId = UUID.randomUUID();
+        User user = User.builder().id(userId).email("dev@example.com").role(UserRole.USER).build();
+
+        byte[] largeBytes = new byte[(5 * 1024 * 1024) + 10];
+        MockMultipartFile oversized = new MockMultipartFile("file", "big.pdf", "application/pdf", largeBytes);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        assertThrows(IllegalArgumentException.class, () -> service.uploadAndParseResume(userId, oversized));
+
+        byte[] pdfBytes;
+        try (var baos = new java.io.ByteArrayOutputStream()) {
+            var doc = new com.lowagie.text.Document();
+            com.lowagie.text.pdf.PdfWriter.getInstance(doc, baos);
+            doc.open();
+            doc.add(new com.lowagie.text.Paragraph("Experience Skills Projects Education GitHub reduced latency 40%"));
+            doc.close();
+            pdfBytes = baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
+        when(repositoryRepository.findByUserIdAndStatusNot(userId, RepositoryStatus.DELETED, PageRequest.of(0, 20)))
+                .thenReturn(new PageImpl<>(List.of()));
+        when(groqClientService.analyzeResume(anyString(), isNull())).thenThrow(new AiRateLimitException("429"));
+        when(resumeRepository.save(any(Resume.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        MockMultipartFile validFile = new MockMultipartFile("file", "resume.pdf", "application/pdf", pdfBytes);
+        Resume fallbackSaved = service.uploadAndParseResume(userId, validFile);
+        assertTrue(fallbackSaved.getAtsScore() >= 70.0);
+        assertNotNull(fallbackSaved.getSuggestions());
+    }
+
+    @Test
+    void resumeControllerEnforcesDevProOnTailorAndReturns429OnRateLimit() {
+        ResumeService mockResumeService = mock(ResumeService.class);
+        ResumeController controller = new ResumeController(mockResumeService, userRepository);
+        UUID freeUserId = UUID.randomUUID();
+        User freeUser = User.builder().id(freeUserId).email("free@example.com").role(UserRole.USER).subscriptionPlan("FREE").build();
+        UserPrincipal freePrincipal = mock(UserPrincipal.class);
+        when(freePrincipal.getId()).thenReturn(freeUserId);
+        when(userRepository.findById(freeUserId)).thenReturn(Optional.of(freeUser));
+
+        var forbiddenRes = controller.tailorResume(null, "Java Backend", freePrincipal);
+        assertEquals(403, forbiddenRes.getStatusCode().value());
+
+        UUID proUserId = UUID.randomUUID();
+        User proUser = User.builder().id(proUserId).email("pro@example.com").role(UserRole.USER).subscriptionPlan("DEV_PRO").build();
+        UserPrincipal proPrincipal = mock(UserPrincipal.class);
+        when(proPrincipal.getId()).thenReturn(proUserId);
+        when(userRepository.findById(proUserId)).thenReturn(Optional.of(proUser));
+        when(mockResumeService.tailorResume(proUserId, null, "Java Backend")).thenThrow(new AiRateLimitException("Rate limit"));
+
+        var rateLimitRes = controller.tailorResume(null, "Java Backend", proPrincipal);
+        assertEquals(429, rateLimitRes.getStatusCode().value());
     }
 
     @Test
