@@ -5,14 +5,14 @@ export interface QuickStats {
   reportsGenerated: number;
 }
 
-export type RepositoryStatus = 'Healthy' | 'Warning' | 'Critical' | 'Analyzing';
+export type RepositoryStatus = 'Healthy' | 'Warning' | 'Critical' | 'Analyzing' | 'Pending';
 
 export interface Repository {
   id: string;
   name: string;
   language: string;
   lastAnalysis: string;
-  score: number;
+  score: number | null;
   status: RepositoryStatus;
 }
 

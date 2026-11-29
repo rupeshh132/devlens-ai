@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -31,6 +32,16 @@ public class RepositoryController {
             @Valid @RequestBody CreateRepositoryRequest request) {
         
         RepositoryResponse response = repositoryService.addRepository(userPrincipal.getId(), request);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    @PostMapping(value = "/upload", consumes = "multipart/form-data")
+    public ResponseEntity<RepositoryResponse> uploadLocalProject(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "name", required = false) String name) {
+
+        RepositoryResponse response = repositoryService.uploadLocalArchive(userPrincipal.getId(), file, name);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 

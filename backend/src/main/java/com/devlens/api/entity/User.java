@@ -61,6 +61,10 @@ public class User {
     @Column(name = "active_jwt_id")
     private String activeJwtId;
 
+    @Column(name = "subscription_plan", nullable = false)
+    @Builder.Default
+    private String subscriptionPlan = "FREE";
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

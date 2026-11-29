@@ -1,11 +1,13 @@
 export type RepositoryVisibility = 'Public' | 'Private';
-export type RepositoryStatus = 'Healthy' | 'Warning' | 'Critical' | 'Analyzing';
+export type RepositoryStatus = 'Healthy' | 'Warning' | 'Critical' | 'Analyzing' | 'Pending';
+export type RepositoryProvider = 'GITHUB' | 'LOCAL';
 
 export interface RepositoryDetails {
   id: string;
   name: string;
   owner: string;
   visibility: RepositoryVisibility;
+  provider?: RepositoryProvider;
   language: string;
   stars: number;
   lastUpdated: string;

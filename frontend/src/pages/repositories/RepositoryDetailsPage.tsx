@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { getApiErrorMessage } from '@/utils/apiError';
 import { useRepository } from '@/features/repositories/hooks/useRepository';
 import { useDeleteRepository } from '@/features/repositories/hooks/useDeleteRepository';
 import { useSyncRepository } from '@/features/repositories/hooks/useSyncRepository';
@@ -48,12 +50,18 @@ export function RepositoryDetailsPage() {
     if (!id) return;
     setIsAnalyzing(true);
     try {
-      await api.post('/analyses/start', { repositoryId: id });
+      const res = await api.post('/analyses/start', { repositoryId: id });
+      const jobId = res.data?.id || res.data?.data?.id;
+      toast.success('Analysis queued! Opening report view...');
       queryClient.invalidateQueries({ queryKey: ['repositories'] });
       queryClient.invalidateQueries({ queryKey: ['repository', id] });
       queryClient.invalidateQueries({ queryKey: ['repository-analyses', id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      if (jobId) {
+        navigate(`/analysis/${jobId}`);
+      }
     } catch (err) {
-      console.error('Analysis failed to start', err);
+      toast.error(getApiErrorMessage(err, 'Failed to start analysis'));
     } finally {
       setIsAnalyzing(false);
     }
@@ -146,10 +154,12 @@ export function RepositoryDetailsPage() {
           <Button variant="outline" onClick={() => setIsEditOpen(true)}>
             Edit
           </Button>
-          <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
-            <RefreshCcw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+          {repository.provider !== 'LOCAL' && (
+            <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
+              <RefreshCcw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+              Sync GitHub
+            </Button>
+          )}
           <Button
             variant="outline"
             onClick={() => toggleFavorite()}

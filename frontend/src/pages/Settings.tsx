@@ -40,27 +40,33 @@ export function Settings() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <p className="text-sm text-muted-foreground font-medium">Account</p>
-              <p className="text-lg text-foreground">GitHub User</p>
+              <p className="text-sm text-muted-foreground font-medium">Account Name</p>
+              <p className="text-lg text-foreground font-medium">
+                {user?.fullName || [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email?.split('@')[0] || 'Developer'}
+              </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground font-medium">Email</p>
               <p className="text-lg text-foreground">{user?.email || 'No email provided'}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground font-medium">Role</p>
+              <p className="text-sm text-foreground font-semibold">{user?.role || 'USER'}</p>
             </div>
           </CardContent>
         </Card>
 
         <Card className="bg-card/50 backdrop-blur border-muted/60">
           <CardHeader>
-            <CardTitle>Preferences</CardTitle>
+            <CardTitle>Appearance</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium text-foreground">Dark Theme</p>
-                <p className="text-sm text-muted-foreground">PrepLens currently runs exclusively in dark mode for the best developer experience.</p>
+                <p className="font-medium text-foreground">Workspace Theme</p>
+                <p className="text-sm text-muted-foreground">Clean light workspace optimized for reading code reports, roadmaps, and resume diffs.</p>
               </div>
-              <Button disabled variant="outline">Active</Button>
+              <Button disabled variant="outline">Light</Button>
             </div>
           </CardContent>
         </Card>

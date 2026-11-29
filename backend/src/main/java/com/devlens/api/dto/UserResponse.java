@@ -22,6 +22,7 @@ public class UserResponse {
     private String lastName;
     private UserRole role;
     private UserStatus status;
+    private String subscriptionPlan;
     private Integer points;
     private String badges;
     private LocalDateTime createdAt;

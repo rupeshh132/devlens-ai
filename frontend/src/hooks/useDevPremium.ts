@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
+import { storage } from '../features/auth/utils/storage';
 
 interface DevPremiumStatus {
   isDevPro: boolean;
@@ -15,18 +16,20 @@ export function useDevPremium(): DevPremiumStatus {
   });
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = storage.getToken('access_token');
     if (!token) {
       setStatus({ isDevPro: false, plan: 'FREE', loading: false });
       return;
     }
 
     api
-      .get('/user/profile')
+      .get('/users/me')
       .then((res) => {
-        const plan: string = res.data.plan || res.data.subscriptionPlan || 'FREE';
-        const isDevPro = plan.toUpperCase().includes('PRO');
-        setStatus({ isDevPro, plan, loading: false });
+        const user = res.data?.data || res.data || {};
+        const plan: string = user.subscriptionPlan || user.plan || 'FREE';
+        const isAdmin = String(user.role || '').toUpperCase() === 'ADMIN';
+        const isDevPro = isAdmin || plan.toUpperCase().includes('PRO');
+        setStatus({ isDevPro, plan: isDevPro ? (isAdmin ? 'ADMIN_PRO' : plan) : 'FREE', loading: false });
       })
       .catch(() => {
         setStatus({ isDevPro: false, plan: 'FREE', loading: false });

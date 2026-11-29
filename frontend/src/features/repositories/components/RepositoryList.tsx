@@ -19,16 +19,17 @@ export function RepositoryList() {
   const [searchQuery, setSearchQuery] = useState('');
   const [languageFilter, setLanguageFilter] = useState<string>('All');
   const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [sortBy, setSortBy] = useState<'recent' | 'score-desc' | 'name-asc'>('recent');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
 
   const { data: repositories = [], isLoading, isError } = useRepositories();
 
   const languages = ['All', ...Array.from(new Set(repositories.map(r => r.language)))];
-  const statuses = ['All', 'Healthy', 'Warning', 'Critical', 'Analyzing'];
+  const statuses = ['All', 'Healthy', 'Warning', 'Critical', 'Analyzing', 'Pending'];
 
   const filteredData = useMemo(() => {
-    let data = repositories;
+    let data = [...repositories];
     
     if (searchQuery) {
       data = data.filter(r => 
@@ -44,9 +45,15 @@ export function RepositoryList() {
     if (statusFilter !== 'All') {
       data = data.filter(r => r.status === statusFilter);
     }
+
+    if (sortBy === 'score-desc') {
+      data.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+    } else if (sortBy === 'name-asc') {
+      data.sort((a, b) => a.name.localeCompare(b.name));
+    }
     
     return data;
-  }, [searchQuery, languageFilter, statusFilter, repositories]);
+  }, [searchQuery, languageFilter, statusFilter, sortBy, repositories]);
 
   const totalPages = Math.max(1, Math.ceil(filteredData.length / itemsPerPage));
   const currentData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -105,9 +112,18 @@ export function RepositoryList() {
           
           <div className="w-px h-4 bg-border mx-2 hidden md:block" />
           
-          <Button variant="ghost" size="sm" className="whitespace-nowrap">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="whitespace-nowrap"
+            onClick={() =>
+              setSortBy((prev) =>
+                prev === 'recent' ? 'score-desc' : prev === 'score-desc' ? 'name-asc' : 'recent'
+              )
+            }
+          >
             <SortDesc className="h-4 w-4 mr-2" />
-            Sort
+            {sortBy === 'score-desc' ? 'Sort: Score' : sortBy === 'name-asc' ? 'Sort: Name' : 'Sort: Recent'}
           </Button>
         </div>
       </div>

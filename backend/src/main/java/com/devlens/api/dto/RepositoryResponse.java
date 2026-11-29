@@ -23,6 +23,7 @@ public class RepositoryResponse {
     private String description;
     private Integer stars;
     private Double lastAnalysisScore;
+    private String lastAnalysisStatus;
     private Instant lastAnalyzedAt;
     private Instant createdAt;
     private Instant updatedAt;

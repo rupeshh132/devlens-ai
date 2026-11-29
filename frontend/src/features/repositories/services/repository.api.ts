@@ -31,26 +31,40 @@ const formatDate = (isoString: string | null | undefined): string => {
   }
 };
 
+const deriveRepositoryStatus = (raw: any): RepositoryStatus => {
+  const backendRepoStatus: string = raw.status || 'ACTIVE';
+  if (backendRepoStatus === 'DELETED') return 'Critical';
+
+  const jobStatus: string | null | undefined = raw.lastAnalysisStatus;
+  if (jobStatus === 'QUEUED' || jobStatus === 'IN_PROGRESS') return 'Analyzing';
+  if (jobStatus === 'FAILED') return 'Critical';
+  if (jobStatus === 'CANCELLED') return 'Warning';
+  if (jobStatus === 'COMPLETED') {
+    const score = raw.lastAnalysisScore;
+    if (score == null) return 'Healthy';
+    if (score >= 80) return 'Healthy';
+    if (score >= 50) return 'Warning';
+    return 'Critical';
+  }
+  if (!raw.lastAnalyzedAt) return 'Pending';
+  return backendRepoStatus === 'INACTIVE' ? 'Warning' : 'Healthy';
+};
+
 const mapBackendToFrontend = (data: unknown): RepositoryDetails => {
   const raw = data as any;
-  const backendStatus: string = raw.status || 'ACTIVE';
-  const statusMap: Record<string, RepositoryStatus> = {
-    ACTIVE: 'Healthy',
-    INACTIVE: 'Warning',
-    DELETED: 'Critical',
-  };
 
   return {
     id: raw.id,
     name: raw.name,
     owner: raw.owner,
     visibility: raw.visibility === 'PUBLIC' ? 'Public' : 'Private',
+    provider: raw.provider === 'LOCAL' ? 'LOCAL' : 'GITHUB',
     language: raw.language || 'Unknown',
     stars: raw.stars ?? 0,
     lastUpdated: formatDate(raw.updatedAt),
     lastAnalysis: formatDate(raw.lastAnalyzedAt),
     score: raw.lastAnalysisScore ?? 0,
-    status: (statusMap[backendStatus] ?? 'Critical') as RepositoryStatus,
+    status: deriveRepositoryStatus(raw),
     description: raw.description || '',
     branches: raw.branches ?? 1,
     isFavorite: raw.isFavorite ?? false,
@@ -76,8 +90,20 @@ export const repositoryApi = {
     return mapBackendToFrontend(data.data || data);
   },
 
+  uploadArchive: async (file: File, name?: string): Promise<RepositoryDetails> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (name && name.trim()) {
+      formData.append('name', name.trim());
+    }
+    const { data } = await api.post('/repositories/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return mapBackendToFrontend(data.data || data);
+  },
+
   updateRepository: async (id: string, payload: UpdateRepositoryPayload): Promise<RepositoryDetails> => {
-    const { data } = await api.patch(`/repositories/${id}`, payload);
+    const { data } = await api.put(`/repositories/${id}`, payload);
     return mapBackendToFrontend(data.data || data);
   },
 
@@ -85,9 +111,8 @@ export const repositoryApi = {
     await api.delete(`/repositories/${id}`);
   },
 
-  syncRepository: async (id: string): Promise<string> => {
-    // This calls the analysis start endpoint and returns the jobId
-    const { data } = await api.post('/analyses/start', { repositoryId: id });
-    return data.id || data.data?.id;
+  syncRepository: async (id: string): Promise<RepositoryDetails> => {
+    const { data } = await api.post(`/repositories/${id}/sync`);
+    return mapBackendToFrontend(data.data || data);
   }
 };

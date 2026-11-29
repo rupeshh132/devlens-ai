@@ -1,6 +1,6 @@
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Code2, UploadCloud, Mic } from 'lucide-react';
+import { Code2, UploadCloud, Mic, Target } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export function QuickActions() {
@@ -17,11 +17,12 @@ export function QuickActions() {
       label: 'Upload Project',
       icon: UploadCloud,
       variant: 'outline' as const,
-      description: 'Upload local code archive',
-      href: '/repositories',
+      description: 'Upload local code archive (.zip)',
+      href: '/repositories?upload=true',
     },
     {
       label: 'Skill Gap Analysis',
+      icon: Target,
       variant: 'outline' as const,
       description: 'Identify your weak areas',
       href: '/skill-gap',

@@ -8,6 +8,9 @@ import type { RepositoryDetails } from '../types';
 import { Lock, Globe, Star, Activity, FolderGit2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+import { toast } from 'sonner';
+import { getApiErrorMessage } from '@/utils/apiError';
+
 interface RepositoryCardProps {
   repository: RepositoryDetails;
 }
@@ -20,18 +23,19 @@ export function RepositoryCard({ repository }: RepositoryCardProps) {
     setIsAnalyzing(true);
     try {
       await api.post('/analyses/start', { repositoryId: repository.id });
+      toast.success(`Analysis queued for ${repository.name}`);
       queryClient.invalidateQueries({ queryKey: ['repositories'] });
       queryClient.invalidateQueries({ queryKey: ['repository', repository.id] });
       queryClient.invalidateQueries({ queryKey: ['repository-analyses', repository.id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
     } catch (err) {
-      console.error('Analysis failed to start', err);
+      toast.error(getApiErrorMessage(err, 'Failed to start analysis'));
     } finally {
       setIsAnalyzing(false);
     }
   };
-  const getStatusBadgeVariant = (status: RepositoryDetails['status'], score: number) => {
-    if (status === 'Healthy' && score === 0) return 'outline';
-    if (status === 'Analyzing') return 'outline';
+  const getStatusBadgeVariant = (status: RepositoryDetails['status']) => {
+    if (status === 'Pending' || status === 'Analyzing') return 'outline';
     switch (status) {
       case 'Healthy':
         return 'success';
@@ -45,9 +49,9 @@ export function RepositoryCard({ repository }: RepositoryCardProps) {
   };
 
   const getScoreColor = (score: number, status: RepositoryDetails['status']) => {
-    if (status === 'Analyzing' || (status === 'Healthy' && score === 0)) return 'text-muted-foreground';
-    if (score >= 90) return 'text-emerald-500';
-    if (score >= 70) return 'text-yellow-500';
+    if (status === 'Analyzing' || status === 'Pending') return 'text-muted-foreground';
+    if (score >= 80) return 'text-emerald-500';
+    if (score >= 50) return 'text-yellow-500';
     return 'text-destructive';
   };
 
@@ -95,11 +99,11 @@ export function RepositoryCard({ repository }: RepositoryCardProps) {
               <div className="text-right">
                 <p className="text-xs uppercase tracking-wider font-semibold text-muted-foreground mb-1">Health Score</p>
                 <div className={`text-4xl font-black tracking-tighter leading-none ${getScoreColor(repository.score, repository.status)}`}>
-                  {(repository.status === 'Analyzing' || (repository.status === 'Healthy' && repository.score === 0)) ? '-' : repository.score}
+                  {(repository.status === 'Analyzing' || repository.status === 'Pending') ? '-' : repository.score}
                 </div>
               </div>
-              <Badge variant={getStatusBadgeVariant(repository.status, repository.score)}>
-                {repository.status === 'Healthy' && repository.score === 0 ? 'Pending' : repository.status}
+              <Badge variant={getStatusBadgeVariant(repository.status)}>
+                {repository.status}
               </Badge>
             </div>
             

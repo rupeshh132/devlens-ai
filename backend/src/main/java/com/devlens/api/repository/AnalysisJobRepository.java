@@ -28,4 +28,8 @@ public interface AnalysisJobRepository extends JpaRepository<AnalysisJob, UUID> 
 
     @EntityGraph(attributePaths = {"repository"})
     List<AnalysisJob> findTop10ByRepositoryUserIdOrderByCreatedAtDesc(UUID userId);
+
+    @EntityGraph(attributePaths = {"repository"})
+    List<AnalysisJob> findByRepositoryUserIdAndRepositoryStatusNotOrderByCreatedAtDesc(
+            UUID userId, com.devlens.api.entity.RepositoryStatus status);
 }

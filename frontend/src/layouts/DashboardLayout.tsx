@@ -72,7 +72,7 @@ export function DashboardLayout() {
   
   return (
     <ErrorBoundary>
-      <div className="flex min-h-screen w-full bg-background relative pb-48">
+      <div className="flex min-h-screen w-full bg-background relative">
         
         <div className="flex flex-1 flex-col">
           <Navbar>
@@ -123,16 +123,16 @@ export function DashboardLayout() {
             </NavbarActions>
           </Navbar>
           
-          <ContentArea scrollable className="p-6 md:p-10 lg:p-16">
-            <div className="max-w-6xl mx-auto w-full pb-48">
+          <ContentArea scrollable className="p-6 md:p-8 lg:px-14 lg:py-10">
+            <div className="max-w-6xl mx-auto w-full pb-28">
               <Outlet />
             </div>
           </ContentArea>
         </div>
 
         {/* Mac-Style Bottom Dock */}
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
-          <div className="flex items-end gap-3 px-4 py-3 bg-background/80 backdrop-blur-xl border border-border shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] rounded-3xl">
+        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 max-w-[95vw] overflow-x-auto">
+          <div className="flex items-end gap-2 px-3 py-2 bg-background/90 backdrop-blur-xl border border-border shadow-[0_16px_40px_-12px_rgba(0,0,0,0.12)] rounded-2xl">
             <TooltipProvider delayDuration={0}>
               {navItems.map((item) => {
                 const isActive = location.pathname === item.url || location.pathname.startsWith(`${item.url}/`)
@@ -140,30 +140,30 @@ export function DashboardLayout() {
                 return (
                   <Tooltip key={item.title}>
                     <TooltipTrigger asChild>
-                      <Link to={item.url} className="relative block">
+                      <Link to={item.url} className="relative block shrink-0">
                         <motion.div
-                          whileHover={{ scale: 1.25, y: -10 }}
+                          whileHover={{ scale: 1.18, y: -6 }}
                           whileTap={{ scale: 0.95 }}
                           transition={{ type: "spring", stiffness: 400, damping: 25 }}
                           className={cn(
-                            "relative flex items-center justify-center w-14 h-14 rounded-2xl transition-all duration-300",
+                            "relative flex items-center justify-center w-11 h-11 rounded-xl transition-all duration-300",
                             isActive 
-                              ? "bg-brand-coral text-white shadow-lg shadow-brand-coral/40" 
-                              : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground hover:shadow-md hover:shadow-black/5"
+                              ? "bg-brand-coral text-white shadow-md shadow-brand-coral/35" 
+                              : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground hover:shadow-sm"
                           )}
                         >
                           {item.icon ? (
-                            <item.icon className="w-6 h-6" strokeWidth={2} />
+                            <item.icon className="w-5 h-5" strokeWidth={2} />
                           ) : (
-                            <span className="text-[12px] font-black tracking-widest">{item.textLabel}</span>
+                            <span className="text-[11px] font-black tracking-widest">{item.textLabel}</span>
                           )}
                         </motion.div>
                         {isActive && (
-                          <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-brand-coral" />
+                          <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-brand-coral" />
                         )}
                       </Link>
                     </TooltipTrigger>
-                    <TooltipContent side="top" sideOffset={25} className="font-semibold px-4 py-2 rounded-xl text-sm shadow-xl border-border/50">
+                    <TooltipContent side="top" sideOffset={16} className="font-semibold px-3 py-1.5 rounded-lg text-xs shadow-xl border-border/50">
                       {item.title}
                     </TooltipContent>
                   </Tooltip>
