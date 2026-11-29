@@ -13,6 +13,7 @@ import java.util.UUID;
 @Repository
 public interface AnalysisJobRepository extends JpaRepository<AnalysisJob, UUID> {
     List<AnalysisJob> findByRepositoryId(UUID repositoryId);
+    List<AnalysisJob> findByRepositoryIdOrderByCreatedAtDesc(UUID repositoryId);
     List<AnalysisJob> findByStatus(AnalysisJobStatus status);
     
     long countByRepositoryUserId(UUID userId);

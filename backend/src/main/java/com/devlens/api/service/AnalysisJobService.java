@@ -73,7 +73,7 @@ public class AnalysisJobService {
 
     @Transactional(readOnly = true)
     public List<AnalysisJob> getJobsForRepository(UUID repositoryId) {
-        return jobRepository.findByRepositoryId(repositoryId);
+        return jobRepository.findByRepositoryIdOrderByCreatedAtDesc(repositoryId);
     }
 
     @Transactional

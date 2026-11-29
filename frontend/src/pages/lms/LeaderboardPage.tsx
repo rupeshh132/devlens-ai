@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '@/lib/api';
-import { Trophy, Flame, AlertTriangle } from 'lucide-react';
+import { Trophy, Flame, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { Navbar } from '@/components/ui/navbar';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 
 export function LeaderboardPage() {
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
     const fetchLeaderboard = async () => {
@@ -21,18 +24,29 @@ export function LeaderboardPage() {
     fetchLeaderboard();
   }, []);
 
-  if (loading) return <div className="p-8 text-center text-foreground mt-20">Loading Top Students...</div>;
+  if (loading) return <div className="p-8 text-center text-foreground mt-20">Loading Top Developers...</div>;
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       <div className="pt-24 p-6 max-w-4xl mx-auto">
+        {isAuthenticated && (
+          <div className="mb-6">
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Dashboard
+            </Link>
+          </div>
+        )}
         <div className="text-center mb-12">
           <h1 className="text-4xl font-extrabold text-foreground flex items-center justify-center gap-3">
             <Trophy className="w-10 h-10 text-yellow-500" />
             Global Leaderboard
           </h1>
-          <p className="text-muted-foreground mt-3 text-lg">Top 50 students ranked by focus and completed projects.</p>
+          <p className="text-muted-foreground mt-3 text-lg">Top 50 developers & learners ranked by XP, scans, and completed projects.</p>
         </div>
 
         <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-xl">
@@ -40,7 +54,7 @@ export function LeaderboardPage() {
             <thead className="bg-muted text-foreground">
               <tr>
                 <th className="px-6 py-5 font-bold text-lg">Rank</th>
-                <th className="px-6 py-5 font-bold text-lg">Student</th>
+                <th className="px-6 py-5 font-bold text-lg">Developer</th>
                 <th className="px-6 py-5 font-bold text-lg text-right">Points</th>
                 <th className="px-6 py-5 font-bold text-lg text-right">Focus Fails</th>
               </tr>

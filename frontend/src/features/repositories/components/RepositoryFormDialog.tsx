@@ -130,29 +130,33 @@ export function RepositoryFormDialog({ open, onOpenChange, repository }: Reposit
             </div>
           )}
 
-          <div className="space-y-2">
-            <label htmlFor="branch" className="text-sm font-medium">Default Branch</label>
-            <input
-              id="branch"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              value={formData.branch}
-              onChange={e => setFormData({ ...formData, branch: e.target.value })}
-              required
-            />
-          </div>
+          {(!isEditing || repository?.provider !== 'LOCAL') && (
+            <>
+              <div className="space-y-2">
+                <label htmlFor="branch" className="text-sm font-medium">Default Branch</label>
+                <input
+                  id="branch"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  value={formData.branch}
+                  onChange={e => setFormData({ ...formData, branch: e.target.value })}
+                  required
+                />
+              </div>
 
-          <div className="space-y-2">
-            <label htmlFor="visibility" className="text-sm font-medium">Visibility</label>
-            <select
-              id="visibility"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              value={formData.visibility}
-              onChange={e => setFormData({ ...formData, visibility: e.target.value as 'PUBLIC' | 'PRIVATE' })}
-            >
-              <option value="PUBLIC">Public</option>
-              <option value="PRIVATE">Private</option>
-            </select>
-          </div>
+              <div className="space-y-2">
+                <label htmlFor="visibility" className="text-sm font-medium">Visibility</label>
+                <select
+                  id="visibility"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  value={formData.visibility}
+                  onChange={e => setFormData({ ...formData, visibility: e.target.value as 'PUBLIC' | 'PRIVATE' })}
+                >
+                  <option value="PUBLIC">Public</option>
+                  <option value="PRIVATE">Private</option>
+                </select>
+              </div>
+            </>
+          )}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>

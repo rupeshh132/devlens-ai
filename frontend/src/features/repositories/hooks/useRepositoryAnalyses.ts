@@ -9,5 +9,12 @@ export const useRepositoryAnalyses = (repositoryId: string) => {
       return data;
     },
     enabled: !!repositoryId,
+    refetchInterval: (query) => {
+      const items = query.state.data;
+      return Array.isArray(items) &&
+        items.some((a: { status?: string }) => a.status === 'QUEUED' || a.status === 'IN_PROGRESS')
+        ? 3000
+        : false;
+    },
   });
 };

@@ -174,9 +174,9 @@ export function RepositoryDetailsPage() {
               View Latest Report
             </Button>
           )}
-          <Button onClick={handleAnalyze} disabled={isAnalyzing || isRefreshing}>
-            <Activity className={`h-4 w-4 mr-2 ${isAnalyzing ? 'animate-pulse' : ''}`} />
-            {isAnalyzing ? 'Starting...' : 'Analyze Now'}
+          <Button onClick={handleAnalyze} disabled={isAnalyzing || isRefreshing || repository.status === 'Analyzing'}>
+            <Activity className={`h-4 w-4 mr-2 ${isAnalyzing || repository.status === 'Analyzing' ? 'animate-pulse' : ''}`} />
+            {isAnalyzing ? 'Starting...' : repository.status === 'Analyzing' ? 'Analyzing...' : 'Analyze Now'}
           </Button>
         </div>
       </div>
@@ -203,9 +203,9 @@ export function RepositoryDetailsPage() {
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground flex items-center">
-                    <GitBranch className="h-4 w-4 mr-2" /> Branches
+                    <GitBranch className="h-4 w-4 mr-2" /> Branch
                   </p>
-                  <p className="font-medium">{repository.branches}</p>
+                  <p className="font-medium font-mono text-sm">{repository.branch || 'main'}</p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground flex items-center">
@@ -224,8 +224,8 @@ export function RepositoryDetailsPage() {
 
           <Card className="bg-card border-border">
             <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle>Recent Commits</CardTitle>
-              {repository.url && (
+              <CardTitle>{repository.provider === 'LOCAL' ? 'Archive Details' : 'Recent Commits'}</CardTitle>
+              {repository.provider !== 'LOCAL' && repository.url && (
                 <a
                   href={`${repository.url}/commits`}
                   target="_blank"
@@ -237,7 +237,14 @@ export function RepositoryDetailsPage() {
               )}
             </CardHeader>
             <CardContent>
-              {isLoadingCommits ? (
+              {repository.provider === 'LOCAL' ? (
+                <div className="flex flex-col items-center justify-center py-6 gap-2 text-center">
+                  <GitCommit className="h-8 w-8 text-muted-foreground/40" />
+                  <p className="text-sm text-muted-foreground">
+                    Local uploaded `.zip` project — git commits are only tracked for GitHub repositories.
+                  </p>
+                </div>
+              ) : isLoadingCommits ? (
                 <div className="space-y-3">
                   {[1, 2, 3].map(i => (
                     <div key={i} className="flex items-start gap-3 animate-pulse">
@@ -319,9 +326,9 @@ export function RepositoryDetailsPage() {
                             analysis.score >= 70 ? 'text-yellow-500' : 'text-destructive'
                           }`}>{analysis.score}/100</span>
                         )}
-                        {analysis.status === 'COMPLETED' && (
+                        {(analysis.status === 'COMPLETED' || analysis.status === 'FAILED' || analysis.status === 'CANCELLED') && (
                           <Button size="sm" variant="outline" onClick={() => navigate(`/analysis/${analysis.id}`)}>
-                            View Report
+                            {analysis.status === 'FAILED' ? 'View Error' : 'View Report'}
                           </Button>
                         )}
                       </div>

@@ -56,7 +56,8 @@ export function RepositoryList() {
   }, [searchQuery, languageFilter, statusFilter, sortBy, repositories]);
 
   const totalPages = Math.max(1, Math.ceil(filteredData.length / itemsPerPage));
-  const currentData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const safePage = Math.min(currentPage, totalPages);
+  const currentData = filteredData.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage);
 
   const handlePageChange = (page: number) => {
     if (page >= 1 && page <= totalPages) {
@@ -77,8 +78,14 @@ export function RepositoryList() {
       <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-card p-4 rounded-xl border border-border">
         <SearchBar 
           placeholder="Search repositories..." 
-          onSearch={setSearchQuery}
-          onClear={() => setSearchQuery('')}
+          onSearch={(val) => {
+            setSearchQuery(val);
+            setCurrentPage(1);
+          }}
+          onClear={() => {
+            setSearchQuery('');
+            setCurrentPage(1);
+          }}
           className="w-full md:max-w-md"
         />
         
@@ -88,7 +95,10 @@ export function RepositoryList() {
             <select 
               className="text-sm bg-transparent border-none focus:ring-0 text-foreground cursor-pointer"
               value={languageFilter}
-              onChange={(e) => setLanguageFilter(e.target.value)}
+              onChange={(e) => {
+                setLanguageFilter(e.target.value);
+                setCurrentPage(1);
+              }}
             >
               {languages.map(lang => (
                 <option key={lang} value={lang} className="bg-background text-foreground">{lang}</option>
@@ -102,7 +112,10 @@ export function RepositoryList() {
             <select 
               className="text-sm bg-transparent border-none focus:ring-0 text-foreground cursor-pointer"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
             >
               {statuses.map(status => (
                 <option key={status} value={status} className="bg-background text-foreground">{status}</option>
@@ -116,11 +129,12 @@ export function RepositoryList() {
             variant="ghost"
             size="sm"
             className="whitespace-nowrap"
-            onClick={() =>
+            onClick={() => {
               setSortBy((prev) =>
                 prev === 'recent' ? 'score-desc' : prev === 'score-desc' ? 'name-asc' : 'recent'
-              )
-            }
+              );
+              setCurrentPage(1);
+            }}
           >
             <SortDesc className="h-4 w-4 mr-2" />
             {sortBy === 'score-desc' ? 'Sort: Score' : sortBy === 'name-asc' ? 'Sort: Name' : 'Sort: Recent'}
@@ -147,6 +161,8 @@ export function RepositoryList() {
                   setSearchQuery('');
                   setLanguageFilter('All');
                   setStatusFilter('All');
+                  setSortBy('recent');
+                  setCurrentPage(1);
                 }}
               >
                 Clear Filters
@@ -161,15 +177,15 @@ export function RepositoryList() {
           <PaginationContent>
             <PaginationItem>
               <PaginationPrevious 
-                onClick={() => handlePageChange(currentPage - 1)} 
-                className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                onClick={() => handlePageChange(safePage - 1)} 
+                className={safePage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
               />
             </PaginationItem>
             
             {Array.from({ length: totalPages }).map((_, i) => (
               <PaginationItem key={i}>
                 <PaginationLink 
-                  isActive={currentPage === i + 1}
+                  isActive={safePage === i + 1}
                   onClick={() => handlePageChange(i + 1)}
                   className="cursor-pointer"
                 >
@@ -180,8 +196,8 @@ export function RepositoryList() {
             
             <PaginationItem>
               <PaginationNext 
-                onClick={() => handlePageChange(currentPage + 1)}
-                className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                onClick={() => handlePageChange(safePage + 1)}
+                className={safePage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
               />
             </PaginationItem>
           </PaginationContent>

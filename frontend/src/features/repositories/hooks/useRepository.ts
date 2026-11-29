@@ -6,5 +6,6 @@ export const useRepository = (id: string) => {
     queryKey: ['repository', id],
     queryFn: () => repositoryApi.getRepository(id),
     enabled: !!id,
+    refetchInterval: (query) => (query.state.data?.status === 'Analyzing' ? 3000 : false),
   });
 };
