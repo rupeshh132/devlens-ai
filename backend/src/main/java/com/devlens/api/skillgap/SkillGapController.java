@@ -23,11 +23,14 @@ public class SkillGapController {
     public ResponseEntity<ApiResponse<SkillGapAnalysis>> generateAnalysis(
             @RequestBody SkillGapRequest request,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
-        
+        if (request == null || request.getTargetRole() == null || request.getTargetRole().isBlank()) {
+            throw new IllegalArgumentException("Target role is required.");
+        }
+
         User user = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
                 
-        SkillGapAnalysis analysis = skillGapService.analyzeSkillGap(user, request.getTargetRole());
+        SkillGapAnalysis analysis = skillGapService.analyzeSkillGap(user, request.getTargetRole().trim());
         return ResponseEntity.ok(ApiResponse.success(analysis, "Skill gap analysis generated successfully"));
     }
 

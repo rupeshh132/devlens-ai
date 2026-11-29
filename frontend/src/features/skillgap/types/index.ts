@@ -12,6 +12,8 @@ export interface GapReport {
   missingSkills: string[];
   projectIdeas: ProjectIdea[];
   recommendations: string[];
+  isTemplateFallback?: boolean;
+  usedSource?: string;
 }
 
 export interface ProjectIdea {

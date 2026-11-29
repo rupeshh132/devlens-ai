@@ -12,14 +12,20 @@ interface ProjectRecommenderProps {
 export const ProjectRecommender: React.FC<ProjectRecommenderProps> = ({ analysis }) => {
   if (!analysis || !analysis.gapReport) return null;
 
-  let report: GapReport;
+  let report: Partial<GapReport>;
   try {
-    report = JSON.parse(analysis.gapReport) as GapReport;
+    const cleaned = analysis.gapReport
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/```$/i, '')
+      .trim();
+    report = JSON.parse(cleaned) as Partial<GapReport>;
   } catch {
     return null;
   }
 
-  if (!report.projectIdeas || report.projectIdeas.length === 0) {
+  const projectIdeas = Array.isArray(report.projectIdeas) ? report.projectIdeas : [];
+  if (projectIdeas.length === 0) {
     return null;
   }
 
@@ -33,7 +39,7 @@ export const ProjectRecommender: React.FC<ProjectRecommenderProps> = ({ analysis
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {report.projectIdeas.map((project: ProjectIdea, index: number) => (
+        {projectIdeas.map((project: ProjectIdea, index: number) => (
           <Card key={index} className="flex flex-col h-full hover:border-primary/50 transition-colors">
             <CardHeader>
               <CardTitle className="text-xl leading-tight">{project.title}</CardTitle>
@@ -49,8 +55,8 @@ export const ProjectRecommender: React.FC<ProjectRecommenderProps> = ({ analysis
                   Targeted Skills
                 </h4>
                 <div className="flex flex-wrap gap-2">
-                  {project.skillsTargeted.map(skill => (
-                    <span key={skill} className="px-3 py-1 bg-secondary text-secondary-foreground text-xs font-medium rounded-full border border-border/50">
+                  {(Array.isArray(project.skillsTargeted) ? project.skillsTargeted : []).map((skill, sIdx) => (
+                    <span key={`${skill}-${sIdx}`} className="px-3 py-1 bg-secondary text-secondary-foreground text-xs font-medium rounded-full border border-border/50">
                       {skill}
                     </span>
                   ))}

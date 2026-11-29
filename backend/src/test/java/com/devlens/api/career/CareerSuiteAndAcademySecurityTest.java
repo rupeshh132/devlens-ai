@@ -32,7 +32,9 @@ import com.devlens.api.service.GroqClientService;
 import com.devlens.api.service.lms.CertificateService;
 import com.devlens.api.service.lms.CoursePlayerService;
 import com.devlens.api.service.lms.LmsGamificationService;
+import com.devlens.api.skillgap.SkillGapAnalysis;
 import com.devlens.api.skillgap.SkillGapAnalysisRepository;
+import com.devlens.api.skillgap.SkillGapService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -250,5 +252,32 @@ class CareerSuiteAndAcademySecurityTest {
         IllegalStateException ex = assertThrows(IllegalStateException.class,
                 () -> playerService.getCoursePlayData(userId, courseId));
         assertTrue(ex.getMessage().contains("not enrolled"));
+    }
+
+    @Test
+    void skillGapServiceUsesConnectedReposAndTagsTemplateFallback() {
+        SkillGapService service = new SkillGapService(
+                skillGapRepository, resumeRepository, repositoryRepository, groqClientService, new DevTemplateCache(), new ObjectMapper(), gamificationService
+        );
+        UUID userId = UUID.randomUUID();
+        User user = User.builder().id(userId).email("dev@example.com").role(UserRole.USER).build();
+
+        when(resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)).thenReturn(Optional.empty());
+        when(repositoryRepository.findByUserIdAndStatusNot(userId, RepositoryStatus.DELETED, PageRequest.of(0, 15)))
+                .thenReturn(new PageImpl<>(List.of(Repository.builder().id(UUID.randomUUID()).language("JavaScript").build())));
+        when(groqClientService.analyzeSkillGap(contains("JavaScript"), eq("Frontend React Engineer")))
+                .thenReturn("{\"overallMatchPercentage\":72,\"matchedSkills\":[\"JavaScript\"],\"missingSkills\":[\"TypeScript\"],\"projectIdeas\":[],\"recommendations\":[\"Build TypeScript React app\"]}");
+        when(skillGapRepository.save(any(SkillGapAnalysis.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        SkillGapAnalysis repoBased = service.analyzeSkillGap(user, "Frontend React Engineer");
+        assertTrue(repoBased.getGapReport().contains("\"usedSource\":\"repositories\""));
+        assertTrue(repoBased.getGapReport().contains("\"isTemplateFallback\":false"));
+        verify(gamificationService).awardPoints(user, 10);
+
+        when(repositoryRepository.findByUserIdAndStatusNot(userId, RepositoryStatus.DELETED, PageRequest.of(0, 15)))
+                .thenReturn(new PageImpl<>(List.of()));
+        SkillGapAnalysis templateBased = service.analyzeSkillGap(user, "Rust Engineer");
+        assertTrue(templateBased.getGapReport().contains("\"isTemplateFallback\":true"));
+        assertTrue(templateBased.getGapReport().contains("Rust Engineer"));
     }
 }
