@@ -154,6 +154,8 @@ export function GlobalSearchModal({
               state: {
                 topicTitle: t.title,
                 chapterTitle: chTitle,
+                subjectName: subName,
+                classLevel: effectiveGoal,
                 chapterId: chId,
                 allTopics,
               },

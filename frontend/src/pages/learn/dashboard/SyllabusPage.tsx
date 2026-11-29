@@ -231,13 +231,13 @@ export function SyllabusPage() {
         const examsRes = await learnApi.get('/content/exams');
         if (examsRes.data && examsRes.data.length > 0) {
           const goalClean = examGoal.toLowerCase().replace(/[^a-z0-9]/g, '');
-          const matchedExam = examsRes.data.find((e: any) => {
+          const matchingExams = examsRes.data.filter((e: any) => {
             const nameClean = (e.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
             const slugClean = (e.slug || '').toLowerCase().replace(/[^a-z0-9]/g, '');
             return nameClean.includes(goalClean) || goalClean.includes(nameClean) || slugClean.includes(goalClean);
           });
 
-          if (matchedExam) {
+          for (const matchedExam of matchingExams) {
             const subjectsRes = await learnApi.get(`/content/exams/${matchedExam.id}/subjects`);
             if (subjectsRes.data && subjectsRes.data.length > 0) {
               setSubjects(subjectsRes.data);
@@ -870,6 +870,8 @@ export function SyllabusPage() {
                                   state: { 
                                     topicTitle: topic.title, 
                                     chapterTitle: chapter.title,
+                                    subjectName: activeSubjectObj?.name || '',
+                                    classLevel: examGoal,
                                     chapterId: chapter.id,
                                     allTopics: chapter.topics 
                                   } 

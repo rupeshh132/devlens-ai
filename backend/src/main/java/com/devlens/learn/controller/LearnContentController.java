@@ -31,23 +31,62 @@ public class LearnContentController {
     }
 
     @GetMapping("/chapters/{chapterId}/topics")
-    public ResponseEntity<?> getTopics(@PathVariable UUID chapterId) {
-        return ResponseEntity.ok(learnContentService.getTopicsByChapter(chapterId));
+    public ResponseEntity<?> getTopics(
+            @PathVariable String chapterId,
+            @RequestParam(required = false) String chapterTitle,
+            @RequestParam(required = false) String subjectName,
+            @RequestParam(required = false) String classLevel
+    ) {
+        return ResponseEntity.ok(learnContentService.getTopicsByChapter(chapterId, chapterTitle, subjectName, classLevel));
     }
 
     @GetMapping("/topics/{topicId}/items")
-    public ResponseEntity<?> getContentItems(@PathVariable UUID topicId) {
-        return ResponseEntity.ok(learnContentService.getContentItemsByTopic(topicId));
+    public ResponseEntity<?> getContentItems(
+            @PathVariable String topicId,
+            @RequestParam(required = false) String topicTitle,
+            @RequestParam(required = false) String chapterTitle,
+            @RequestParam(required = false) String subjectName,
+            @RequestParam(required = false) String classLevel
+    ) {
+        return ResponseEntity.ok(learnContentService.getContentItemsByTopic(topicId, topicTitle, chapterTitle, subjectName, classLevel));
     }
 
     @GetMapping("/topics/{topicId}/questions")
-    public ResponseEntity<?> getTopicQuestions(@PathVariable UUID topicId) {
-        return ResponseEntity.ok(learnContentService.getQuestionsByTopic(topicId));
+    public ResponseEntity<?> getTopicQuestions(
+            @PathVariable String topicId,
+            @RequestParam(required = false) String topicTitle,
+            @RequestParam(required = false) String chapterTitle,
+            @RequestParam(required = false) String subjectName,
+            @RequestParam(required = false) String classLevel
+    ) {
+        return ResponseEntity.ok(learnContentService.getQuestionsByTopic(topicId, topicTitle, chapterTitle, subjectName, classLevel));
+    }
+
+    @GetMapping("/chapters/meta-pdf")
+    public ResponseEntity<byte[]> getMetaChapterNotesPdf(
+            @RequestParam(required = false) String chapterTitle,
+            @RequestParam(required = false) String topicTitle,
+            @RequestParam(required = false) String subjectName,
+            @RequestParam(required = false) String classLevel
+    ) {
+        byte[] pdfBytes = learnPdfService.generateMetaChapterNotesPdf(topicTitle, chapterTitle, subjectName, classLevel);
+        org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+        headers.setContentType(org.springframework.http.MediaType.APPLICATION_PDF);
+        headers.add(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"PrepLens_Chapter_Notes.pdf\"");
+        return new ResponseEntity<>(pdfBytes, headers, org.springframework.http.HttpStatus.OK);
     }
 
     @GetMapping("/chapters/{chapterId}/notes-pdf")
-    public ResponseEntity<byte[]> getChapterNotesPdf(@PathVariable UUID chapterId) {
-        byte[] pdfBytes = learnPdfService.generateChapterNotesPdf(chapterId);
+    public ResponseEntity<byte[]> getChapterNotesPdf(
+            @PathVariable String chapterId,
+            @RequestParam(required = false) String chapterTitle,
+            @RequestParam(required = false) String topicTitle,
+            @RequestParam(required = false) String subjectName,
+            @RequestParam(required = false) String classLevel
+    ) {
+        byte[] pdfBytes = learnContentService.resolveChapterEntity(chapterId, chapterTitle, subjectName, classLevel)
+                .map(ch -> learnPdfService.generateChapterNotesPdf(ch.getId()))
+                .orElseGet(() -> learnPdfService.generateMetaChapterNotesPdf(topicTitle, chapterTitle, subjectName, classLevel));
         org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
         headers.setContentType(org.springframework.http.MediaType.APPLICATION_PDF);
         headers.add(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"PrepLens_Chapter_Notes_" + chapterId + ".pdf\"");

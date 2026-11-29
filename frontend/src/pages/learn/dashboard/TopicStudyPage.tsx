@@ -896,22 +896,18 @@ function TopicQuiz({ topicId, topicTitle, chapterTitle, subjectName }: TopicQuiz
   const [finished, setFinished] = useState(false);
   const [numericDraft, setNumericDraft] = useState('');
 
-  const isUuid = (str: string) => {
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str);
-  };
-
   const startQuiz = async () => {
     setLoading(true);
     setQuizStartTime(Date.now());
     try {
-      if (isUuid(topicId)) {
-        const res = await learnApi.get(`/content/topics/${topicId}/questions`);
-        if (res.data && Array.isArray(res.data) && res.data.length > 0) {
-          setQuestions(res.data);
-          setStarted(true);
-          setLoading(false);
-          return;
-        }
+      const res = await learnApi.get(`/content/topics/${topicId}/questions`, {
+        params: { topicTitle, chapterTitle, subjectName }
+      });
+      if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+        setQuestions(res.data);
+        setStarted(true);
+        setLoading(false);
+        return;
       }
     } catch (err) {
       // Fallback
@@ -1549,14 +1545,16 @@ export function TopicStudyPage() {
       return;
     }
     if (!chapterId) return;
-    learnApi.get(`/content/chapters/${chapterId}/topics`)
+    learnApi.get(`/content/chapters/${chapterId}/topics`, {
+      params: { chapterTitle, subjectName, classLevel }
+    })
       .then(res => {
-        if (res.data && Array.isArray(res.data)) {
+        if (res.data && Array.isArray(res.data) && res.data.length > 0) {
           setChapterTopics(res.data);
         }
       })
       .catch(() => {});
-  }, [chapterId, allTopicsFromState]);
+  }, [chapterId, allTopicsFromState, chapterTitle, subjectName, classLevel]);
 
   const effectiveNextTopic = useMemo(() => {
     if (chapterTopics.length > 0 && topicId) {
@@ -1593,7 +1591,14 @@ export function TopicStudyPage() {
     const fetchContent = async () => {
       setLoading(true);
       try {
-        const res = await learnApi.get(`/content/topics/${topicId}/items`);
+        const res = await learnApi.get(`/content/topics/${topicId}/items`, {
+          params: {
+            topicTitle,
+            chapterTitle,
+            subjectName,
+            classLevel,
+          },
+        });
         setContentItems(res.data || []);
       } catch (err) {
         console.error('Failed to fetch content items', err);
@@ -1602,7 +1607,7 @@ export function TopicStudyPage() {
       setLoading(false);
     };
     fetchContent();
-  }, [topicId]);
+  }, [topicId, topicTitle, chapterTitle, subjectName, classLevel]);
 
   const videos = contentItems.filter(i => i.type === 'VIDEO');
   const pdfs = contentItems.filter(i => i.type === 'NOTES_PDF');

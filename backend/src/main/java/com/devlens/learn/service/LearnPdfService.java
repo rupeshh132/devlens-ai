@@ -391,6 +391,69 @@ public class LearnPdfService {
         return out.toByteArray();
     }
 
+    public byte[] generateMetaChapterNotesPdf(String topicTitle, String chapterTitle, String subjectName, String classLevel) {
+        String safeTrack = (classLevel != null && !classLevel.isBlank()) ? classLevel : "NCERT / Competitive";
+        String safeSubject = (subjectName != null && !subjectName.isBlank()) ? subjectName : "Core Subject";
+        String safeChapter = formatMathText((chapterTitle != null && !chapterTitle.isBlank()) ? chapterTitle : (topicTitle != null ? topicTitle : "Master Study Notes"));
+        String safeTopic = formatMathText((topicTitle != null && !topicTitle.isBlank()) ? topicTitle : safeChapter);
+
+        byte[] logoBytes = loadRoundLogoBytes();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try {
+            Document document = new Document(PageSize.A4, 42, 42, 40, 52);
+            PdfWriter writer = PdfWriter.getInstance(document, out);
+            writer.setPageEvent(new BrandedWatermarkEvent(logoBytes, "PrepLens - Achieve Your Dreams", safeTrack + " " + safeSubject));
+            document.open();
+
+            Font heroTitleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, Color.WHITE);
+            Font heroSubFont = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, new Color(219, 234, 254));
+            Font chapterTitleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 15.5f, NAVY_PRIMARY);
+            Font sectionFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12.5f, NAVY_PRIMARY);
+            Font bodyBold = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9.8f, TEXT_DARK);
+            Font bodyFont = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, TEXT_MUTED);
+
+            addHeroBanner(document, logoBytes, safeTrack + " " + safeSubject + " - Master Notes",
+                    safeChapter + "  |  PrepLens Academic Curriculum & Examination Prep",
+                    heroTitleFont, heroSubFont);
+
+            Paragraph chHeading = new Paragraph(safeChapter, chapterTitleFont);
+            chHeading.setSpacingBefore(12);
+            chHeading.setSpacingAfter(6);
+            document.add(chHeading);
+
+            addCalloutBox(document,
+                    "ACTIVE FOCUS TOPIC (" + safeTrack.toUpperCase() + ")",
+                    "Focus Subtopic: " + safeTopic + "\nAligned strictly to official CBSE/NCERT & NTA/NMC syllabus scope.",
+                    SUBTLE_BG, ACCENT_BLUE, bodyBold, bodyFont);
+
+            addSectionHeading(writer, document, "1. Concept Architecture & High-Yield Takeaways", sectionFont);
+            List<String> points = List.of(
+                    "Core Principle: Master exact textbook definitions, governing laws, and standard units for " + safeTopic + ".",
+                    "Visual & Diagram Check: Practice neat labeled sketches / ray or circuit diagrams / flowcharts linked to " + safeChapter + ".",
+                    "Numerical & Derivation Accuracy: Write given data -> governing formula -> step-by-step substitution -> final value with units."
+            );
+            for (String pt : points) {
+                Paragraph bp = new Paragraph("  *  " + pt, bodyFont);
+                bp.setLeading(13.5f);
+                bp.setIndentationLeft(8);
+                bp.setSpacingAfter(4f);
+                document.add(bp);
+            }
+
+            addSectionHeading(writer, document, "2. Examiner Pitfalls & Quick Audit Checklist", sectionFont);
+            addCalloutBox(document, "PRE-EXAM CHECKPOINTS",
+                    "[ ] Revise all bold NCERT statements, exceptions & italic terms in " + safeChapter + ".\n"
+                            + "[ ] Verify unit conversions (SI vs CGS / Kelvin vs Celsius) before marking final options.\n"
+                            + "[ ] Attempt the Topic Quiz and Bookmark mistakes to Revision Locker for spaced repetition.",
+                    EMERALD_BG, EMERALD_BORDER, bodyBold, bodyFont);
+
+            document.close();
+        } catch (Exception e) {
+            throw new RuntimeException("Error generating meta chapter notes PDF", e);
+        }
+        return out.toByteArray();
+    }
+
     private void addHeroBanner(Document doc, byte[] logoBytes, String titleText, String subtitleText,
                                Font titleFont, Font subFont) throws DocumentException {
         PdfPTable banner = new PdfPTable(logoBytes != null ? new float[]{1.1f, 6.9f} : new float[]{1f});
