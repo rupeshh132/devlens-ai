@@ -38,7 +38,7 @@ public class CoursePlayerService {
         boolean isAdmin = user.getRole() != null && "ADMIN".equals(user.getRole().name());
 
         // 1. Check enrollment (Bypass for ADMIN)
-        if (false /* temporarily disable check for testing */) {
+        if (!isAdmin) {
             Enrollment enrollment = enrollmentRepository.findByUserIdAndCourseId(userId, courseId)
                     .orElseThrow(() -> new IllegalStateException("User is not enrolled in this course"));
             

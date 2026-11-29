@@ -6,6 +6,15 @@ export const generateRoadmap = async (request: RoadmapRequest): Promise<Roadmap>
   return data.data || data;
 };
 
+export const updateMilestoneStatus = async (
+  roadmapId: string,
+  milestoneIndex: number,
+  status: 'pending' | 'in_progress' | 'completed'
+): Promise<Roadmap> => {
+  const { data } = await api.patch(`/roadmaps/${roadmapId}/milestones/${milestoneIndex}`, { status });
+  return data.data || data;
+};
+
 export const getLatestRoadmap = async (): Promise<Roadmap | null> => {
   try {
     const { data } = await api.get('/roadmaps/latest');

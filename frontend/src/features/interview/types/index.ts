@@ -2,6 +2,7 @@ export interface InterviewSession {
   id: string;
   targetRole: string;
   sessionData: string; // JSON string
+  evaluationData?: string | null; // Persisted evaluation JSON string
   createdAt: string;
   updatedAt: string;
 }
@@ -27,6 +28,7 @@ export interface AnswerItem {
 }
 
 export interface InterviewEvaluationRequest {
+  sessionId?: string;
   answers: AnswerItem[];
 }
 

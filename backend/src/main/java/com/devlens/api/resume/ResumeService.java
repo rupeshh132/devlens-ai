@@ -1,15 +1,23 @@
 package com.devlens.api.resume;
 
+import com.devlens.api.entity.Repository;
+import com.devlens.api.entity.RepositoryStatus;
 import com.devlens.api.entity.User;
 import com.devlens.api.exception.ResourceNotFoundException;
+import com.devlens.api.repository.RepositoryRepository;
 import com.devlens.api.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tika.Tika;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 import com.devlens.api.service.GroqClientService;
@@ -24,6 +32,7 @@ public class ResumeService {
 
     private final ResumeRepository resumeRepository;
     private final UserRepository userRepository;
+    private final RepositoryRepository repositoryRepository;
     private final GroqClientService groqClientService;
     private final ObjectMapper objectMapper;
     private final com.devlens.api.service.GamificationService gamificationService;
@@ -61,11 +70,34 @@ public class ResumeService {
                 parsedText = parsedText.substring(0, 20000);
             }
 
+            // Cross-reference against user's connected repositories (detected languages)
+            List<Repository> userRepos = repositoryRepository.findByUserIdAndStatusNot(
+                    userId, RepositoryStatus.DELETED, PageRequest.of(0, 20)).getContent();
+            Set<String> repoLanguages = new LinkedHashSet<>();
+            for (Repository r : userRepos) {
+                String lang = r.getLanguage();
+                if (lang != null && !lang.isBlank()
+                        && !"Unknown".equalsIgnoreCase(lang)
+                        && !"Not Detected".equalsIgnoreCase(lang)) {
+                    repoLanguages.add(lang.trim());
+                }
+            }
+
+            String githubLanguages = repoLanguages.isEmpty() ? null : String.join(", ", repoLanguages);
+            Double verifiedSkillsMatch = null;
+            if (!repoLanguages.isEmpty()) {
+                String resumeLower = parsedText.toLowerCase(Locale.ROOT);
+                long matched = repoLanguages.stream()
+                        .filter(lang -> resumeLower.contains(lang.toLowerCase(Locale.ROOT)))
+                        .count();
+                verifiedSkillsMatch = Math.round(((matched * 100.0) / repoLanguages.size()) * 10.0) / 10.0;
+            }
+
             double atsScore = 0.0;
             String suggestionsJson = "[]";
 
             try {
-                String aiResponse = groqClientService.analyzeResume(parsedText);
+                String aiResponse = groqClientService.analyzeResume(parsedText, githubLanguages);
                 JsonNode root = objectMapper.readTree(aiResponse);
                 if (root.has("atsScore")) {
                     atsScore = root.get("atsScore").asDouble();
@@ -87,6 +119,8 @@ public class ResumeService {
                     .fileName(file.getOriginalFilename())
                     .parsedText(parsedText.trim())
                     .atsScore(atsScore)
+                    .verifiedSkillsMatch(verifiedSkillsMatch)
+                    .githubLanguages(githubLanguages)
                     .suggestions(suggestionsJson)
                     .build();
 

@@ -11,6 +11,7 @@ public class InterviewSessionResponse {
     private UUID id;
     private String targetRole;
     private String sessionData;
+    private String evaluationData;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -19,6 +20,7 @@ public class InterviewSessionResponse {
                 .id(session.getId())
                 .targetRole(session.getTargetRole())
                 .sessionData(session.getSessionData())
+                .evaluationData(session.getEvaluationData())
                 .createdAt(session.getCreatedAt())
                 .updatedAt(session.getUpdatedAt())
                 .build();

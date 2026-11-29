@@ -41,6 +41,12 @@ public class Resume {
     @Column
     private Double atsScore;
 
+    @Column(name = "verified_skills_match")
+    private Double verifiedSkillsMatch;
+
+    @Column(name = "github_languages", length = 500)
+    private String githubLanguages;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column()
     private String suggestions;

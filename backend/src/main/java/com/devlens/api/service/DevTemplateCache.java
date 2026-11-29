@@ -19,30 +19,101 @@ public class DevTemplateCache {
     }
 
     public String getSkillGap(String targetRole) {
-        if (targetRole == null) targetRole = "Java";
-        String key = targetRole.toUpperCase();
+        String safeRole = (targetRole == null || targetRole.isBlank()) ? "Software Engineer" : targetRole.trim();
+        String key = safeRole.toUpperCase();
         if (key.contains("JAVA")) return skillGapCache.get("JAVA");
         if (key.contains("REACT") || key.contains("FRONTEND")) return skillGapCache.get("REACT");
         if (key.contains("DEVOPS") || key.contains("CLOUD")) return skillGapCache.get("DEVOPS");
         if (key.contains("PYTHON") || key.contains("DATA")) return skillGapCache.get("PYTHON");
-        return skillGapCache.get("JAVA");
+        return buildGenericSkillGap(safeRole);
     }
 
     public String getRoadmap(String title) {
-        if (title == null) title = "Java";
-        String key = title.toUpperCase();
+        String safeTitle = (title == null || title.isBlank()) ? "Software Engineer" : title.trim();
+        String key = safeTitle.toUpperCase();
         if (key.contains("JAVA")) return roadmapCache.get("JAVA");
         if (key.contains("REACT") || key.contains("FRONTEND")) return roadmapCache.get("REACT");
         if (key.contains("DEVOPS") || key.contains("CLOUD")) return roadmapCache.get("DEVOPS");
-        return roadmapCache.get("JAVA");
+        return buildGenericRoadmap(safeTitle);
     }
 
     public String getInterviewQuestions(String targetRole) {
-        if (targetRole == null) targetRole = "Java";
-        String key = targetRole.toUpperCase();
-        if (key.contains("REACT")) return interviewQuestionsCache.get("REACT");
-        if (key.contains("DEVOPS")) return interviewQuestionsCache.get("DEVOPS");
-        return interviewQuestionsCache.get("JAVA");
+        String safeRole = (targetRole == null || targetRole.isBlank()) ? "Software Engineer" : targetRole.trim();
+        String key = safeRole.toUpperCase();
+        if (key.contains("REACT") || key.contains("FRONTEND")) return interviewQuestionsCache.get("REACT");
+        if (key.contains("DEVOPS") || key.contains("CLOUD")) return interviewQuestionsCache.get("DEVOPS");
+        if (key.contains("JAVA")) return interviewQuestionsCache.get("JAVA");
+        return buildGenericInterview(safeRole);
+    }
+
+    private String jsonSafe(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    private String buildGenericSkillGap(String role) {
+        String r = jsonSafe(role);
+        return """
+        {
+          "overallMatchPercentage": 65,
+          "matchedSkills": ["Git", "Problem Solving", "REST APIs", "Core Programming"],
+          "missingSkills": ["System Architecture for %s", "Automated Testing", "CI/CD Pipelines", "Production Observability"],
+          "projectIdeas": [
+            {
+              "title": "Production %s Capstone Service",
+              "description": "Design, test, and deploy an end-to-end production service tailored to %s responsibilities with automated CI checks.",
+              "skillsTargeted": ["System Design", "Testing", "CI/CD"]
+            }
+          ],
+          "recommendations": [
+            "Upload your latest resume and connect your GitHub repositories for a personalized %s audit.",
+            "Add measurable latency, reliability, or scale metrics to your project descriptions."
+          ]
+        }
+        """.formatted(r, r, r, r);
+    }
+
+    private String buildGenericRoadmap(String title) {
+        String t = jsonSafe(title);
+        return """
+        {
+          "milestones": [
+            {
+              "title": "Milestone 1: Core Foundations for %s",
+              "description": "Strengthen core data structures, clean architecture, and idioms needed for %s.",
+              "estimatedTime": "2 weeks",
+              "status": "pending",
+              "resources": ["https://roadmap.sh", "System Design Primer GitHub"]
+            },
+            {
+              "title": "Milestone 2: Production Project & Testing",
+              "description": "Build a testable portfolio project targeting %s with CI/CD, logging, and containerization.",
+              "estimatedTime": "2 weeks",
+              "status": "pending",
+              "resources": ["https://docs.docker.com/get-started/", "GitHub Actions Quickstart"]
+            }
+          ]
+        }
+        """.formatted(t, t, t);
+    }
+
+    private String buildGenericInterview(String role) {
+        String r = jsonSafe(role);
+        return """
+        {
+          "questions": [
+            {
+              "question": "Walk through a challenging production bug or performance bottleneck you solved relevant to %s.",
+              "expectedAnswer": "Describe reproduction steps, root cause diagnostics (logs/profiling/metrics), fix implementation, and preventive safeguards.",
+              "difficulty": "Medium"
+            },
+            {
+              "question": "How would you design a scalable, fault-tolerant service for a %s workload with high read traffic?",
+              "expectedAnswer": "Cover stateless horizontal scaling, caching strategies, database indexing/read replicas, rate limiting, and health monitoring.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+        """.formatted(r, r);
     }
 
     private void initSkillGapTemplates() {

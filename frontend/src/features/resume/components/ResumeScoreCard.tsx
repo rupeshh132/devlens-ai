@@ -1,8 +1,9 @@
 import React from 'react';
 import type { Resume } from '../types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card';
-import { CheckCircle, AlertTriangle, Lightbulb } from 'lucide-react';
+import { CheckCircle, AlertTriangle, Lightbulb, GitBranch } from 'lucide-react';
 import { Progress } from '../../../components/ui/progress';
+import { Link } from 'react-router-dom';
 
 interface ResumeScoreCardProps {
   resume: Resume;
@@ -15,7 +16,29 @@ export const ResumeScoreCard: React.FC<ResumeScoreCardProps> = ({ resume }) => {
     return 'text-red-500';
   };
 
-  const suggestions: string[] = resume.suggestions ? JSON.parse(resume.suggestions) : [];
+  let suggestions: string[] = [];
+  try {
+    if (resume.suggestions) {
+      const parsed = JSON.parse(resume.suggestions);
+      if (Array.isArray(parsed)) {
+        suggestions = parsed.map((item) => String(item));
+      }
+    }
+  } catch {
+    suggestions = [];
+  }
+
+  const hasGithubCrossRef = Boolean(resume.githubLanguages && resume.verifiedSkillsMatch != null);
+  const progressValue = hasGithubCrossRef
+    ? Math.round(resume.verifiedSkillsMatch || 0)
+    : Math.round(resume.atsScore || 0);
+  const matchLabel = hasGithubCrossRef
+    ? progressValue >= 75
+      ? `Strong (${progressValue}%)`
+      : progressValue >= 45
+        ? `Moderate (${progressValue}%)`
+        : `Low (${progressValue}%)`
+    : `${progressValue}/100`;
 
   return (
     <div className="space-y-6">
@@ -38,19 +61,33 @@ export const ResumeScoreCard: React.FC<ResumeScoreCardProps> = ({ resume }) => {
             {/* Overview */}
             <div className="flex-1 space-y-4">
               <h3 className="text-lg font-medium">Quick Overview</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Your resume has been analyzed and cross-referenced with your GitHub repositories. 
-                {resume.atsScore && resume.atsScore >= 80 
-                  ? " Great job! Your resume aligns well with your verified skills."
-                  : " There's room for improvement to make your resume stand out."}
-              </p>
-              
+              {hasGithubCrossRef ? (
+                <p className="text-sm text-muted-foreground">
+                  Cross-referenced against your connected repositories (<span className="font-semibold text-foreground">{resume.githubLanguages}</span>).
+                  {resume.atsScore && resume.atsScore >= 80
+                    ? ' Your resume structure and keywords align well with your active codebase stack.'
+                    : ' Consider highlighting more quantified impact from these repositories.'}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  ATS readability and keyword analysis complete.{' '}
+                  <Link to="/repositories" className="text-primary font-medium hover:underline inline-flex items-center gap-1">
+                    <GitBranch className="w-3.5 h-3.5" />
+                    Connect a repository
+                  </Link>{' '}
+                  to cross-reference your resume skills against actual project languages.
+                </p>
+              )}
+
               <div className="space-y-2 mt-4">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="flex items-center"><CheckCircle className="w-4 h-4 text-green-500 mr-2"/> Skills Match</span>
-                  <span className="font-medium">Good</span>
+                  <span className="flex items-center">
+                    <CheckCircle className="w-4 h-4 text-emerald-500 mr-2" />
+                    {hasGithubCrossRef ? 'GitHub Stack Match' : 'ATS Readiness'}
+                  </span>
+                  <span className="font-medium">{matchLabel}</span>
                 </div>
-                <Progress value={85} className="h-2" indicatorClassName="bg-emerald-500" />
+                <Progress value={progressValue} className="h-2" indicatorClassName="bg-emerald-500" />
               </div>
             </div>
           </div>

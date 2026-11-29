@@ -59,8 +59,8 @@ export const ProjectRecommender: React.FC<ProjectRecommenderProps> = ({ analysis
             </CardContent>
             <CardFooter>
               <Button variant="outline" className="w-full group" asChild>
-                <Link to={`/dashboard`}>
-                  Start Project <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                <Link to="/roadmap">
+                  Build With Roadmap <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </Link>
               </Button>
             </CardFooter>

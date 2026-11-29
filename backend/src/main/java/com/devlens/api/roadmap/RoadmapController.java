@@ -41,9 +41,28 @@ public class RoadmapController {
         Roadmap roadmap = roadmapService.getLatestRoadmap(user);
         return ResponseEntity.ok(ApiResponse.success(roadmap, "Latest roadmap retrieved"));
     }
+
+    @PatchMapping("/{roadmapId}/milestones/{index}")
+    public ResponseEntity<ApiResponse<Roadmap>> updateMilestoneStatus(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable java.util.UUID roadmapId,
+            @PathVariable int index,
+            @RequestBody MilestoneStatusRequest request) {
+
+        User user = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        Roadmap updated = roadmapService.updateMilestoneStatus(user, roadmapId, index, request.getStatus());
+        return ResponseEntity.ok(ApiResponse.success(updated, "Milestone status updated"));
+    }
 }
 
 @Data
 class RoadmapRequest {
     private String title;
+}
+
+@Data
+class MilestoneStatusRequest {
+    private String status;
 }

@@ -2,10 +2,28 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Crown, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/features/auth/hooks/useAuth';
+import { useDevPremium } from '@/hooks/useDevPremium';
+import { toast } from 'sonner';
 
 export function DevPricingPage() {
   const [billing, setBilling] = useState<'monthly' | 'yearly'>('yearly');
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+  const { isDevPro } = useDevPremium();
+
+  const handleUpgrade = () => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    if (isDevPro) {
+      toast.success('Your Dev Pro plan is already active!');
+      navigate('/dashboard');
+      return;
+    }
+    toast.info('Online Dev Pro self-serve billing is launching soon. Contact support to activate Dev Pro for your account.');
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
@@ -138,10 +156,10 @@ export function DevPricingPage() {
             </div>
 
             <Button
-              onClick={() => navigate('/login')}
+              onClick={handleUpgrade}
               className="w-full mt-8 py-6 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md shadow-blue-200 hover:scale-[1.01] transition-all"
             >
-              🚀 Upgrade to Dev Pro Now
+              {isDevPro ? '✓ Active on Dev Pro (Go to Dashboard)' : '🚀 Upgrade to Dev Pro Now'}
             </Button>
           </div>
         </div>

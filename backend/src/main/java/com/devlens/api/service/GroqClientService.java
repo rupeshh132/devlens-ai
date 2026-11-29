@@ -258,16 +258,25 @@ public class GroqClientService {
         return callGroq(prompt, "Interview Questions", FAST_MODEL);
     }
 
-    public String analyzeResume(String resumeText) {
+    public String analyzeResume(String resumeText, String githubLanguages) {
+        String githubContext = (githubLanguages != null && !githubLanguages.isBlank())
+                ? "Verified GitHub repository primary languages for this candidate: " + promptSanitizer.sanitize(githubLanguages) + ".\n"
+                : "No GitHub repositories have been scanned yet for this candidate.\n";
+
         String prompt = "You are an Expert ATS (Applicant Tracking System) and Technical Recruiter. " +
                 "Analyze the following resume text and return ONLY a valid JSON response (no markdown, no backticks, no other text) with this exact structure:\n" +
                 "{\n" +
                 "  \"atsScore\": (a number between 0.0 and 100.0 representing the overall resume strength),\n" +
                 "  \"suggestions\": [\"Specific suggestion 1\", \"Specific suggestion 2\", \"Specific suggestion 3\"]\n" +
                 "}\n\n" +
+                githubContext + "\n" +
                 "Candidate Resume:\n" + promptSanitizer.sanitize(resumeText);
 
         return callGroq(prompt, "Resume Analysis", FAST_MODEL);
+    }
+
+    public String analyzeResume(String resumeText) {
+        return analyzeResume(resumeText, null);
     }
 
     public String tailorResume(String resumeText, String jobDescription) {

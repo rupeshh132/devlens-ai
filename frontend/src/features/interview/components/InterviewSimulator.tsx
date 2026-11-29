@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '../../../components/ui/card';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
@@ -27,6 +27,25 @@ export const InterviewSimulator: React.FC<InterviewSimulatorProps> = ({ initialS
   const [evaluationResult, setEvaluationResult] = useState<InterviewEvaluationResponse | null>(null);
   const queryClient = useQueryClient();
 
+  useEffect(() => {
+    if (initialSession?.targetRole) {
+      setTargetRole(initialSession.targetRole);
+    }
+    if (initialSession?.evaluationData) {
+      try {
+        const saved = JSON.parse(initialSession.evaluationData);
+        if (saved && typeof saved.overallScore === 'number' && Array.isArray(saved.feedback)) {
+          setEvaluationResult({ overallScore: saved.overallScore, feedback: saved.feedback });
+        }
+        if (saved && saved.userAnswers && typeof saved.userAnswers === 'object') {
+          setUserAnswers(saved.userAnswers);
+        }
+      } catch {
+        // Ignore corrupt persisted evaluation JSON cleanly
+      }
+    }
+  }, [initialSession?.id, initialSession?.evaluationData, initialSession?.targetRole]);
+
   const handleGenerate = async () => {
     if (!targetRole.trim()) return;
     try {
@@ -40,7 +59,7 @@ export const InterviewSimulator: React.FC<InterviewSimulatorProps> = ({ initialS
       setEvaluationResult(null);
     } catch (err: unknown) {
       const error = err as { response?: { data?: { message?: string } }; message?: string };
-      setError(error.response?.data?.message || error.message || 'Failed to generate interview. Ensure you have run a skill gap analysis first.');
+      setError(error.response?.data?.message || error.message || 'Failed to generate interview.');
     } finally {
       setIsGenerating(false);
     }
@@ -51,6 +70,7 @@ export const InterviewSimulator: React.FC<InterviewSimulatorProps> = ({ initialS
       setIsEvaluating(true);
       setError(null);
       const payload = {
+        sessionId: initialSession?.id,
         answers: sessionData.questions.map((q, index) => ({
           question: q.question,
           expectedAnswer: q.expectedAnswer,
@@ -71,7 +91,8 @@ export const InterviewSimulator: React.FC<InterviewSimulatorProps> = ({ initialS
   const parseSession = (session: InterviewSession | null): InterviewSessionData | null => {
     if (!session || !session.sessionData) return null;
     try {
-      return JSON.parse(session.sessionData) as InterviewSessionData;
+      const cleaned = session.sessionData.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      return JSON.parse(cleaned) as InterviewSessionData;
     } catch {
       return null;
     }

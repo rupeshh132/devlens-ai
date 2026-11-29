@@ -165,9 +165,7 @@ export function CourseLibraryPage() {
         toast.success('You are already enrolled!');
         navigate(`/course/${track.id}/play`);
       } else {
-        // Fallback for demo when backend order API is in test mode
-        toast.info(`Demo Mode: Unlocking ${track.title}`);
-        navigate(`/course/${track.id}/play`);
+        toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Unable to initiate payment checkout. Please try again later.');
       }
       setProcessing(null);
     }

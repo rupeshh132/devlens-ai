@@ -40,6 +40,10 @@ public class InterviewSession {
     @Column( nullable = false)
     private String sessionData; // Stored as JSON string
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "evaluation_data")
+    private String evaluationData; // Stored evaluation score, feedback, and user answers
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

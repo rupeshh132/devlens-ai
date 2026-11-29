@@ -1,0 +1,192 @@
+package com.devlens.api.career;
+
+import com.devlens.api.entity.Repository;
+import com.devlens.api.entity.RepositoryStatus;
+import com.devlens.api.entity.User;
+import com.devlens.api.entity.UserRole;
+import com.devlens.api.entity.lms.Course;
+import com.devlens.api.entity.lms.Enrollment;
+import com.devlens.api.exception.AiRateLimitException;
+import com.devlens.api.interview.InterviewEvaluationRequest;
+import com.devlens.api.interview.InterviewEvaluationResponse;
+import com.devlens.api.interview.InterviewService;
+import com.devlens.api.interview.InterviewSession;
+import com.devlens.api.interview.InterviewSessionRepository;
+import com.devlens.api.repository.RepositoryRepository;
+import com.devlens.api.repository.UserRepository;
+import com.devlens.api.repository.lms.CourseRepository;
+import com.devlens.api.repository.lms.EnrollmentRepository;
+import com.devlens.api.repository.lms.ModuleRepository;
+import com.devlens.api.repository.lms.UserProgressRepository;
+import com.devlens.api.resume.Resume;
+import com.devlens.api.resume.ResumeRepository;
+import com.devlens.api.resume.ResumeService;
+import com.devlens.api.roadmap.Roadmap;
+import com.devlens.api.roadmap.RoadmapRepository;
+import com.devlens.api.roadmap.RoadmapService;
+import com.devlens.api.service.DevTemplateCache;
+import com.devlens.api.service.GamificationService;
+import com.devlens.api.service.GroqClientService;
+import com.devlens.api.service.lms.CertificateService;
+import com.devlens.api.service.lms.CoursePlayerService;
+import com.devlens.api.service.lms.LmsGamificationService;
+import com.devlens.api.skillgap.SkillGapAnalysisRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.access.AccessDeniedException;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class CareerSuiteAndAcademySecurityTest {
+
+    @Mock private ResumeRepository resumeRepository;
+    @Mock private UserRepository userRepository;
+    @Mock private RepositoryRepository repositoryRepository;
+    @Mock private GroqClientService groqClientService;
+    @Mock private GamificationService gamificationService;
+
+    @Mock private RoadmapRepository roadmapRepository;
+    @Mock private SkillGapAnalysisRepository skillGapRepository;
+
+    @Mock private InterviewSessionRepository interviewSessionRepository;
+
+    @Mock private CourseRepository courseRepository;
+    @Mock private ModuleRepository moduleRepository;
+    @Mock private UserProgressRepository userProgressRepository;
+    @Mock private EnrollmentRepository enrollmentRepository;
+    @Mock private CertificateService certificateService;
+    @Mock private LmsGamificationService lmsGamificationService;
+
+    @Test
+    void resumeServiceCrossReferencesConnectedRepositoryLanguages() {
+        ResumeService service = new ResumeService(
+                resumeRepository, userRepository, repositoryRepository, groqClientService, new ObjectMapper(), gamificationService
+        );
+        UUID userId = UUID.randomUUID();
+        User user = User.builder().id(userId).email("dev@example.com").role(UserRole.USER).build();
+
+        Repository javaRepo = Repository.builder().id(UUID.randomUUID()).language("Java").build();
+        Repository tsRepo = Repository.builder().id(UUID.randomUUID()).language("TypeScript").build();
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(repositoryRepository.findByUserIdAndStatusNot(userId, RepositoryStatus.DELETED, PageRequest.of(0, 20)))
+                .thenReturn(new PageImpl<>(List.of(javaRepo, tsRepo)));
+        when(groqClientService.analyzeResume(anyString(), eq("Java, TypeScript")))
+                .thenReturn("{\"atsScore\":84.0,\"suggestions\":[\"Quantify Spring Boot latency improvements\"]}");
+        when(resumeRepository.save(any(Resume.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Upload plain text parsed via PDF/DOCX? Wait: validate content-type + Tika: pass simple TXT won't pass PDF/DOCX check; let's test helper via valid DOCX/PDF bytes or minimal PDF header? Wait: PDF minimal header works cleanly in Tika? Better: let's build minimal valid 1-page PDF using OpenPDF already on classpath!
+        byte[] pdfBytes;
+        try (var baos = new java.io.ByteArrayOutputStream()) {
+            var doc = new com.lowagie.text.Document();
+            com.lowagie.text.pdf.PdfWriter.getInstance(doc, baos);
+            doc.open();
+            doc.add(new com.lowagie.text.Paragraph("Senior Engineer skilled in Java, Spring Boot, PostgreSQL."));
+            doc.close();
+            pdfBytes = baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
+        MockMultipartFile file = new MockMultipartFile("file", "resume.pdf", "application/pdf", pdfBytes);
+        Resume saved = service.uploadAndParseResume(userId, file);
+
+        assertEquals(84.0, saved.getAtsScore());
+        assertEquals("Java, TypeScript", saved.getGithubLanguages());
+        assertEquals(50.0, saved.getVerifiedSkillsMatch());
+    }
+
+    @Test
+    void roadmapMilestoneUpdatePersistsStatusAndRejectsOtherUsers() {
+        RoadmapService service = new RoadmapService(
+                roadmapRepository, skillGapRepository, groqClientService, new DevTemplateCache(), new ObjectMapper(), gamificationService
+        );
+        UUID ownerId = UUID.randomUUID();
+        UUID strangerId = UUID.randomUUID();
+        UUID roadmapId = UUID.randomUUID();
+        User owner = User.builder().id(ownerId).role(UserRole.USER).build();
+        User stranger = User.builder().id(strangerId).role(UserRole.USER).build();
+
+        Roadmap roadmap = Roadmap.builder()
+                .id(roadmapId).user(owner).title("Go Backend")
+                .roadmapData("{\"milestones\":[{\"title\":\"Go Routines\",\"description\":\"Concurrency\",\"estimatedTime\":\"1 week\",\"status\":\"pending\",\"resources\":[\"https://go.dev\"]}]}")
+                .build();
+
+        when(roadmapRepository.findById(roadmapId)).thenReturn(Optional.of(roadmap));
+        when(roadmapRepository.save(any(Roadmap.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThrows(AccessDeniedException.class,
+                () -> service.updateMilestoneStatus(stranger, roadmapId, 0, "completed"));
+
+        Roadmap updated = service.updateMilestoneStatus(owner, roadmapId, 0, "completed");
+        assertTrue(updated.getRoadmapData().contains("\"status\":\"completed\""));
+        verify(gamificationService, times(1)).awardPoints(owner, 5);
+
+        String genericGap = new DevTemplateCache().getSkillGap("Rust Embedded");
+        assertTrue(genericGap.contains("Rust Embedded"));
+    }
+
+    @Test
+    void interviewEvaluationPersistsWithDeterministicFallbackOnRateLimit() {
+        InterviewService service = new InterviewService(
+                interviewSessionRepository, skillGapRepository, groqClientService, new DevTemplateCache(), new ObjectMapper(), gamificationService
+        );
+        UUID userId = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
+        User user = User.builder().id(userId).role(UserRole.USER).build();
+        InterviewSession session = InterviewSession.builder()
+                .id(sessionId).user(user).targetRole("Backend").sessionData("{\"questions\":[]}").build();
+
+        InterviewEvaluationRequest.AnswerItem a1 = new InterviewEvaluationRequest.AnswerItem();
+        a1.setQuestion("Explain ConcurrentHashMap");
+        a1.setExpectedAnswer("ConcurrentHashMap provides thread-safe concurrent access using bucket locks and CAS.");
+        a1.setUserAnswer("ConcurrentHashMap uses thread-safe bucket locks for concurrent threads.");
+
+        InterviewEvaluationRequest req = new InterviewEvaluationRequest();
+        req.setSessionId(sessionId);
+        req.setAnswers(List.of(a1));
+
+        when(groqClientService.evaluateInterviewAnswers(anyString())).thenThrow(new AiRateLimitException("429"));
+        when(interviewSessionRepository.findById(sessionId)).thenReturn(Optional.of(session));
+
+        InterviewEvaluationResponse res = service.evaluateInterview(user, req);
+
+        assertTrue(res.getOverallScore() >= 35);
+        assertEquals(1, res.getFeedback().size());
+        assertNotNull(session.getEvaluationData());
+        assertTrue(session.getEvaluationData().contains("bucket locks"));
+        verify(interviewSessionRepository).save(session);
+        verify(gamificationService).awardPoints(user, 30);
+    }
+
+    @Test
+    void coursePlayerEnforcesEnrollmentForNonAdminUsers() {
+        CoursePlayerService playerService = new CoursePlayerService(
+                courseRepository, moduleRepository, userProgressRepository, enrollmentRepository, userRepository, certificateService, lmsGamificationService
+        );
+        UUID userId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        User freeUser = User.builder().id(userId).role(UserRole.USER).build();
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+        when(enrollmentRepository.findByUserIdAndCourseId(userId, courseId)).thenReturn(Optional.empty());
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> playerService.getCoursePlayData(userId, courseId));
+        assertTrue(ex.getMessage().contains("not enrolled"));
+    }
+}
