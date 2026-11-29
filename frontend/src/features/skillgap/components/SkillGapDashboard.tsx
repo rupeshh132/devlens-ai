@@ -152,7 +152,7 @@ export const SkillGapDashboard: React.FC<SkillGapDashboardProps> = ({ initialAna
                     : ''}.
                 </p>
                 <Button asChild variant="outline" size="sm">
-                  <Link to="/roadmap">
+                  <Link to={initialAnalysis?.targetRole ? `/roadmap?role=${encodeURIComponent(initialAnalysis.targetRole)}` : '/roadmap'}>
                     Generate Learning Roadmap <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>

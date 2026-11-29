@@ -177,7 +177,8 @@ class CareerSuiteAndAcademySecurityTest {
     @Test
     void roadmapMilestoneUpdatePersistsStatusAndRejectsOtherUsers() {
         RoadmapService service = new RoadmapService(
-                roadmapRepository, skillGapRepository, groqClientService, new DevTemplateCache(), new ObjectMapper(), gamificationService
+                roadmapRepository, skillGapRepository, resumeRepository, repositoryRepository,
+                groqClientService, new DevTemplateCache(), new ObjectMapper(), gamificationService
         );
         UUID ownerId = UUID.randomUUID();
         UUID strangerId = UUID.randomUUID();
@@ -279,5 +280,44 @@ class CareerSuiteAndAcademySecurityTest {
         SkillGapAnalysis templateBased = service.analyzeSkillGap(user, "Rust Engineer");
         assertTrue(templateBased.getGapReport().contains("\"isTemplateFallback\":true"));
         assertTrue(templateBased.getGapReport().contains("Rust Engineer"));
+    }
+
+    @Test
+    void roadmapServiceValidatesTitleNormalizesMilestonesAndUsesResumeRepoFallback() {
+        RoadmapService service = new RoadmapService(
+                roadmapRepository, skillGapRepository, resumeRepository, repositoryRepository,
+                groqClientService, new DevTemplateCache(), new ObjectMapper(), gamificationService
+        );
+        UUID userId = UUID.randomUUID();
+        User user = User.builder().id(userId).email("dev@example.com").role(UserRole.USER).build();
+
+        assertThrows(IllegalArgumentException.class, () -> service.generateRoadmap(user, "   "));
+
+        when(skillGapRepository.findFirstByUserOrderByCreatedAtDesc(user)).thenReturn(Optional.empty());
+        when(resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId))
+                .thenReturn(Optional.of(Resume.builder().id(UUID.randomUUID()).parsedText("React, Vite, CSS").build()));
+        when(repositoryRepository.findByUserIdAndStatusNot(userId, RepositoryStatus.DELETED, PageRequest.of(0, 15)))
+                .thenReturn(new PageImpl<>(List.of(Repository.builder().id(UUID.randomUUID()).language("TypeScript").build())));
+        when(roadmapRepository.save(any(Roadmap.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Partial AI response wrapped in markdown fences without status/estimatedTime/resources gets normalized
+        when(groqClientService.generateRoadmap(eq("Senior React Developer"), contains("TypeScript")))
+                .thenReturn("```json\n{\"milestones\":[{\"title\":\"React Server Components\"}]}\n```");
+
+        Roadmap aiRoadmap = service.generateRoadmap(user, "  Senior React Developer  ");
+        assertEquals("Senior React Developer", aiRoadmap.getTitle());
+        assertTrue(aiRoadmap.getRoadmapData().contains("\"status\":\"pending\""));
+        assertTrue(aiRoadmap.getRoadmapData().contains("\"estimatedTime\":\"Flexible\""));
+        assertTrue(aiRoadmap.getRoadmapData().contains("\"resources\":[]"));
+        assertTrue(aiRoadmap.getRoadmapData().contains("\"isTemplateFallback\":false"));
+
+        // Invalid AI JSON (empty milestones) triggers cached template fallback and sets isTemplateFallback=true
+        when(groqClientService.generateRoadmap(eq("Go Backend Engineer"), contains("TypeScript")))
+                .thenReturn("{\"milestones\":[]}");
+
+        Roadmap fallbackRoadmap = service.generateRoadmap(user, "Go Backend Engineer");
+        assertTrue(fallbackRoadmap.getRoadmapData().contains("\"isTemplateFallback\":true"));
+        assertTrue(fallbackRoadmap.getRoadmapData().contains("\"status\":\"pending\""));
+        verify(gamificationService, times(2)).awardPoints(user, 15);
     }
 }

@@ -8,6 +8,7 @@ export interface Roadmap {
 
 export interface RoadmapData {
   milestones: Milestone[];
+  isTemplateFallback?: boolean;
 }
 
 export interface Milestone {

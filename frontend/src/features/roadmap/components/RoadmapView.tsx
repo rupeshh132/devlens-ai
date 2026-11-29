@@ -1,15 +1,24 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { Progress } from '../../../components/ui/progress';
 import { generateRoadmap, updateMilestoneStatus } from '../api/roadmapApi';
 import type { Roadmap, RoadmapData, Milestone } from '../types';
-import { Loader2, Map as MapIcon, CheckCircle, Circle, Clock, ExternalLink } from 'lucide-react';
+import { Loader2, Map as MapIcon, CheckCircle, Circle, Clock, ExternalLink, Info } from 'lucide-react';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { toast } from 'sonner';
 
 import { useQueryClient } from '@tanstack/react-query';
+
+const PRESET_ROADMAP_ROLES = [
+  'Senior React Developer',
+  'Backend Java Engineer',
+  'Full Stack Engineer',
+  'DevOps & Cloud Engineer',
+  'AI / ML Engineer',
+];
 
 interface RoadmapViewProps {
   initialRoadmap: Roadmap | null;
@@ -17,22 +26,34 @@ interface RoadmapViewProps {
 }
 
 export const RoadmapView: React.FC<RoadmapViewProps> = ({ initialRoadmap, onRoadmapGenerated }) => {
+  const [searchParams] = useSearchParams();
+  const roleParam = searchParams.get('role')?.trim() || '';
   const [isGenerating, setIsGenerating] = useState(false);
   const [updatingIndex, setUpdatingIndex] = useState<number | null>(null);
-  const [title, setTitle] = useState(initialRoadmap?.title || 'Senior React Developer');
+  const [title, setTitle] = useState(roleParam || initialRoadmap?.title || 'Senior React Developer');
   const [error, setError] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
-  const handleGenerate = async () => {
-    if (!title.trim()) return;
+  useEffect(() => {
+    if (roleParam) {
+      setTitle(roleParam);
+    } else if (initialRoadmap?.title) {
+      setTitle(initialRoadmap.title);
+    }
+  }, [roleParam, initialRoadmap?.title]);
+
+  const handleGenerate = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleanTitle = title.trim();
+    if (!cleanTitle) return;
     try {
       setIsGenerating(true);
       setError(null);
-      const data = await generateRoadmap({ title });
+      const data = await generateRoadmap({ title: cleanTitle });
       onRoadmapGenerated(data);
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
     } catch (err: unknown) {
-      setError(getApiErrorMessage(err, 'Failed to generate roadmap. Ensure you have run a skill gap analysis first.'));
+      setError(getApiErrorMessage(err, 'Failed to generate roadmap. Please try again in a moment.'));
     } finally {
       setIsGenerating(false);
     }
@@ -40,10 +61,14 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({ initialRoadmap, onRoad
 
   const handleCycleStatus = async (index: number, currentStatus: Milestone['status']) => {
     if (!initialRoadmap?.id) return;
+    const safeStatus: Milestone['status'] =
+      currentStatus === 'pending' || currentStatus === 'in_progress' || currentStatus === 'completed'
+        ? currentStatus
+        : 'pending';
     const nextStatus: Milestone['status'] =
-      currentStatus === 'pending'
+      safeStatus === 'pending'
         ? 'in_progress'
-        : currentStatus === 'in_progress'
+        : safeStatus === 'in_progress'
           ? 'completed'
           : 'pending';
 
@@ -69,8 +94,33 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({ initialRoadmap, onRoad
   const parseRoadmap = (roadmap: Roadmap | null): RoadmapData | null => {
     if (!roadmap || !roadmap.roadmapData) return null;
     try {
-      const cleaned = roadmap.roadmapData.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      return JSON.parse(cleaned) as RoadmapData;
+      const cleaned = roadmap.roadmapData
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```$/i, '')
+        .trim();
+      const parsed = JSON.parse(cleaned) as Partial<RoadmapData>;
+      const rawMilestones = Array.isArray(parsed?.milestones) ? parsed.milestones : [];
+      const milestones: Milestone[] = rawMilestones.map((m, idx) => {
+        const status: Milestone['status'] =
+          m?.status === 'pending' || m?.status === 'in_progress' || m?.status === 'completed'
+            ? m.status
+            : 'pending';
+        return {
+          title: typeof m?.title === 'string' && m.title.trim() ? m.title : `Milestone ${idx + 1}`,
+          description: typeof m?.description === 'string' ? m.description : '',
+          estimatedTime:
+            typeof m?.estimatedTime === 'string' && m.estimatedTime.trim() ? m.estimatedTime : 'Flexible',
+          resources: Array.isArray(m?.resources)
+            ? m.resources.filter((r): r is string => typeof r === 'string' && r.trim().length > 0)
+            : [],
+          status,
+        };
+      });
+      return {
+        milestones,
+        isTemplateFallback: Boolean(parsed?.isTemplateFallback),
+      };
     } catch {
       return null;
     }
@@ -78,7 +128,9 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({ initialRoadmap, onRoad
 
   const getResourceUrl = (resource: string): string => {
     const urlMatch = resource.match(/https?:\/\/\S+/i);
-    if (urlMatch) return urlMatch[0];
+    if (urlMatch) {
+      return urlMatch[0].replace(/[),.;:'"!?]+$/g, '');
+    }
     return `https://www.google.com/search?q=${encodeURIComponent(resource)}`;
   };
 
@@ -96,25 +148,49 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({ initialRoadmap, onRoad
             Generate Dynamic Roadmap
           </CardTitle>
           <CardDescription>
-            AI will create a step-by-step learning roadmap tailored to your role and skill profile.
+            AI will create a step-by-step learning roadmap tailored to your role, resume, connected repos, and skill gaps.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <Input 
+        <CardContent className="space-y-4">
+          <form onSubmit={handleGenerate} className="flex flex-col sm:flex-row gap-3">
+            <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Master React and Node.js"
-              className="max-w-md w-full"
+              placeholder="e.g. Senior React Developer"
+              className="flex-1"
             />
-            <Button onClick={handleGenerate} disabled={isGenerating || !title.trim()} className="w-full sm:w-auto">
+            <Button type="submit" disabled={isGenerating || !title.trim()} className="w-full sm:w-auto shrink-0">
               {isGenerating ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
               {initialRoadmap ? 'Regenerate Roadmap' : 'Generate Roadmap'}
             </Button>
+          </form>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground mr-1">Popular targets:</span>
+            {PRESET_ROADMAP_ROLES.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setTitle(preset)}
+                className="text-xs px-2.5 py-1 rounded-full bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-border transition-colors"
+              >
+                {preset}
+              </button>
+            ))}
           </div>
           {error && <p className="text-destructive mt-2 text-sm">{error}</p>}
         </CardContent>
       </Card>
+
+      {data && data.isTemplateFallback && (
+        <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+          <Info className="h-4 w-4 mt-0.5 shrink-0" />
+          <span>
+            AI generation was temporarily unavailable, so a curated starter roadmap for{' '}
+            <strong>{initialRoadmap?.title || title}</strong> is shown below. Click{' '}
+            <strong>Regenerate Roadmap</strong> anytime to generate a personalized AI plan.
+          </span>
+        </div>
+      )}
 
       {data && data.milestones && data.milestones.length > 0 && (
         <div className="space-y-4">

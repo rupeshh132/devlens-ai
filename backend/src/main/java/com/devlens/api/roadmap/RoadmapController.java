@@ -23,11 +23,14 @@ public class RoadmapController {
     public ResponseEntity<ApiResponse<Roadmap>> generateRoadmap(
             @RequestBody RoadmapRequest request,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
-        
+        if (request == null || request.getTitle() == null || request.getTitle().isBlank()) {
+            throw new IllegalArgumentException("Roadmap title or target role is required.");
+        }
+
         User user = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-                
-        Roadmap roadmap = roadmapService.generateRoadmap(user, request.getTitle());
+
+        Roadmap roadmap = roadmapService.generateRoadmap(user, request.getTitle().trim());
         return ResponseEntity.ok(ApiResponse.success(roadmap, "Roadmap generated successfully"));
     }
 
