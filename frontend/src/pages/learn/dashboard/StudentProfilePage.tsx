@@ -1,12 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Mail, Phone, Target, CreditCard, Calendar, Clock, Award, CheckCircle, Loader2, Zap, ArrowRight, ShieldCheck, Trophy, BrainCircuit, X, Check, RefreshCw, AlertTriangle, Pencil, History, ExternalLink } from 'lucide-react';
+import { User, Mail, Phone, Target, CreditCard, Calendar, Clock, Award, CheckCircle, Loader2, Zap, ArrowRight, ShieldCheck, Trophy, BrainCircuit, X, Check, RefreshCw, AlertTriangle, Pencil, History, ExternalLink, FileText } from 'lucide-react';
 import { learnApi, fetchLearnProfileCached, invalidateLearnProfileCache, readCachedLearnProfileSnapshot } from '../../../lib/learn-api';
 import { syncPendingDailyChallengeWithBackend, isItemSaved, startRedemptionDrillWithQuota } from '../../../lib/lockerStorage';
 import { saveMistakeToLocker } from '../../../lib/rankPredictor';
 import { MistakeRedemptionModal, type RedemptionQuestionItem } from '../../../components/learn/MistakeRedemptionModal';
 import { PaywallModal } from '../../../components/learn/PaywallModal';
 import { ScoreTrendChart } from '../../../components/learn/ScoreTrendChart';
+import { ExamCountdownCard } from '../../../components/learn/ExamCountdownCard';
+import { WeeklyDigestModal } from '../../../components/learn/WeeklyDigestModal';
 import { toast } from 'sonner';
 
 interface Transaction {
@@ -22,6 +24,8 @@ interface UserProfile {
   email: string;
   phone?: string | null;
   examGoal: string;
+  targetExamDate?: string | null;
+  daysRemaining?: number | null;
   subscriptionPlan: string;
   subscribedUntil: string | null;
   paidUser?: boolean;
@@ -577,6 +581,7 @@ export function StudentProfilePage() {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [nameInput, setNameInput] = useState('');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [weeklyDigestOpen, setWeeklyDigestOpen] = useState(false);
   const navigate = useNavigate();
 
   const handleSaveProfileDetails = async () => {
@@ -747,20 +752,32 @@ export function StudentProfilePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-900 font-sans">
+      <WeeklyDigestModal isOpen={weeklyDigestOpen} onClose={() => setWeeklyDigestOpen(false)} />
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Student Profile</h1>
           <p className="text-slate-500 text-sm mt-1">Manage your personal details, academic progress, and subscription history.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => fetchProfile(true)}
-          disabled={isSyncing}
-          className="inline-flex items-center gap-2 self-start sm:self-auto px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-60 shadow-xs transition-colors"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-indigo-600' : ''}`} />
-          <span>{isSyncing ? 'Syncing...' : 'Refresh Profile'}</span>
-        </button>
+        <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+          <button
+            type="button"
+            onClick={() => setWeeklyDigestOpen(true)}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition-colors whitespace-nowrap"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>Weekly Digest Report</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => fetchProfile(true)}
+            disabled={isSyncing}
+            className="inline-flex items-center gap-2 self-start sm:self-auto px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-60 shadow-xs transition-colors whitespace-nowrap"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-indigo-600' : ''}`} />
+            <span>{isSyncing ? 'Syncing...' : 'Refresh Profile'}</span>
+          </button>
+        </div>
       </div>
 
       {profileError && (
@@ -995,7 +1012,18 @@ export function StudentProfilePage() {
 
         {/* Right Column - Academic Stats & Real-Time History */}
         <div className="lg:col-span-2 space-y-6">
-          
+
+          <ExamCountdownCard
+            examGoal={profile?.examGoal || 'JEE Mains'}
+            targetExamDate={profile?.targetExamDate}
+            daysRemaining={profile?.daysRemaining}
+            compact
+            onDateUpdated={(newDate, newDays) => {
+              setProfile(prev => prev ? { ...prev, targetExamDate: newDate, daysRemaining: newDays } : prev);
+            }}
+            onActivateCrashMode={() => navigate('/learn/syllabus')}
+          />
+
           {/* Real-Time Academic Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm text-center">

@@ -33,6 +33,7 @@ class LearnProfileServiceTest {
     @Mock private LearnStudySessionRepository studySessionRepository;
     @Mock private LearnXpLogRepository xpLogRepository;
     @Mock private LearnUserTopicProgressRepository topicProgressRepository;
+    @Mock private LearnUserLockerItemRepository lockerItemRepository;
     @Spy  private ObjectMapper objectMapper = new ObjectMapper();
 
     @InjectMocks
@@ -351,5 +352,110 @@ class LearnProfileServiceTest {
         assertEquals(2, ((Number) history.get(0).get("attemptNumber")).intValue());
         assertEquals(40.0, ((Number) history.get(0).get("previousBestPercentage")).doubleValue(), 0.05);
         assertEquals(30.0, ((Number) history.get(0).get("scoreDeltaPercentage")).doubleValue(), 0.05);
+    }
+
+    @Test
+    void weeklyDigestAndTargetExamDateComputeDeltasAndCountdownCleanly() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID testId = UUID.randomUUID();
+
+        LearnUser user = new LearnUser();
+        user.setId(userId);
+        user.setFullName("Riya Sharma");
+        user.setExamGoal("JEE Mains");
+        user.setSubscriptionPlan("FREE");
+        user.setTotalXp(420);
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(LearnUser.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(transactionRepository.findByUserIdOrderByCreatedAtDesc(userId)).thenReturn(List.of());
+        when(testAttemptRepository.findByUserIdOrderByStartedAtDesc(userId)).thenReturn(List.of());
+        when(studySessionRepository.findByUserId(userId)).thenReturn(List.of());
+        lenient().when(leaderboardService.getMyRankForMonth(eq(userId), anyInt(), anyInt())).thenReturn(Map.of());
+
+        java.time.LocalDate targetDate = java.time.LocalDate.now().plusDays(30);
+        LearnProfileResponse afterDate = learnProfileService.updateTargetExamDate(userId, targetDate.toString());
+        assertEquals(targetDate, afterDate.getTargetExamDate());
+        assertEquals(30L, afterDate.getDaysRemaining());
+
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> learnProfileService.updateTargetExamDate(userId, "not-a-date"));
+
+        // Now populate 7-day & prior-7-day study sessions, mocks, topic completions & locker state
+        LocalDateTime now = LocalDateTime.now();
+
+        LearnStudySession recentSession = new LearnStudySession();
+        recentSession.setUserId(userId);
+        recentSession.setSessionType("FOCUS_TIMER");
+        recentSession.setDurationMinutes(45);
+        recentSession.setCreatedAt(now.minusDays(2));
+
+        LearnStudySession olderSession = new LearnStudySession();
+        olderSession.setUserId(userId);
+        olderSession.setSessionType("FOCUS_TIMER");
+        olderSession.setDurationMinutes(20);
+        olderSession.setCreatedAt(now.minusDays(10));
+
+        when(studySessionRepository.findByUserId(userId)).thenReturn(List.of(recentSession, olderSession));
+
+        com.devlens.learn.entity.LearnMockTest mockTest = new com.devlens.learn.entity.LearnMockTest();
+        mockTest.setId(testId);
+        mockTest.setTitle("JEE Main Full Mock 1");
+        mockTest.setClassLevel("JEE Mains");
+        mockTest.setTotalMarks(100);
+
+        LearnTestAttempt recentMock = new LearnTestAttempt();
+        recentMock.setId(UUID.randomUUID());
+        recentMock.setUserId(userId);
+        recentMock.setMockTestId(testId);
+        recentMock.setStatus("COMPLETED");
+        recentMock.setScore(new BigDecimal("72"));
+        recentMock.setCorrectAnswers(8);
+        recentMock.setWrongAnswers(2);
+        recentMock.setTimeTakenSeconds(900L); // 15 mins
+        recentMock.setSubmittedAt(now.minusDays(1));
+        recentMock.setSubjectStatsJson(objectMapper.writeValueAsString(List.of(
+                Map.of("subject", "Physics", "correct", 4, "wrong", 0, "partial", 0),
+                Map.of("subject", "Chemistry", "correct", 2, "wrong", 3, "partial", 0)
+        )));
+
+        when(testAttemptRepository.findByUserIdOrderByStartedAtDesc(userId)).thenReturn(List.of(recentMock));
+        when(mockTestRepository.findAllById(any())).thenReturn(List.of(mockTest));
+
+        LearnUserTopicProgress tpRecent = new LearnUserTopicProgress();
+        tpRecent.setUserId(userId);
+        tpRecent.setTopicId("phy-1");
+        tpRecent.setCompletedAt(now.minusDays(2));
+
+        LearnUserTopicProgress tpOld = new LearnUserTopicProgress();
+        tpOld.setUserId(userId);
+        tpOld.setTopicId("chem-1");
+        tpOld.setCompletedAt(now.minusDays(12));
+
+        when(topicProgressRepository.findByUserId(userId)).thenReturn(List.of(tpRecent, tpOld));
+
+        LearnUserLockerItem dueItem = new LearnUserLockerItem();
+        dueItem.setUserId(userId);
+        dueItem.setReviewStage(1);
+        dueItem.setNextReviewAt(now.minusHours(4));
+
+        LearnUserLockerItem healedItem = new LearnUserLockerItem();
+        healedItem.setUserId(userId);
+        healedItem.setReviewStage(4);
+
+        when(lockerItemRepository.findByUserIdOrderByCreatedAtDesc(userId)).thenReturn(List.of(dueItem, healedItem));
+
+        Map<String, Object> digest = learnProfileService.getWeeklyDigest(userId);
+        assertEquals(60, ((Number) digest.get("studyMinutes7d")).intValue());
+        assertEquals(20, ((Number) digest.get("studyMinutesPrev7d")).intValue());
+        assertEquals(40, ((Number) digest.get("studyMinutesDelta")).intValue());
+        assertEquals(1, ((Number) digest.get("topicsCompleted7d")).intValue());
+        assertEquals(2, ((Number) digest.get("topicsCompletedTotal")).intValue());
+        assertEquals(1, ((Number) digest.get("testsAttempted7d")).intValue());
+        assertEquals(80.0, ((Number) digest.get("avgAccuracy7d")).doubleValue(), 0.05);
+        assertEquals("Physics", digest.get("strongestSubject"));
+        assertEquals("Chemistry", digest.get("weakestSubject"));
+        assertEquals(1, ((Number) digest.get("dueMistakesCount")).intValue());
+        assertEquals(1, ((Number) digest.get("healedMistakesCount")).intValue());
     }
 }

@@ -3,7 +3,7 @@ import {
   Book, ChevronRight, PlayCircle, ChevronDown, Lock, Sparkles, 
   Loader2, Flame, Zap, Star, Search, BookOpen, 
   Bookmark, FileText, CheckCircle2, Circle, Clock,
-  GraduationCap
+  GraduationCap, ShieldAlert
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -12,6 +12,8 @@ import { hasAuthToken } from '../../../lib/lockerStorage';
 import { usePremium } from '../../../hooks/usePremium';
 import { PaywallModal } from '../../../components/learn/PaywallModal';
 import { FormulaCheatSheetModal } from '../../../components/learn/FormulaCheatSheetModal';
+import { NcertTrapModal } from '../../../components/learn/NcertTrapModal';
+import { ExamCountdownCard } from '../../../components/learn/ExamCountdownCard';
 import { 
   getSubjectsForClass, 
   getCurriculumForClass, 
@@ -53,7 +55,11 @@ export function SyllabusPage() {
   const { isPremium } = usePremium();
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [smartStudyMode, setSmartStudyMode] = useState(false);
+  const [crashMode, setCrashMode] = useState(false);
   const [formulaModalOpen, setFormulaModalOpen] = useState(false);
+  const [trapModalOpen, setTrapModalOpen] = useState(false);
+  const [targetExamDate, setTargetExamDate] = useState<string | null>(() => localStorage.getItem('learn_target_exam_date') || null);
+  const [daysRemaining, setDaysRemaining] = useState<number | null>(null);
 
   // Topic completion tracking (persisted in user-scoped localStorage)
   const [completedTopics, setCompletedTopics] = useState<string[]>(() => {
@@ -166,6 +172,11 @@ export function SyllabusPage() {
           const name = profile.fullName || 'Student';
           setExamGoal(goal);
           setUserName(name);
+          if (profile.targetExamDate !== undefined) {
+            setTargetExamDate(profile.targetExamDate || null);
+            setDaysRemaining(typeof profile.daysRemaining === 'number' ? profile.daysRemaining : null);
+            if (profile.targetExamDate) localStorage.setItem('learn_target_exam_date', String(profile.targetExamDate).slice(0, 10));
+          }
           localStorage.setItem('learn_exam_goal', goal);
           localStorage.setItem('learn_user_name', name);
         }
@@ -341,13 +352,22 @@ export function SyllabusPage() {
       list = list.filter(c => getChapterWeightage(c.title, examGoal).tier === filterTier);
     }
 
+    // Final Sprint Crash Filter: Tier 1 + still has incomplete topics
+    if (crashMode) {
+      list = list.filter(c => {
+        if (getChapterWeightage(c.title, examGoal).tier !== 'TIER_1') return false;
+        const chTopics = c.topics || [];
+        return chTopics.length === 0 || chTopics.some(t => !completedTopics.includes(t.id));
+      });
+    }
+
     // 80/20 Smart Mode Sorting: Tier 1 first, then Tier 2, then Tier 3
-    if (smartStudyMode) {
+    if (smartStudyMode || crashMode) {
       list.sort((a, b) => getChapterWeightage(a.title, examGoal).tierRank - getChapterWeightage(b.title, examGoal).tierRank);
     }
 
     return list;
-  }, [chapters, searchQuery, filterTier, smartStudyMode, examGoal]);
+  }, [chapters, searchQuery, filterTier, smartStudyMode, crashMode, completedTopics, examGoal]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 font-sans">
@@ -442,6 +462,15 @@ export function SyllabusPage() {
               <span>Formula Cheat Sheet</span>
             </button>
 
+            {/* NCERT Line-Trap Drill */}
+            <button
+              onClick={() => setTrapModalOpen(true)}
+              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-all shadow-md active:scale-95"
+            >
+              <ShieldAlert className="w-4 h-4 text-slate-950" />
+              <span>NCERT Line-Trap Drill</span>
+            </button>
+
             {/* Past Year Papers Shortcut */}
             <button
               onClick={() => navigate('/learn/pyq')}
@@ -462,6 +491,30 @@ export function SyllabusPage() {
           </div>
         </div>
       </div>
+
+      {/* ─── Exam Countdown & Final Sprint Widget ───────────────────────────── */}
+      <ExamCountdownCard
+        examGoal={examGoal}
+        targetExamDate={targetExamDate}
+        daysRemaining={daysRemaining}
+        crashModeActive={crashMode}
+        onDateUpdated={(newDate, newDays) => {
+          setTargetExamDate(newDate);
+          setDaysRemaining(newDays);
+        }}
+        onActivateCrashMode={() => {
+          setCrashMode((prev) => {
+            const next = !prev;
+            if (next) {
+              setSmartStudyMode(true);
+              setFilterTier('TIER_1');
+            } else {
+              setFilterTier('ALL');
+            }
+            return next;
+          });
+        }}
+      />
 
       {/* ─── Visual Subject Selector Bar ────────────────────────────────────── */}
       <div className="space-y-3">
@@ -667,7 +720,7 @@ export function SyllabusPage() {
               Try clearing your search query or reset the weightage filter.
             </p>
             <button
-              onClick={() => { setSearchQuery(''); setFilterTier('ALL'); }}
+              onClick={() => { setSearchQuery(''); setFilterTier('ALL'); setCrashMode(false); }}
               className="px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-xs font-bold hover:bg-blue-100"
             >
               Reset Filters
@@ -929,6 +982,14 @@ export function SyllabusPage() {
         onClose={() => setFormulaModalOpen(false)}
         examGoal={examGoal}
         activeSubjectId={activeSubject}
+      />
+
+      {/* NCERT Line-Trap Interactive Drill Modal */}
+      <NcertTrapModal
+        isOpen={trapModalOpen}
+        onClose={() => setTrapModalOpen(false)}
+        examGoal={examGoal}
+        subjectLabel={activeSubjectObj?.name || activeSubject}
       />
     </div>
   );

@@ -118,4 +118,19 @@ public class LearnProfileController {
                 profileService.updateTopicProgress(principal.getId(), topicId, completed, bulkSyncIds)
         ));
     }
+
+    @PreAuthorize("hasRole('LEARN_USER')")
+    @PutMapping("/exam-date")
+    public ResponseEntity<LearnProfileResponse> updateTargetExamDate(
+            @AuthenticationPrincipal LearnUserPrincipal principal,
+            @RequestBody java.util.Map<String, String> body) {
+        String targetExamDate = body != null ? body.get("targetExamDate") : null;
+        return ResponseEntity.ok(profileService.updateTargetExamDate(principal.getId(), targetExamDate));
+    }
+
+    @PreAuthorize("hasRole('LEARN_USER')")
+    @GetMapping("/weekly-digest")
+    public ResponseEntity<java.util.Map<String, Object>> getWeeklyDigest(@AuthenticationPrincipal LearnUserPrincipal principal) {
+        return ResponseEntity.ok(profileService.getWeeklyDigest(principal.getId()));
+    }
 }

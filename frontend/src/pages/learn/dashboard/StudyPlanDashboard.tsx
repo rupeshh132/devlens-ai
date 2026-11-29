@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Target, BookOpen, Loader2, Sparkles, AlertCircle, CheckCircle2, Clock, Lock } from 'lucide-react';
 import { learnApi, fetchLearnProfileCached } from '../../../lib/learn-api';
 import { usePremium } from '../../../hooks/usePremium';
 import { PaywallModal } from '../../../components/learn/PaywallModal';
 import { DailyPyqStreakCard } from '../../../components/learn/DailyPyqStreakCard';
+import { ExamCountdownCard } from '../../../components/learn/ExamCountdownCard';
 import { normalizeTargetClass } from '../../../lib/dailyQuestionService';
 
 interface RoadmapTask {
@@ -32,7 +34,10 @@ export function StudyPlanDashboard() {
   const [dailyHours, setDailyHours] = useState('2');
   const [paywallOpen, setPaywallOpen] = useState(false);
   const { isPremium, loading: premiumLoading } = usePremium();
+  const navigate = useNavigate();
   const [examGoal, setExamGoal] = useState<string>(() => localStorage.getItem('learn_exam_goal') || 'Class 11');
+  const [targetExamDate, setTargetExamDate] = useState<string | null>(() => localStorage.getItem('learn_target_exam_date') || null);
+  const [daysRemaining, setDaysRemaining] = useState<number | null>(null);
 
   // Purge any stale client-side roadmap cache on mount
   useEffect(() => {
@@ -45,6 +50,10 @@ export function StudyPlanDashboard() {
       try {
         const data = await fetchLearnProfileCached();
         if (data?.examGoal) setExamGoal(data.examGoal);
+        if (data?.targetExamDate !== undefined) {
+          setTargetExamDate(data.targetExamDate || null);
+          setDaysRemaining(typeof data.daysRemaining === 'number' ? data.daysRemaining : null);
+        }
       } catch (e) {
         console.error(e);
       }
@@ -166,6 +175,19 @@ export function StudyPlanDashboard() {
 
       {/* Daily 1-PYQ Habit & Streak Challenge */}
       <DailyPyqStreakCard targetClass={normalizeTargetClass(examGoal || 'Class 11')} />
+
+      {/* Exam Target Date & Countdown Widget */}
+      <ExamCountdownCard
+        examGoal={examGoal}
+        targetExamDate={targetExamDate}
+        daysRemaining={daysRemaining}
+        compact
+        onDateUpdated={(newDate, newDays) => {
+          setTargetExamDate(newDate);
+          setDaysRemaining(newDays);
+        }}
+        onActivateCrashMode={() => navigate('/learn/syllabus')}
+      />
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

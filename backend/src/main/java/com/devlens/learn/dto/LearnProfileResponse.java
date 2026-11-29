@@ -14,6 +14,8 @@ public class LearnProfileResponse {
     private String email;
     private String phone;
     private String examGoal;
+    private LocalDate targetExamDate;
+    private Long daysRemaining;
     
     @JsonProperty("isPaidUser")
     private boolean isPaidUser;

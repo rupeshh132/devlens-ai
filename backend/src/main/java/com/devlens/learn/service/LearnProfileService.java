@@ -38,6 +38,7 @@ public class LearnProfileService {
     private final com.devlens.learn.repository.LearnStudySessionRepository studySessionRepository;
     private final com.devlens.learn.repository.LearnXpLogRepository xpLogRepository;
     private final LearnUserTopicProgressRepository topicProgressRepository;
+    private final com.devlens.learn.repository.LearnUserLockerItemRepository lockerItemRepository;
     private final ObjectMapper objectMapper;
 
     public List<Map<String, Object>> getWeaknessHeatmap(UUID userId) {
@@ -166,6 +167,10 @@ public class LearnProfileService {
         response.setEmail(user.getEmail());
         response.setPhone(user.getPhone());
         response.setExamGoal(user.getExamGoal() != null ? user.getExamGoal() : "Not Set");
+        response.setTargetExamDate(user.getTargetExamDate());
+        if (user.getTargetExamDate() != null) {
+            response.setDaysRemaining(java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), user.getTargetExamDate()));
+        }
         response.setSubscriptionPlan(user.getSubscriptionPlan());
         response.setPaidUser(user.isPaidUser());
         response.setSubscribedUntil(user.getSubscribedUntil());
@@ -765,5 +770,191 @@ public class LearnProfileService {
         resp.put("scoreTrend", scoreTrend);
         resp.put("timeAutopsy", timeAutopsy);
         return resp;
+    }
+
+    @Transactional
+    public LearnProfileResponse updateTargetExamDate(UUID userId, String rawIsoDate) {
+        LearnUser user = userRepository.findById(userId)
+                .orElseThrow(() -> new com.devlens.api.exception.ResourceNotFoundException("User not found"));
+        if (rawIsoDate == null || rawIsoDate.trim().isEmpty()) {
+            user.setTargetExamDate(null);
+        } else {
+            try {
+                java.time.LocalDate parsed = java.time.LocalDate.parse(rawIsoDate.trim());
+                user.setTargetExamDate(parsed);
+            } catch (java.time.format.DateTimeParseException ex) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.BAD_REQUEST,
+                        "Invalid targetExamDate format. Expected YYYY-MM-DD."
+                );
+            }
+        }
+        userRepository.save(user);
+        return getProfile(userId);
+    }
+
+    public Map<String, Object> getWeeklyDigest(UUID userId) {
+        LearnUser user = userRepository.findById(userId)
+                .orElseThrow(() -> new com.devlens.api.exception.ResourceNotFoundException("User not found"));
+
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        java.time.LocalDateTime sevenDaysAgo = now.minusDays(7);
+        java.time.LocalDateTime fourteenDaysAgo = now.minusDays(14);
+        String examGoal = user.getExamGoal() != null ? user.getExamGoal() : "Not Set";
+
+        // 1. Focus & Mock study minutes in last 7 days vs prior 7 days
+        List<com.devlens.learn.entity.LearnStudySession> sessions = studySessionRepository.findByUserId(userId);
+        int focus7d = 0;
+        int focusPrev7d = 0;
+        for (com.devlens.learn.entity.LearnStudySession s : sessions) {
+            if (!"FOCUS_TIMER".equalsIgnoreCase(s.getSessionType()) || s.getCreatedAt() == null) continue;
+            int mins = s.getDurationMinutes() != null ? s.getDurationMinutes() : 0;
+            if (!s.getCreatedAt().isBefore(sevenDaysAgo)) focus7d += mins;
+            else if (!s.getCreatedAt().isBefore(fourteenDaysAgo)) focusPrev7d += mins;
+        }
+
+        List<LearnTestAttempt> completedAttempts = testAttemptRepository.findByUserIdOrderByStartedAtDesc(userId).stream()
+                .filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus()))
+                .collect(Collectors.toList());
+
+        Map<UUID, com.devlens.learn.entity.LearnMockTest> testMap = Collections.emptyMap();
+        if (!completedAttempts.isEmpty()) {
+            Set<UUID> testIds = completedAttempts.stream().map(LearnTestAttempt::getMockTestId).collect(Collectors.toSet());
+            testMap = mockTestRepository.findAllById(testIds).stream()
+                    .collect(Collectors.toMap(com.devlens.learn.entity.LearnMockTest::getId, t -> t));
+        }
+
+        final Map<UUID, com.devlens.learn.entity.LearnMockTest> lookup = testMap;
+        List<LearnTestAttempt> trackAttempts = completedAttempts.stream()
+                .filter(a -> matchesGoalTrack(examGoal, lookup.get(a.getMockTestId())))
+                .collect(Collectors.toList());
+
+        long mockSeconds7d = 0;
+        long mockSecondsPrev7d = 0;
+        int tests7d = 0;
+        int testsPrev7d = 0;
+        long correct7d = 0;
+        long attempted7d = 0;
+        double pctSum7d = 0.0;
+
+        for (LearnTestAttempt att : trackAttempts) {
+            java.time.LocalDateTime ts = att.getSubmittedAt() != null ? att.getSubmittedAt() : att.getStartedAt();
+            if (ts == null) continue;
+            long secs = att.getTimeTakenSeconds() != null && att.getTimeTakenSeconds() > 0
+                    ? att.getTimeTakenSeconds()
+                    : (att.getStartedAt() != null && att.getSubmittedAt() != null && !att.getSubmittedAt().isBefore(att.getStartedAt())
+                            ? Math.min(java.time.Duration.between(att.getStartedAt(), att.getSubmittedAt()).getSeconds(), 4 * 3600L)
+                            : 0L);
+
+            if (!ts.isBefore(sevenDaysAgo)) {
+                tests7d++;
+                mockSeconds7d += secs;
+                int c = att.getCorrectAnswers() != null ? att.getCorrectAnswers() : 0;
+                int w = att.getWrongAnswers() != null ? att.getWrongAnswers() : 0;
+                correct7d += c;
+                attempted7d += (c + w);
+                com.devlens.learn.entity.LearnMockTest t = lookup.get(att.getMockTestId());
+                int maxMarks = (t != null && t.getTotalMarks() != null && t.getTotalMarks() > 0) ? t.getTotalMarks() : 100;
+                double raw = att.getScore() != null ? att.getScore().doubleValue() : 0.0;
+                pctSum7d += (raw / maxMarks) * 100.0;
+            } else if (!ts.isBefore(fourteenDaysAgo)) {
+                testsPrev7d++;
+                mockSecondsPrev7d += secs;
+            }
+        }
+
+        int studyMinutes7d = focus7d + (int) Math.round(mockSeconds7d / 60.0);
+        int studyMinutesPrev7d = focusPrev7d + (int) Math.round(mockSecondsPrev7d / 60.0);
+        double avgAccuracy7d = attempted7d > 0 ? Math.round((correct7d * 1000.0 / attempted7d)) / 10.0 : 0.0;
+        double avgScorePct7d = tests7d > 0 ? Math.round((pctSum7d / tests7d) * 10.0) / 10.0 : 0.0;
+
+        // 2. Syllabus topic completions (last 7 days & total)
+        List<LearnUserTopicProgress> allProgress = topicProgressRepository.findByUserId(userId);
+        int topicsCompletedTotal = allProgress.size();
+        int topicsCompleted7d = (int) allProgress.stream()
+                .filter(p -> p.getCompletedAt() != null && !p.getCompletedAt().isBefore(sevenDaysAgo))
+                .count();
+
+        // 3. Strongest & weakest subjects from track attempts
+        Map<String, double[]> subjectAccAgg = new LinkedHashMap<>();
+        for (LearnTestAttempt att : trackAttempts) {
+            if (att.getSubjectStatsJson() == null || att.getSubjectStatsJson().isBlank()) continue;
+            try {
+                List<Map<String, Object>> stats = objectMapper.readValue(
+                        att.getSubjectStatsJson(),
+                        new TypeReference<List<Map<String, Object>>>() {}
+                );
+                for (Map<String, Object> row : stats) {
+                    String sub = String.valueOf(row.getOrDefault("subject", "General"));
+                    double c = Double.parseDouble(String.valueOf(row.getOrDefault("correct", 0)));
+                    double w = Double.parseDouble(String.valueOf(row.getOrDefault("wrong", 0)));
+                    double p = Double.parseDouble(String.valueOf(row.getOrDefault("partial", 0)));
+                    subjectAccAgg.computeIfAbsent(sub, k -> new double[2]);
+                    subjectAccAgg.get(sub)[0] += c + p * 0.5;
+                    subjectAccAgg.get(sub)[1] += c + w + p;
+                }
+            } catch (Exception ignored) {}
+        }
+
+        String strongestSubject = null;
+        double strongestAcc = -1.0;
+        String weakestSubject = null;
+        double weakestAcc = 101.0;
+        for (Map.Entry<String, double[]> e : subjectAccAgg.entrySet()) {
+            double attCnt = e.getValue()[1];
+            if (attCnt <= 0) continue;
+            double acc = (e.getValue()[0] / attCnt) * 100.0;
+            if (acc > strongestAcc) {
+                strongestAcc = acc;
+                strongestSubject = e.getKey();
+            }
+            if (acc < weakestAcc) {
+                weakestAcc = acc;
+                weakestSubject = e.getKey();
+            }
+        }
+
+        // 4. Locker due & healed mistakes count
+        int dueReviewsCount = 0;
+        int healedMistakesCount = 0;
+        if (lockerItemRepository != null) {
+            List<com.devlens.learn.entity.LearnUserLockerItem> lockerItems = lockerItemRepository.findByUserIdOrderByCreatedAtDesc(userId);
+            for (com.devlens.learn.entity.LearnUserLockerItem item : lockerItems) {
+                int stage = item.getReviewStage() != null ? item.getReviewStage() : 0;
+                if (stage >= 4) {
+                    healedMistakesCount++;
+                } else if (item.getNextReviewAt() == null || !item.getNextReviewAt().isAfter(now)) {
+                    dueReviewsCount++;
+                }
+            }
+        }
+
+        Long daysRemaining = user.getTargetExamDate() != null
+                ? java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), user.getTargetExamDate())
+                : null;
+
+        Map<String, Object> digest = new LinkedHashMap<>();
+        digest.put("studentName", user.getFullName() != null ? user.getFullName() : "Student");
+        digest.put("examGoal", examGoal);
+        digest.put("targetExamDate", user.getTargetExamDate());
+        digest.put("daysRemaining", daysRemaining);
+        digest.put("xpPoints", user.getTotalXp() != null ? user.getTotalXp() : 0);
+        digest.put("studyMinutes7d", studyMinutes7d);
+        digest.put("studyMinutesPrev7d", studyMinutesPrev7d);
+        digest.put("studyMinutesDelta", studyMinutes7d - studyMinutesPrev7d);
+        digest.put("topicsCompleted7d", topicsCompleted7d);
+        digest.put("topicsCompletedTotal", topicsCompletedTotal);
+        digest.put("testsAttempted7d", tests7d);
+        digest.put("testsAttemptedPrev7d", testsPrev7d);
+        digest.put("avgAccuracy7d", avgAccuracy7d);
+        digest.put("avgScorePct7d", avgScorePct7d);
+        digest.put("strongestSubject", strongestSubject);
+        digest.put("strongestSubjectAccuracy", strongestSubject != null ? Math.round(strongestAcc * 10.0) / 10.0 : null);
+        digest.put("weakestSubject", weakestSubject);
+        digest.put("weakestSubjectAccuracy", weakestSubject != null ? Math.round(weakestAcc * 10.0) / 10.0 : null);
+        digest.put("dueMistakesCount", dueReviewsCount);
+        digest.put("healedMistakesCount", healedMistakesCount);
+        digest.put("generatedAt", now);
+        return digest;
     }
 }
