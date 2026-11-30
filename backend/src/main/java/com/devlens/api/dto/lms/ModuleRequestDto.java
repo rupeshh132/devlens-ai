@@ -10,5 +10,9 @@ public class ModuleRequestDto {
     private Integer orderIndex;
     private String contentUrl;
     private String textContent;
+    private String topicGroup;
+    private String subtopicsJson;
+    private String quizData;
+    private Integer estimatedMinutes;
     private String type; // VIDEO, LESSON, MOCK_TEST, PROJECT
 }

@@ -2,8 +2,10 @@ package com.devlens.api.service.lms;
 
 import com.devlens.api.entity.User;
 import com.devlens.api.entity.lms.Certificate;
+import com.devlens.api.entity.lms.CertificateType;
 import com.devlens.api.entity.lms.Course;
 import com.devlens.api.entity.lms.Module;
+import com.devlens.api.entity.lms.ModuleType;
 import com.devlens.api.entity.lms.ProgressStatus;
 import com.devlens.api.entity.lms.UserProgress;
 import com.devlens.api.repository.lms.CertificateRepository;
@@ -15,7 +17,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -28,38 +33,65 @@ public class CertificateService {
 
     @Transactional
     public void checkAndIssueCertificate(User user, Course course) {
-        // Check if a certificate already exists
-        if (certificateRepository.findByUserIdAndCourseId(user.getId(), course.getId()).isPresent()) {
+        List<Module> allModules = moduleRepository.findByCourseIdOrderByOrderIndexAsc(course.getId());
+        if (allModules.isEmpty()) {
             return;
         }
 
-        // Get all modules for this course
-        List<Module> allModules = moduleRepository.findByCourseIdOrderByOrderIndexAsc(course.getId());
-        if (allModules.isEmpty()) return;
-
-        // Get all user progress for this course
         List<UserProgress> userProgresses = userProgressRepository.findByUserIdAndModuleCourseId(user.getId(), course.getId());
+        Map<UUID, UserProgress> progressByModuleId = userProgresses.stream()
+                .filter(p -> p.getModule() != null && p.getModule().getId() != null)
+                .collect(Collectors.toMap(p -> p.getModule().getId(), Function.identity(), (a, b) -> a));
 
-        // Check if every module has a COMPLETED progress
-        boolean allCompleted = true;
+        String verifiedProjectTitle = null;
+        String verifiedRepoUrl = null;
+        String verifiedDeployUrl = null;
+
         for (Module mod : allModules) {
-            boolean isCompleted = userProgresses.stream()
-                    .anyMatch(p -> p.getModule().getId().equals(mod.getId()) && p.getStatus() == ProgressStatus.COMPLETED);
-            if (!isCompleted) {
-                allCompleted = false;
-                break;
+            UserProgress progress = progressByModuleId.get(mod.getId());
+            if (progress == null || progress.getStatus() != ProgressStatus.COMPLETED) {
+                return;
+            }
+            if (mod.getType() == ModuleType.PROJECT) {
+                if (isBlank(progress.getProjectRepoUrl()) || isBlank(progress.getProjectDeployUrl())) {
+                    log.debug("Skipping certificate for user {} on course {}: project module {} missing repo/deploy URLs.",
+                            user.getId(), course.getId(), mod.getId());
+                    return;
+                }
+                verifiedProjectTitle = mod.getTitle();
+                verifiedRepoUrl = progress.getProjectRepoUrl().trim();
+                verifiedDeployUrl = progress.getProjectDeployUrl().trim();
             }
         }
 
-        if (allCompleted) {
-            log.info("User {} completed all modules for Course {}. Issuing certificate.", user.getEmail(), course.getTitle());
-            Certificate cert = Certificate.builder()
-                    .user(user)
-                    .course(course)
-                    // URL could be generated here, or we can just render the UI dynamically on the frontend.
-                    .certificateUrl(null) 
-                    .build();
-            certificateRepository.save(cert);
+        issueIfMissing(user, course, CertificateType.COURSE_COMPLETION, verifiedProjectTitle, verifiedRepoUrl, verifiedDeployUrl);
+        issueIfMissing(user, course, CertificateType.VIRTUAL_INTERNSHIP, verifiedProjectTitle, verifiedRepoUrl, verifiedDeployUrl);
+    }
+
+    private void issueIfMissing(
+            User user,
+            Course course,
+            CertificateType type,
+            String projectTitle,
+            String projectRepoUrl,
+            String projectDeployUrl) {
+        if (certificateRepository.findByUserIdAndCourseIdAndCertificateType(user.getId(), course.getId(), type).isPresent()) {
+            return;
         }
+        log.info("Issuing {} certificate to user {} for course {}.", type, user.getEmail(), course.getTitle());
+        Certificate cert = Certificate.builder()
+                .user(user)
+                .course(course)
+                .certificateType(type)
+                .projectTitle(projectTitle)
+                .projectRepoUrl(projectRepoUrl)
+                .projectDeployUrl(projectDeployUrl)
+                .certificateUrl(null)
+                .build();
+        certificateRepository.save(cert);
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }

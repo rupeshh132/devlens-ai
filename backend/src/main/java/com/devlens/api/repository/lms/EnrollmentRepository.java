@@ -7,6 +7,7 @@ import java.util.UUID;
 
 public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID> {
     Optional<Enrollment> findByUserIdAndCourseId(UUID userId, UUID courseId);
+    java.util.List<Enrollment> findByUserId(UUID userId);
     void deleteByCourseId(UUID courseId);
 
     long countByCourseId(UUID courseId);

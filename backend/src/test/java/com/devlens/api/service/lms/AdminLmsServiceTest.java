@@ -104,4 +104,17 @@ class AdminLmsServiceTest {
         assertEquals(409, ex.getStatusCode().value());
         assertTrue(ex.getMessage().contains("Submission already processed"));
     }
+
+    @Test
+    void testApproveProjectMissingLiveUrl_ThrowsBadRequest() {
+        currentModule.setType(com.devlens.api.entity.lms.ModuleType.PROJECT);
+        progress.setProjectRepoUrl("https://github.com/student/project");
+        progress.setProjectDeployUrl(null);
+        when(userProgressRepository.findById(submissionId)).thenReturn(Optional.of(progress));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> adminLmsService.approveSubmission(submissionId));
+
+        assertEquals(400, ex.getStatusCode().value());
+    }
 }

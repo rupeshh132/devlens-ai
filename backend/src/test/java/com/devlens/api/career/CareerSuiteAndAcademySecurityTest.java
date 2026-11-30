@@ -4,8 +4,18 @@ import com.devlens.api.entity.Repository;
 import com.devlens.api.entity.RepositoryStatus;
 import com.devlens.api.entity.User;
 import com.devlens.api.entity.UserRole;
+import com.devlens.api.entity.lms.Certificate;
+import com.devlens.api.entity.lms.CertificateType;
 import com.devlens.api.entity.lms.Course;
 import com.devlens.api.entity.lms.Enrollment;
+import com.devlens.api.entity.lms.Module;
+import com.devlens.api.entity.lms.ModuleType;
+import com.devlens.api.entity.lms.ProgressStatus;
+import com.devlens.api.entity.lms.UserProgress;
+import com.devlens.api.dto.lms.PracticeSetResultDto;
+import com.devlens.api.dto.lms.PracticeSetSubmissionDto;
+import com.devlens.api.repository.lms.CertificateRepository;
+import com.devlens.api.controller.lms.CertificateController;
 import com.devlens.api.exception.AiRateLimitException;
 import com.devlens.api.interview.InterviewEvaluationRequest;
 import com.devlens.api.interview.InterviewEvaluationResponse;
@@ -75,6 +85,7 @@ class CareerSuiteAndAcademySecurityTest {
     @Mock private EnrollmentRepository enrollmentRepository;
     @Mock private CertificateService certificateService;
     @Mock private LmsGamificationService lmsGamificationService;
+    @Mock private CertificateRepository certificateRepository;
 
     @Test
     void resumeServiceCrossReferencesConnectedRepositoryLanguages() {
@@ -374,5 +385,97 @@ class CareerSuiteAndAcademySecurityTest {
         fallbackReq.setTargetRole("React Engineer");
         InterviewSession fallbackSession = service.generateInterviewSession(user, fallbackReq);
         assertTrue(fallbackSession.getSessionData().contains("\"isTemplateFallback\":true"));
+    }
+
+    @Test
+    void academyPracticeSetCapstoneUrlsDualCertsAndPublicVerifyWorkEndToEnd() {
+        CoursePlayerService playerService = new CoursePlayerService(
+                courseRepository, moduleRepository, userProgressRepository, enrollmentRepository, userRepository, certificateService, lmsGamificationService
+        );
+        UUID userId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        UUID quizModId = UUID.randomUUID();
+        UUID projectModId = UUID.randomUUID();
+        User user = User.builder().id(userId).email("learner@example.com").firstName("Rupesh").lastName("Vishwakarma").role(UserRole.USER).build();
+        Course course = new Course();
+        course.setId(courseId);
+        course.setTitle("Master in Full Stack Java Development");
+
+        Module quizMod = new Module();
+        quizMod.setId(quizModId);
+        quizMod.setCourse(course);
+        quizMod.setOrderIndex(1);
+        quizMod.setType(ModuleType.MOCK_TEST);
+        quizMod.setQuizData("{\"passingScore\":50,\"questions\":[{\"id\":\"q1\",\"question\":\"Q1\",\"options\":[\"A\",\"B\"],\"correctIndex\":0,\"explanation\":\"Because A\"}]}");
+
+        Module projectMod = new Module();
+        projectMod.setId(projectModId);
+        projectMod.setCourse(course);
+        projectMod.setOrderIndex(2);
+        projectMod.setTitle("Banking Capstone Engine");
+        projectMod.setType(ModuleType.PROJECT);
+
+        UserProgress quizProgress = new UserProgress();
+        quizProgress.setUser(user);
+        quizProgress.setModule(quizMod);
+        quizProgress.setStatus(ProgressStatus.IN_PROGRESS);
+
+        when(userProgressRepository.findByUserIdAndModuleId(userId, quizModId)).thenReturn(Optional.of(quizProgress));
+        when(moduleRepository.findByCourseIdAndOrderIndex(courseId, 2)).thenReturn(Optional.of(projectMod));
+        when(userProgressRepository.findByUserIdAndModuleId(userId, projectModId)).thenReturn(Optional.empty());
+
+        // Cannot bypass MOCK_TEST or PROJECT with markModuleComplete
+        assertThrows(IllegalArgumentException.class, () -> playerService.markModuleComplete(userId, quizModId));
+
+        PracticeSetSubmissionDto subDto = new PracticeSetSubmissionDto();
+        subDto.setAnswers(java.util.Map.of("q1", 0));
+        PracticeSetResultDto result = playerService.submitMockTest(userId, quizModId, subDto);
+        assertTrue(result.isPassed());
+        assertEquals(100, result.getScore());
+        assertEquals(20, result.getXpAwarded());
+        verify(lmsGamificationService).awardPoints(userId, 20);
+
+        // Mandatory GitHub & Vercel URL checks on PROJECT module
+        UserProgress projProgress = new UserProgress();
+        projProgress.setUser(user);
+        projProgress.setModule(projectMod);
+        projProgress.setStatus(ProgressStatus.IN_PROGRESS);
+        when(userProgressRepository.findByUserIdAndModuleId(userId, projectModId)).thenReturn(Optional.of(projProgress));
+        assertThrows(IllegalArgumentException.class, () -> playerService.markModuleComplete(userId, projectModId));
+        assertThrows(IllegalArgumentException.class, () -> playerService.submitProject(userId, projectModId, "https://github.com/u/repo", ""));
+        assertThrows(IllegalArgumentException.class, () -> playerService.submitProject(userId, projectModId, "https://gitlab.com/u/repo", "https://app.vercel.app"));
+        assertThrows(IllegalArgumentException.class, () -> playerService.submitProject(userId, projectModId, "https://github.com/u/repo", "http://localhost:3000"));
+
+        playerService.submitProject(userId, projectModId, "https://github.com/u/repo", "https://my-banking.vercel.app");
+        assertEquals(ProgressStatus.PENDING_REVIEW, projProgress.getStatus());
+
+        // Real CertificateService issues BOTH Course Completion and Virtual Internship certificates after approval
+        CertificateService realCertService = new CertificateService(certificateRepository, moduleRepository, userProgressRepository);
+        projProgress.setStatus(ProgressStatus.COMPLETED);
+        when(moduleRepository.findByCourseIdOrderByOrderIndexAsc(courseId)).thenReturn(List.of(quizMod, projectMod));
+        when(userProgressRepository.findByUserIdAndModuleCourseId(userId, courseId)).thenReturn(List.of(quizProgress, projProgress));
+        when(certificateRepository.findByUserIdAndCourseIdAndCertificateType(eq(userId), eq(courseId), any())).thenReturn(Optional.empty());
+
+        realCertService.checkAndIssueCertificate(user, course);
+        verify(certificateRepository, times(2)).save(any(Certificate.class));
+
+        // Public verification endpoint omits email/PII cleanly
+        UUID certId = UUID.randomUUID();
+        Certificate issued = Certificate.builder()
+                .id(certId)
+                .user(user)
+                .course(course)
+                .certificateType(CertificateType.VIRTUAL_INTERNSHIP)
+                .projectTitle("Banking Capstone Engine")
+                .projectRepoUrl("https://github.com/u/repo")
+                .projectDeployUrl("https://my-banking.vercel.app")
+                .build();
+        when(certificateRepository.findById(certId)).thenReturn(Optional.of(issued));
+        CertificateController certController = new CertificateController(certificateRepository);
+        var verifyResp = certController.verifyCertificatePublicly(certId);
+        assertEquals(200, verifyResp.getStatusCode().value());
+        assertEquals("Rupesh Vishwakarma", verifyResp.getBody().getRecipientName());
+        assertEquals(CertificateType.VIRTUAL_INTERNSHIP, verifyResp.getBody().getCertificateType());
+        assertEquals("https://my-banking.vercel.app", verifyResp.getBody().getProjectDeployUrl());
     }
 }

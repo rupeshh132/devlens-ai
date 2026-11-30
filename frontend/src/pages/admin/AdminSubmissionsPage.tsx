@@ -166,14 +166,14 @@ export function AdminSubmissionsPage() {
     try {
       await api.post(`/admin/submissions/${sub.id}/approve`);
       toast.success(
-        `Approved! 🏆 Awarded +100 XP to ${sub.userName || sub.userEmail || 'Student'} and issued certificate if track completed.`
+        `Approved! 🏆 Awarded +100 XP to ${sub.userName || sub.userEmail || 'Student'} and issued Dual Certificates (Course + Virtual Internship) if track completed.`
       );
       await fetchData();
     } catch (error: any) {
       if (error?.response?.status === 409) {
         toast.info("This submission was already processed.");
       } else {
-        toast.error("Failed to approve submission. Please try again.");
+        toast.error(error?.response?.data?.message || "Failed to approve submission. Verify both GitHub & Live Demo URLs are present.");
       }
       await fetchData();
     } finally {
@@ -877,7 +877,8 @@ export function AdminSubmissionsPage() {
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleApprove(sub)}
-                          disabled={isProcessing}
+                          disabled={isProcessing || !sub.projectRepoUrl || !sub.projectDeployUrl}
+                          title={!sub.projectRepoUrl || !sub.projectDeployUrl ? 'Both GitHub Repo and Live Deployment URL are required to approve' : 'Approve and issue Dual Certificates'}
                           className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs disabled:opacity-50 cursor-pointer"
                         >
                           {isProcessing ? (

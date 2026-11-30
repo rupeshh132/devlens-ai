@@ -41,6 +41,7 @@ const CourseLibraryPage = lazy(() => import('../pages/lms/CourseLibraryPage').th
 const LeaderboardPage = lazy(() => import('../pages/lms/LeaderboardPage').then(module => ({ default: module.LeaderboardPage })));
 const CertificatesPage = lazy(() => import('../pages/lms/CertificatesPage').then(module => ({ default: module.CertificatesPage })));
 const CertificateViewPage = lazy(() => import('../pages/lms/CertificateViewPage').then(module => ({ default: module.CertificateViewPage })));
+const VerifyCertificatePage = lazy(() => import('../pages/public/VerifyCertificatePage').then(module => ({ default: module.VerifyCertificatePage })));
 const LearnLandingPage = lazy(() => import('../pages/learn/LearnLandingPage').then(module => ({ default: module.LearnLandingPage })));
 const LearnCategoryPage = lazy(() => import('../pages/learn/LearnCategoryPage').then(module => ({ default: module.LearnCategoryPage })));
 const LearnLogin = lazy(() => import('../pages/learn/auth/LearnLogin').then(module => ({ default: module.LearnLogin })));
@@ -98,6 +99,7 @@ const router = createBrowserRouter([
   { path: '/terms', element: <SuspenseWrapper><LegalPage title="Terms of Service" /></SuspenseWrapper> },
   { path: '/cookies', element: <SuspenseWrapper><LegalPage title="Cookie Policy" /></SuspenseWrapper> },
   { path: '/public', element: <SuspenseWrapper><LandingPage /></SuspenseWrapper> },
+  { path: '/verify/:id', element: <SuspenseWrapper><VerifyCertificatePage /></SuspenseWrapper> },
   
   // Auth routes
   {

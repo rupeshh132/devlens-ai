@@ -3,6 +3,8 @@ package com.devlens.api.entity.lms;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.util.UUID;
 
 @Entity
@@ -31,6 +33,20 @@ public class Module {
 
     @Column(name = "text_content", columnDefinition = "TEXT")
     private String textContent;
+
+    @Column(name = "topic_group", length = 255)
+    private String topicGroup;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "subtopics_json")
+    private String subtopicsJson;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "quiz_data")
+    private String quizData;
+
+    @Column(name = "estimated_minutes")
+    private Integer estimatedMinutes = 45;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

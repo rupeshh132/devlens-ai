@@ -237,6 +237,12 @@ public class AdminLmsService {
         module.setOrderIndex(dto.getOrderIndex());
         module.setContentUrl(dto.getContentUrl());
         module.setTextContent(dto.getTextContent());
+        module.setTopicGroup(dto.getTopicGroup());
+        module.setSubtopicsJson(dto.getSubtopicsJson());
+        module.setQuizData(dto.getQuizData());
+        if (dto.getEstimatedMinutes() != null) {
+            module.setEstimatedMinutes(dto.getEstimatedMinutes());
+        }
         module.setType(ModuleType.valueOf(dto.getType()));
         return moduleRepository.save(module);
     }
@@ -247,6 +253,10 @@ public class AdminLmsService {
         if (dto.getOrderIndex() != null) module.setOrderIndex(dto.getOrderIndex());
         if (dto.getContentUrl() != null) module.setContentUrl(dto.getContentUrl());
         if (dto.getTextContent() != null) module.setTextContent(dto.getTextContent());
+        if (dto.getTopicGroup() != null) module.setTopicGroup(dto.getTopicGroup());
+        if (dto.getSubtopicsJson() != null) module.setSubtopicsJson(dto.getSubtopicsJson());
+        if (dto.getQuizData() != null) module.setQuizData(dto.getQuizData());
+        if (dto.getEstimatedMinutes() != null) module.setEstimatedMinutes(dto.getEstimatedMinutes());
         if (dto.getType() != null) module.setType(ModuleType.valueOf(dto.getType()));
         return moduleRepository.save(module);
     }
@@ -367,6 +377,18 @@ public class AdminLmsService {
                 org.springframework.http.HttpStatus.CONFLICT, "Submission already processed");
         }
 
+        Module currentModule = progress.getModule();
+        if (currentModule != null && currentModule.getType() == ModuleType.PROJECT) {
+            boolean missingRepo = progress.getProjectRepoUrl() == null || progress.getProjectRepoUrl().isBlank();
+            boolean missingDeploy = progress.getProjectDeployUrl() == null || progress.getProjectDeployUrl().isBlank();
+            if (missingRepo || missingDeploy) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.BAD_REQUEST,
+                        "Both GitHub repository URL and live deployment (Vercel) URL are required before approval."
+                );
+            }
+        }
+
         // 1. Mark as completed
         progress.setStatus(ProgressStatus.COMPLETED);
         userProgressRepository.save(progress);
@@ -384,9 +406,14 @@ public class AdminLmsService {
         gamificationProfileRepository.save(profile);
 
         // 3. Unlock next module or log completion
-        Module currentModule = progress.getModule();
         java.util.Optional<Module> nextModuleOpt = moduleRepository.findByCourseIdAndOrderIndex(
                 currentModule.getCourse().getId(), currentModule.getOrderIndex() + 1);
+        if (nextModuleOpt.isEmpty()) {
+            nextModuleOpt = moduleRepository.findByCourseIdOrderByOrderIndexAsc(currentModule.getCourse().getId())
+                    .stream()
+                    .filter(m -> m.getOrderIndex() > currentModule.getOrderIndex())
+                    .findFirst();
+        }
 
         if (nextModuleOpt.isPresent()) {
             Module nextModule = nextModuleOpt.get();
