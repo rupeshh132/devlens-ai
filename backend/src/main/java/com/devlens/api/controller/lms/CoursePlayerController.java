@@ -6,8 +6,15 @@ import com.devlens.api.dto.lms.PracticeSetSubmissionDto;
 import com.devlens.api.dto.lms.SyllabusModuleDto;
 import com.devlens.api.security.UserPrincipal;
 import com.devlens.api.service.lms.CoursePlayerService;
+import com.devlens.api.service.lms.DeveloperModulePdfService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,6 +27,7 @@ import java.util.UUID;
 public class CoursePlayerController {
 
     private final CoursePlayerService coursePlayerService;
+    private final DeveloperModulePdfService developerModulePdfService;
     private final com.devlens.api.repository.lms.CourseRepository courseRepository;
 
     @GetMapping
@@ -75,5 +83,21 @@ public class CoursePlayerController {
             @PathVariable UUID moduleId,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
         return ResponseEntity.ok(coursePlayerService.markModuleComplete(userPrincipal.getId(), moduleId));
+    }
+
+    @GetMapping("/modules/{moduleId}/notes-pdf")
+    public ResponseEntity<byte[]> downloadModuleNotesPdf(
+            @PathVariable UUID moduleId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        try {
+            byte[] pdfBytes = developerModulePdfService.generateModuleNotesPdf(userPrincipal.getId(), moduleId);
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_PDF);
+            headers.setContentDisposition(ContentDisposition.inline().filename("preplens-module-notes.pdf").build());
+            headers.setCacheControl(CacheControl.noStore());
+            return ResponseEntity.ok().headers(headers).body(pdfBytes);
+        } catch (AccessDeniedException ex) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
     }
 }

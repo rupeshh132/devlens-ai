@@ -8,6 +8,7 @@ import com.devlens.api.entity.lms.Certificate;
 import com.devlens.api.entity.lms.CertificateType;
 import com.devlens.api.entity.lms.Course;
 import com.devlens.api.entity.lms.Enrollment;
+import com.devlens.api.entity.lms.EnrollmentStatus;
 import com.devlens.api.entity.lms.Module;
 import com.devlens.api.entity.lms.ModuleType;
 import com.devlens.api.entity.lms.ProgressStatus;
@@ -16,6 +17,7 @@ import com.devlens.api.dto.lms.PracticeSetResultDto;
 import com.devlens.api.dto.lms.PracticeSetSubmissionDto;
 import com.devlens.api.repository.lms.CertificateRepository;
 import com.devlens.api.controller.lms.CertificateController;
+import com.devlens.api.controller.lms.CoursePlayerController;
 import com.devlens.api.exception.AiRateLimitException;
 import com.devlens.api.interview.InterviewEvaluationRequest;
 import com.devlens.api.interview.InterviewEvaluationResponse;
@@ -42,6 +44,7 @@ import com.devlens.api.service.GamificationService;
 import com.devlens.api.service.GroqClientService;
 import com.devlens.api.service.lms.CertificateService;
 import com.devlens.api.service.lms.CoursePlayerService;
+import com.devlens.api.service.lms.DeveloperModulePdfService;
 import com.devlens.api.service.lms.LmsGamificationService;
 import com.devlens.api.skillgap.SkillGapAnalysis;
 import com.devlens.api.skillgap.SkillGapAnalysisRepository;
@@ -53,6 +56,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.AccessDeniedException;
 
@@ -477,5 +481,130 @@ class CareerSuiteAndAcademySecurityTest {
         assertEquals("Rupesh Vishwakarma", verifyResp.getBody().getRecipientName());
         assertEquals(CertificateType.VIRTUAL_INTERNSHIP, verifyResp.getBody().getCertificateType());
         assertEquals("https://my-banking.vercel.app", verifyResp.getBody().getProjectDeployUrl());
+    }
+
+    @Test
+    void developerModulePdfRequiresActiveEnrollmentOrAdmin() {
+        UUID userId = UUID.randomUUID();
+        UUID adminId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        UUID moduleId = UUID.randomUUID();
+
+        User student = new User();
+        student.setId(userId);
+        student.setEmail("student@preplens.dev");
+        student.setRole(UserRole.USER);
+
+        User admin = new User();
+        admin.setId(adminId);
+        admin.setEmail("admin@preplens.dev");
+        admin.setRole(UserRole.ADMIN);
+
+        Course course = new Course();
+        course.setId(courseId);
+        course.setTitle("Master in Full Stack Java Development");
+
+        Module mod = new Module();
+        mod.setId(moduleId);
+        mod.setCourse(course);
+        mod.setOrderIndex(1);
+        mod.setTitle("Core Java 21 Foundations");
+        mod.setTopicGroup("Topic 1: Core Java 21");
+        mod.setType(ModuleType.VIDEO);
+        mod.setTextContent("## Virtual Threads\nScale blocking I/O safely.");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(student));
+        when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
+        when(moduleRepository.findById(moduleId)).thenReturn(Optional.of(mod));
+        when(enrollmentRepository.findByUserIdAndCourseId(userId, courseId)).thenReturn(Optional.empty());
+
+        DeveloperModulePdfService pdfService = new DeveloperModulePdfService(
+                moduleRepository, enrollmentRepository, userRepository);
+        assertThrows(AccessDeniedException.class, () -> pdfService.generateModuleNotesPdf(userId, moduleId));
+
+        CoursePlayerController controller = new CoursePlayerController(null, pdfService, courseRepository);
+        var forbiddenResp = controller.downloadModuleNotesPdf(moduleId, UserPrincipal.create(student));
+        assertEquals(403, forbiddenResp.getStatusCode().value());
+
+        byte[] adminPdf = pdfService.generateModuleNotesPdf(adminId, moduleId);
+        assertNotNull(adminPdf);
+        assertTrue(adminPdf.length > 2000);
+        assertEquals("%PDF-", new String(adminPdf, 0, 5, java.nio.charset.StandardCharsets.US_ASCII));
+    }
+
+    @Test
+    void developerModulePdfRendersWatermarkedNotesWithMarkdownTablesCodeAndSubtopics() {
+        UUID userId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        UUID moduleId = UUID.randomUUID();
+
+        User student = new User();
+        student.setId(userId);
+        student.setEmail("learner@preplens.dev");
+        student.setRole(UserRole.USER);
+
+        Course course = new Course();
+        course.setId(courseId);
+        course.setTitle("Master in Full Stack MERN Development");
+
+        Enrollment activeEnrollment = new Enrollment();
+        activeEnrollment.setUser(student);
+        activeEnrollment.setCourse(course);
+        activeEnrollment.setStatus(EnrollmentStatus.ACTIVE);
+
+        Module mod = new Module();
+        mod.setId(moduleId);
+        mod.setCourse(course);
+        mod.setOrderIndex(9);
+        mod.setEstimatedMinutes(180);
+        mod.setTitle("Real-time SaaS Collaboration Capstone");
+        mod.setTopicGroup("Capstone Module: Production Architecture");
+        mod.setType(ModuleType.PROJECT);
+        mod.setSubtopicsJson("""
+                [
+                  {
+                    "title": "WebSocket Presence Architecture",
+                    "durationMinutes": 45,
+                    "summary": "Build low-latency collaboration rooms with Redis Pub/Sub.",
+                    "keyTakeaways": ["Handle reconnect backoff cleanly", "Broadcast optimistic cursor updates"]
+                  }
+                ]
+                """);
+        mod.setTextContent("""
+                # Architectural Blueprint
+                Production collaboration engines require deterministic event ordering.
+
+                ### Event Latency Targets
+                | Layer | Protocol | Target SLA |
+                | --- | --- | --- |
+                | Client Sync | WebSocket | < 35ms |
+                | State Store | MongoDB + Redis | < 12ms |
+
+                ```typescript
+                export function verifyRoomToken(token: string): boolean {
+                  return token.startsWith("pl_");
+                }
+                ```
+
+                > Always validate workspace ownership server-side before broadcasting events.
+
+                - Configure health checks for Vercel & Render.
+                1. Push final code to GitHub repository.
+                """);
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(student));
+        when(moduleRepository.findById(moduleId)).thenReturn(Optional.of(mod));
+        when(enrollmentRepository.findByUserIdAndCourseId(userId, courseId)).thenReturn(Optional.of(activeEnrollment));
+
+        DeveloperModulePdfService pdfService = new DeveloperModulePdfService(
+                moduleRepository, enrollmentRepository, userRepository);
+        CoursePlayerController controller = new CoursePlayerController(null, pdfService, courseRepository);
+
+        var resp = controller.downloadModuleNotesPdf(moduleId, UserPrincipal.create(student));
+        assertEquals(200, resp.getStatusCode().value());
+        assertEquals(MediaType.APPLICATION_PDF, resp.getHeaders().getContentType());
+        assertNotNull(resp.getBody());
+        assertTrue(resp.getBody().length > 3000);
+        assertEquals("%PDF-", new String(resp.getBody(), 0, 5, java.nio.charset.StandardCharsets.US_ASCII));
     }
 }
