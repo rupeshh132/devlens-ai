@@ -607,4 +607,52 @@ class CareerSuiteAndAcademySecurityTest {
         assertTrue(resp.getBody().length > 3000);
         assertEquals("%PDF-", new String(resp.getBody(), 0, 5, java.nio.charset.StandardCharsets.US_ASCII));
     }
+
+    @Test
+    void v510MigrationEnrichesAll28ModulesSafelyWithoutFlywayPlaceholders() throws Exception {
+        var resource = new org.springframework.core.io.ClassPathResource("db/migration/V510__enrich_developer_module_master_notes.sql");
+        assertTrue(resource.exists(), "V510 migration must exist on classpath");
+        String sql = resource.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+        assertFalse(sql.contains("${"), "V510 must not contain unescaped Flyway ${...} placeholders");
+
+        java.util.regex.Matcher tagMatcher = java.util.regex.Pattern.compile("\\$notes\\$").matcher(sql);
+        int tagCount = 0;
+        while (tagMatcher.find()) tagCount++;
+        assertEquals(56, tagCount, "28 UPDATE statements must have 56 balanced $notes$ delimiters");
+
+        java.util.regex.Matcher idMatcher = java.util.regex.Pattern.compile("WHERE id = '(b0000000-0000-0000-0000-[0-9]+)';").matcher(sql);
+        java.util.Set<String> updatedIds = new java.util.HashSet<>();
+        while (idMatcher.find()) updatedIds.add(idMatcher.group(1));
+        assertEquals(28, updatedIds.size(), "All 28 Developer Academy lesson & capstone modules must be updated");
+
+        // Extract first Master Notes body from V510 and verify DeveloperModulePdfService renders it cleanly
+        int start = sql.indexOf("$notes$") + "$notes$".length();
+        int end = sql.indexOf("$notes$", start);
+        String javaModuleNotes = sql.substring(start, end).trim();
+
+        UUID adminId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        UUID moduleId = UUID.fromString("b0000000-0000-0000-0000-000000000001");
+        User admin = User.builder().id(adminId).email("admin@preplens.dev").role(UserRole.ADMIN).build();
+        Course course = new Course();
+        course.setId(courseId);
+        course.setTitle("Master in Full Stack Java Development");
+        Module mod = new Module();
+        mod.setId(moduleId);
+        mod.setCourse(course);
+        mod.setOrderIndex(1);
+        mod.setTitle("Core Java 21, OOP, Records & Virtual Threads");
+        mod.setType(ModuleType.VIDEO);
+        mod.setTextContent(javaModuleNotes);
+
+        when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
+        when(moduleRepository.findById(moduleId)).thenReturn(Optional.of(mod));
+
+        DeveloperModulePdfService pdfService = new DeveloperModulePdfService(
+                moduleRepository, enrollmentRepository, userRepository);
+        byte[] pdfBytes = pdfService.generateModuleNotesPdf(adminId, moduleId);
+        assertTrue(pdfBytes.length > 4000, "Rendered V510 Master Notes PDF should exceed 4KB");
+        assertEquals("%PDF-", new String(pdfBytes, 0, 5, java.nio.charset.StandardCharsets.US_ASCII));
+    }
 }
