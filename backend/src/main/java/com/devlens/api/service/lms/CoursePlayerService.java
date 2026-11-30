@@ -49,6 +49,12 @@ public class CoursePlayerService {
 
     @Transactional(readOnly = true)
     public List<UUID> getMyEnrolledCourseIds(UUID userId) {
+        User user = userRepository.findById(userId).orElse(null);
+        if (user != null && user.getRole() != null && "ADMIN".equals(user.getRole().name())) {
+            return courseRepository.findAll().stream()
+                    .map(Course::getId)
+                    .collect(Collectors.toList());
+        }
         return enrollmentRepository.findByUserId(userId).stream()
                 .filter(e -> e.getStatus() == EnrollmentStatus.ACTIVE && e.getCourse() != null && e.getCourse().getId() != null)
                 .map(e -> e.getCourse().getId())

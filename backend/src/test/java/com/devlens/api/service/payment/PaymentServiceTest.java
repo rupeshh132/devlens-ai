@@ -18,9 +18,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+
+import org.springframework.mock.env.MockEnvironment;
 
 @ExtendWith(MockitoExtension.class)
 class PaymentServiceTest {
@@ -60,5 +65,36 @@ class PaymentServiceTest {
 
         assertFalse(result);
         verify(enrollmentRepository, never()).save(any());
+    }
+
+    @Test
+    void testCreateOrder_DevSandboxGeneratesMockOrderAndBlocksInProd() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        User user = new User();
+        user.setId(userId);
+        Course course = new Course();
+        course.setId(courseId);
+        course.setTitle("Master in Full Stack Java Development");
+        course.setPrice(99900);
+
+        ReflectionTestUtils.setField(paymentService, "razorpayKeyId", "dummy_razorpay_key");
+        ReflectionTestUtils.setField(paymentService, "razorpayKeySecret", "dummy_razorpay_secret");
+
+        MockEnvironment prodEnv = new MockEnvironment().withProperty("dummy", "1");
+        prodEnv.setActiveProfiles("prod");
+        ReflectionTestUtils.setField(paymentService, "environment", prodEnv);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(courseRepository.findById(courseId)).thenReturn(Optional.of(course));
+        when(enrollmentRepository.findByUserIdAndCourseId(userId, courseId)).thenReturn(Optional.empty());
+        assertThrows(com.razorpay.RazorpayException.class, () -> paymentService.createOrder(userId, courseId));
+
+        MockEnvironment devEnv = new MockEnvironment();
+        devEnv.setActiveProfiles("dev");
+        ReflectionTestUtils.setField(paymentService, "environment", devEnv);
+        var payload = paymentService.createCourseOrderPayload(userId, courseId);
+        String orderId = String.valueOf(payload.get("orderId"));
+        assertTrue(orderId.startsWith("order_mock_"));
+        assertEquals("demo", payload.get("mode"));
     }
 }

@@ -22,15 +22,15 @@ public class PaymentController {
     private final PaymentService paymentService;
 
     @PostMapping("/create-order")
-    public ResponseEntity<Map<String, String>> createOrder(
+    public ResponseEntity<Map<String, Object>> createOrder(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @RequestBody CreateOrderRequestDto dto) {
         try {
-            String orderId = paymentService.createOrder(userPrincipal.getId(), dto.getCourseId());
-            return ResponseEntity.ok(Collections.singletonMap("orderId", orderId));
+            Map<String, Object> payload = paymentService.createCourseOrderPayload(userPrincipal.getId(), dto.getCourseId());
+            return ResponseEntity.ok(payload);
         } catch (RazorpayException e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Collections.singletonMap("error", "Failed to create order with payment gateway"));
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Collections.singletonMap("error", "Payment gateway unavailable: " + e.getMessage()));
         } catch (IllegalStateException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Collections.singletonMap("error", e.getMessage()));

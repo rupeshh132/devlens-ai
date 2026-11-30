@@ -78,6 +78,8 @@ export function CourseLibraryPage() {
   const [previewTrack, setPreviewTrack] = useState<MasterTrack | null>(null);
   const [syllabusItems, setSyllabusItems] = useState<SyllabusModule[]>([]);
   const [loadingSyllabus, setLoadingSyllabus] = useState(false);
+  const [demoCheckout, setDemoCheckout] = useState<{ track: MasterTrack; orderId: string } | null>(null);
+  const [verifyingDemo, setVerifyingDemo] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -141,8 +143,32 @@ export function CourseLibraryPage() {
   };
 
   const handleUnlock = async (track: MasterTrack) => {
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(track.id)) {
+      toast.error('Courses are still syncing from server. Please wait a second or refresh.');
+      return;
+    }
+
     try {
       setProcessing(track.id);
+
+      // 1. Create Order on Backend (handles both Razorpay live mode & dev sandbox mode)
+      const orderRes = await api.post('/payments/create-order', { courseId: track.id, amount: track.price });
+      const orderId: string = orderRes.data?.orderId || '';
+      const mode: string = orderRes.data?.mode || (orderId.startsWith('order_mock_') ? 'demo' : 'razorpay');
+
+      if (!orderId) {
+        toast.error('Invalid payment order response from server.');
+        setProcessing(null);
+        return;
+      }
+
+      if (mode === 'demo' || orderId.startsWith('order_mock_')) {
+        setDemoCheckout({ track, orderId });
+        setProcessing(null);
+        return;
+      }
+
       const res = await loadRazorpay();
       if (!res) {
         toast.error('Razorpay SDK failed to load. Are you online?');
@@ -150,30 +176,27 @@ export function CourseLibraryPage() {
         return;
       }
 
-      // 1. Create Order on Backend
-      const orderRes = await api.post('/payments/create-order', { courseId: track.id, amount: track.price });
-      const orderId = orderRes.data.orderId;
-
       // 2. Open Razorpay Checkout Modal
       const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_YOUR_KEY_HERE',
-        amount: track.price * 100, // paise
+        key: orderRes.data?.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID || '',
+        amount: orderRes.data?.amount || track.price * 100, // paise
         currency: 'INR',
         name: 'PrepLens Academy',
         description: `Unlock ${track.title}`,
         order_id: orderId,
         handler: async function (response: any) {
-           try {
-             await api.post('/payments/verify', {
-               razorpayOrderId: response.razorpay_order_id,
-               razorpayPaymentId: response.razorpay_payment_id,
-               razorpaySignature: response.razorpay_signature
-             });
-             toast.success('Master Track & Virtual Internship Unlocked! 🎉');
-             navigate(`/course/${track.id}/play`);
-           } catch(err) {
-             toast.error('Payment verification failed. Please contact support.');
-           }
+          try {
+            await api.post('/payments/verify', {
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature
+            });
+            setEnrolledIds((prev) => new Set([...prev, track.id]));
+            toast.success('Master Track & Virtual Internship Unlocked! 🎉');
+            navigate(`/course/${track.id}/play`);
+          } catch {
+            toast.error('Payment verification failed. Please contact support.');
+          }
         },
         prefill: {
           name: user?.fullName || 'Developer Student',
@@ -181,26 +204,48 @@ export function CourseLibraryPage() {
         },
         theme: { color: '#0f111a' },
         modal: {
-          ondismiss: function() {
+          ondismiss: function () {
             setProcessing(null);
           }
         }
       };
 
       const rzp1 = new (window as any).Razorpay(options);
-      rzp1.on('payment.failed', function (response: any){
+      rzp1.on('payment.failed', function (response: any) {
         toast.error(response.error.description);
         setProcessing(null);
       });
       rzp1.open();
-    } catch(err: any) {
+    } catch (err: any) {
       if (err?.response?.status === 409) {
+        setEnrolledIds((prev) => new Set([...prev, track.id]));
         toast.success('You are already enrolled!');
         navigate(`/course/${track.id}/play`);
       } else {
         toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Unable to initiate payment checkout. Please try again later.');
       }
       setProcessing(null);
+    }
+  };
+
+  const handleConfirmDemoCheckout = async () => {
+    if (!demoCheckout) return;
+    setVerifyingDemo(true);
+    try {
+      await api.post('/payments/verify', {
+        razorpayOrderId: demoCheckout.orderId,
+        razorpayPaymentId: `pay_mock_${Date.now()}`,
+        razorpaySignature: 'dev_sandbox_signature',
+      });
+      const unlockedId = demoCheckout.track.id;
+      setEnrolledIds((prev) => new Set([...prev, unlockedId]));
+      setDemoCheckout(null);
+      toast.success('Master Track & Virtual Internship Unlocked! 🎉');
+      navigate(`/course/${unlockedId}/play`);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Sandbox verification failed.');
+    } finally {
+      setVerifyingDemo(false);
     }
   };
 
@@ -444,6 +489,55 @@ export function CourseLibraryPage() {
                   Unlock ₹{previewTrack.price}
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Local / Dev Sandbox Checkout Modal */}
+      {demoCheckout && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div className={`bg-gradient-to-r ${demoCheckout.track.color} p-6 text-white flex items-start justify-between gap-4`}>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-white/80">Local Dev Sandbox Checkout</p>
+                <h3 className="text-lg font-extrabold mt-1">{demoCheckout.track.title}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDemoCheckout(null)}
+                disabled={verifyingDemo}
+                className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                Razorpay live keys are not configured in this local environment, so PrepLens Dev Sandbox generated test order <code className="font-mono font-bold">{demoCheckout.orderId}</code>.
+              </div>
+              <div className="flex items-center justify-between text-sm border-y border-slate-100 py-3">
+                <span className="text-slate-600 font-medium">Master Track + Dual Certificates</span>
+                <span className="text-lg font-extrabold text-slate-900">₹{demoCheckout.track.price}</span>
+              </div>
+              <div className="flex items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setDemoCheckout(null)}
+                  disabled={verifyingDemo}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDemoCheckout}
+                  disabled={verifyingDemo}
+                  className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow disabled:opacity-60"
+                >
+                  {verifyingDemo ? 'Unlocking...' : 'Confirm & Unlock Track'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

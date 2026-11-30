@@ -17,10 +17,15 @@ import com.razorpay.Utils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,6 +42,9 @@ public class PaymentService {
     private final com.devlens.learn.repository.LearnTransactionRepository learnTransactionRepository;
     private final com.devlens.learn.service.LearnPaymentService learnPaymentService;
 
+    @Autowired(required = false)
+    private Environment environment;
+
     @Value("${razorpay.key.id}")
     private String razorpayKeyId;
 
@@ -45,6 +53,39 @@ public class PaymentService {
 
     @Value("${razorpay.webhook-secret}")
     private String razorpayWebhookSecret;
+
+    public boolean isDevMockCheckoutEnabled() {
+        boolean isProd = environment != null && environment.acceptsProfiles(Profiles.of("prod"));
+        if (isProd) {
+            return false;
+        }
+        return isUnconfiguredKey(razorpayKeyId) || isUnconfiguredKey(razorpayKeySecret);
+    }
+
+    private boolean isUnconfiguredKey(String val) {
+        if (val == null || val.isBlank()) {
+            return true;
+        }
+        String lower = val.trim().toLowerCase(Locale.ROOT);
+        return lower.contains("dummy") || lower.contains("your_key") || lower.contains("placeholder");
+    }
+
+    @Transactional
+    public Map<String, Object> createCourseOrderPayload(UUID userId, UUID courseId) throws RazorpayException {
+        String orderId = createOrder(userId, courseId);
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new IllegalArgumentException("Course not found"));
+        boolean demoMode = orderId.startsWith("order_mock_");
+        Map<String, Object> resp = new HashMap<>();
+        resp.put("orderId", orderId);
+        resp.put("mode", demoMode ? "demo" : "razorpay");
+        resp.put("amount", course.getPrice());
+        resp.put("currency", "INR");
+        if (!demoMode && !isUnconfiguredKey(razorpayKeyId)) {
+            resp.put("keyId", razorpayKeyId);
+        }
+        return resp;
+    }
 
     @Transactional
     public String createOrder(UUID userId, UUID courseId) throws RazorpayException {
@@ -57,15 +98,25 @@ public class PaymentService {
             throw new IllegalStateException("User is already enrolled in this course");
         }
 
-        RazorpayClient client = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
+        String orderId;
+        if (isDevMockCheckoutEnabled()) {
+            orderId = "order_mock_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+            log.info("Razorpay keys not configured in non-prod environment; generated sandbox order [{}] for course [{}]",
+                    orderId, course.getTitle());
+        } else {
+            if (isUnconfiguredKey(razorpayKeyId) || isUnconfiguredKey(razorpayKeySecret)) {
+                throw new RazorpayException("Payment gateway is not configured with live Razorpay keys.");
+            }
+            RazorpayClient client = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
 
-        JSONObject orderRequest = new JSONObject();
-        orderRequest.put("amount", course.getPrice()); // amount in the smallest currency unit
-        orderRequest.put("currency", "INR");
-        orderRequest.put("receipt", "receipt_" + System.currentTimeMillis());
+            JSONObject orderRequest = new JSONObject();
+            orderRequest.put("amount", course.getPrice()); // amount in the smallest currency unit
+            orderRequest.put("currency", "INR");
+            orderRequest.put("receipt", "receipt_" + System.currentTimeMillis());
 
-        Order order = client.orders.create(orderRequest);
-        String orderId = order.get("id");
+            Order order = client.orders.create(orderRequest);
+            orderId = order.get("id");
+        }
 
         PaymentTransaction tx = new PaymentTransaction();
         tx.setUser(user);
@@ -81,15 +132,24 @@ public class PaymentService {
     @Transactional
     public boolean verifyPayment(String razorpayOrderId, String razorpayPaymentId, String razorpaySignature) {
         try {
-            JSONObject options = new JSONObject();
-            options.put("razorpay_order_id", razorpayOrderId);
-            options.put("razorpay_payment_id", razorpayPaymentId);
-            options.put("razorpay_signature", razorpaySignature);
-
-            boolean isValid = Utils.verifyPaymentSignature(options, razorpayKeySecret);
+            if (razorpayOrderId == null || razorpayOrderId.isBlank()) {
+                return false;
+            }
 
             PaymentTransaction tx = paymentTransactionRepository.findByRazorpayOrderId(razorpayOrderId)
                     .orElseThrow(() -> new IllegalArgumentException("Transaction not found"));
+
+            boolean isMockOrder = razorpayOrderId.startsWith("order_mock_");
+            boolean isValid;
+            if (isMockOrder && isDevMockCheckoutEnabled()) {
+                isValid = true;
+            } else {
+                JSONObject options = new JSONObject();
+                options.put("razorpay_order_id", razorpayOrderId);
+                options.put("razorpay_payment_id", razorpayPaymentId);
+                options.put("razorpay_signature", razorpaySignature);
+                isValid = Utils.verifyPaymentSignature(options, razorpayKeySecret);
+            }
 
             if (isValid) {
                 if (tx.getStatus() == PaymentTransactionStatus.SUCCESS) {
