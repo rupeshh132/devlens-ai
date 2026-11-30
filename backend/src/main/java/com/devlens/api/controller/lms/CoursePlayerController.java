@@ -41,8 +41,12 @@ public class CoursePlayerController {
     public ResponseEntity<CoursePlayDto> getCoursePlayData(
             @PathVariable UUID courseId,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
-        CoursePlayDto data = coursePlayerService.getCoursePlayData(userPrincipal.getId(), courseId);
-        return ResponseEntity.ok(data);
+        try {
+            CoursePlayDto data = coursePlayerService.getCoursePlayData(userPrincipal.getId(), courseId);
+            return ResponseEntity.ok(data);
+        } catch (IllegalStateException ex) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
+        }
     }
 
     @PostMapping("/modules/{moduleId}/submit")

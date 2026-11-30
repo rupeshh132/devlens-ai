@@ -62,7 +62,6 @@ export const FocusModeProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
     } catch (err) {
       console.error("Error attempting to enable fullscreen:", err);
-      alert("Please allow full-screen mode to begin learning.");
     }
   };
 
