@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Crown, X, Trophy, Zap, BookOpen, Users, Shield } from 'lucide-react';
+import { Crown, X, Trophy, Zap, BrainCircuit, FileText, BookmarkCheck } from 'lucide-react';
 import { learnApi } from '../../lib/learn-api';
 import { hasAuthToken } from '../../lib/lockerStorage';
 
@@ -13,11 +13,11 @@ interface PaywallModalProps {
 }
 
 const highlights = [
-  { icon: Trophy, label: 'Monthly Topper Award: ₹2,100 Cash + Trophy' },
-  { icon: Zap, label: 'Unlimited Mock Tests + AI Weakness Detector' },
-  { icon: BookOpen, label: 'AI Self-Healing Master Roadmap' },
-  { icon: Users, label: 'Referral Code for Leaderboard XP Boost' },
-  { icon: Shield, label: '100% Distraction-Free Zone' },
+  { icon: BrainCircuit, label: '100 AI Doubt Solver Questions / Day (vs 5 Free)' },
+  { icon: FileText, label: '100% Full Syllabus, Master Notes PDFs & Full PYQ Vault' },
+  { icon: BookmarkCheck, label: 'Unlimited Mock Tests, Mistake Locker Drills & Heatmap' },
+  { icon: Zap, label: 'AI Self-Healing Study Roadmap & Tier-1 Crash Mode' },
+  { icon: Trophy, label: 'Monthly Topper Awards: ₹2,100 Cash + Trophy & +200 XP Referrals' },
 ];
 
 export function PaywallModal({ isOpen, onClose, featureName, featureDescription }: PaywallModalProps) {

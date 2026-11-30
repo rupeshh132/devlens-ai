@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   Check,
+  CheckCircle2,
   Trophy,
   Zap,
   Users,
@@ -13,6 +15,7 @@ import {
   BrainCircuit,
   BookmarkCheck,
   Target,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { learnApi } from '@/lib/learn-api';
@@ -190,6 +193,17 @@ export function LearnPricingPage() {
     message: string;
   } | null>(null);
   const [isValidatingCode, setIsValidatingCode] = useState(false);
+  const [activeSubscription, setActiveSubscription] = useState<{
+    isPaid: boolean;
+    planName: string | null;
+    subscribedUntil: string | null;
+  }>({ isPaid: false, planName: null, subscribedUntil: null });
+  const [sandboxCheckout, setSandboxCheckout] = useState<{
+    plan: PricingTier;
+    orderId: string;
+    amount: number;
+  } | null>(null);
+  const [verifyingSandbox, setVerifyingSandbox] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -206,6 +220,18 @@ export function LearnPricingPage() {
           if (res.data?.examGoal) {
             setUserExamGoal(res.data.examGoal);
             localStorage.setItem('learn_exam_goal', res.data.examGoal);
+          }
+          const paid = Boolean(
+            res.data?.isPaidUser ||
+              (res.data?.subscriptionPlan && String(res.data.subscriptionPlan).toUpperCase() !== 'FREE')
+          );
+          if (paid) {
+            localStorage.setItem('learn_subscription_plan', res.data.subscriptionPlan || 'PRO');
+            setActiveSubscription({
+              isPaid: true,
+              planName: res.data.subscriptionPlan || 'PRO',
+              subscribedUntil: res.data.subscribedUntil || null,
+            });
           }
         })
         .catch(() => {
@@ -259,6 +285,11 @@ export function LearnPricingPage() {
   };
 
   const handlePlanCheckout = async (plan: PricingTier) => {
+    if (activeSubscription.isPaid) {
+      navigate('/learn/syllabus');
+      return;
+    }
+
     const token =
       localStorage.getItem('preplens_access_token') ||
       localStorage.getItem('token') ||
@@ -273,14 +304,6 @@ export function LearnPricingPage() {
 
     try {
       setLoadingPlan(plan.tag);
-      const isLoaded = await loadRazorpayScript();
-
-      if (!isLoaded) {
-        toast.error('Failed to load Razorpay payment gateway. Check internet connection.');
-        setLoadingPlan(null);
-        return;
-      }
-
       const basePrice = billingCycle === 'yearly' ? plan.annualPrice : plan.monthlyPrice;
 
       let orderId = '';
@@ -308,13 +331,26 @@ export function LearnPricingPage() {
         return;
       }
 
+      if (orderId.startsWith('order_mock_')) {
+        setSandboxCheckout({ plan, orderId, amount: authoritativeAmount });
+        setLoadingPlan(null);
+        return;
+      }
+
+      const isLoaded = await loadRazorpayScript();
+      if (!isLoaded) {
+        toast.error('Failed to load Razorpay payment gateway. Check internet connection.');
+        setLoadingPlan(null);
+        return;
+      }
+
       const options = {
         key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_dummy',
         amount: authoritativeAmount * 100,
         currency: 'INR',
         name: 'PrepLens Learn AI',
         description: `${plan.label} - ${plan.tag} (${billingCycle === 'yearly' ? 'Full Academic Pass' : 'Monthly Pass'})`,
-        order_id: orderId.startsWith('order_mock_') ? undefined : orderId,
+        order_id: orderId,
         handler: async function (response: any) {
           try {
             const verifyRes = await learnApi.post('/payments/verify', {
@@ -355,6 +391,44 @@ export function LearnPricingPage() {
       setLoadingPlan(null);
     }
   };
+
+  const handleConfirmSandboxCheckout = async () => {
+    if (!sandboxCheckout) return;
+    setVerifyingSandbox(true);
+    try {
+      const verifyRes = await learnApi.post('/payments/verify', {
+        razorpay_order_id: sandboxCheckout.orderId,
+        razorpay_payment_id: `pay_mock_${Date.now()}`,
+        razorpay_signature: 'dev_sandbox_signature',
+      });
+      if (verifyRes.status === 200) {
+        localStorage.setItem('learn_subscription_plan', 'PRO');
+        setActiveSubscription({
+          isPaid: true,
+          planName: 'PRO',
+          subscribedUntil: null,
+        });
+        const label = sandboxCheckout.plan.label;
+        setSandboxCheckout(null);
+        toast.success(`Sandbox Checkout Successful! ${label} PRO Unlocked!`);
+        navigate('/learn/syllabus');
+      } else {
+        toast.error('Sandbox payment verification failed.');
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || 'Sandbox verification failed.');
+    } finally {
+      setVerifyingSandbox(false);
+    }
+  };
+
+  const formattedExpiry = activeSubscription.subscribedUntil
+    ? new Date(activeSubscription.subscribedUntil).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    : null;
 
   const discountPct = codeDetails?.valid && codeDetails.discountPercentage ? codeDetails.discountPercentage : 0;
 
@@ -423,8 +497,38 @@ export function LearnPricingPage() {
         </div>
       </div>
 
+      {/* Active PRO Membership Banner (Prevents accidental duplicate checkout) */}
+      {activeSubscription.isPaid && (
+        <div className="max-w-4xl mx-auto px-4 mt-6">
+          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-sm sm:text-base font-extrabold text-emerald-950">
+                  PrepLens PRO Active ({activeSubscription.planName || 'PRO'})
+                </h2>
+                <p className="text-xs text-emerald-800 mt-0.5">
+                  All 10 PRO features (100 AI Doubts/Day, Full PYQ Vault, Mistake Locker Drills, Master Notes PDFs & Roadmaps) are already unlocked
+                  {formattedExpiry ? ` till ${formattedExpiry}` : ''}.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/learn/syllabus')}
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors"
+            >
+              <span>Open Full Syllabus</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Referral & Promo Code Box */}
-      <div className="max-w-xl mx-auto px-4 -mt-4 mb-2">
+      <div className={`max-w-xl mx-auto px-4 ${activeSubscription.isPaid ? 'mt-5' : '-mt-4'} mb-2`}>
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm flex flex-col sm:flex-row items-center gap-3">
           <div className="flex-1 w-full">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
@@ -577,15 +681,22 @@ export function LearnPricingPage() {
                   onClick={() => handlePlanCheckout(plan)}
                   disabled={isLoading}
                   className={`w-full py-3.5 px-4 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 text-white shadow-sm hover:scale-[1.01] ${
-                    isTargetPlan || !userExamGoal
-                      ? 'bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 shadow-indigo-200'
-                      : 'bg-slate-900 hover:bg-slate-800 shadow-slate-200'
+                    activeSubscription.isPaid
+                      ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-200'
+                      : isTargetPlan || !userExamGoal
+                        ? 'bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 shadow-indigo-200'
+                        : 'bg-slate-900 hover:bg-slate-800 shadow-slate-200'
                   }`}
                 >
                   {isLoading ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin text-white" />
                       <span>Initiating Payment...</span>
+                    </>
+                  ) : activeSubscription.isPaid ? (
+                    <>
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>PRO Active · Open Syllabus</span>
                     </>
                   ) : (
                     <>
@@ -644,6 +755,80 @@ export function LearnPricingPage() {
           ))}
         </div>
       </div>
+
+      {/* Dev Sandbox Checkout Modal when backend returns order_mock_* */}
+      {sandboxCheckout &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            style={{ zIndex: 9999 }}
+            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !verifyingSandbox) setSandboxCheckout(null);
+            }}
+          >
+            <div className="bg-white rounded-3xl border border-slate-200 max-w-md w-full overflow-hidden shadow-2xl">
+              <div className="bg-gradient-to-r from-indigo-600 to-violet-600 p-6 text-white flex items-start justify-between gap-3">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-100">
+                    Dev Sandbox Checkout
+                  </span>
+                  <h3 className="text-xl font-extrabold mt-0.5">{sandboxCheckout.plan.label}</h3>
+                  <p className="text-xs text-indigo-100 mt-0.5">
+                    {sandboxCheckout.plan.tag} · {billingCycle === 'yearly' ? 'Annual Academic Pass' : 'Monthly Pass'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={verifyingSandbox}
+                  onClick={() => setSandboxCheckout(null)}
+                  className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white"
+                  aria-label="Close sandbox checkout"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-4">
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                  Razorpay live keys are not configured in this local environment, so PrepLens generated sandbox order{' '}
+                  <code className="font-mono font-bold">{sandboxCheckout.orderId}</code>.
+                </div>
+
+                <div className="flex items-center justify-between border-y border-slate-100 py-3 text-sm">
+                  <span className="text-slate-600 font-medium">Total Payable Amount</span>
+                  <span className="text-xl font-extrabold text-slate-900">₹{sandboxCheckout.amount}</span>
+                </div>
+
+                <div className="flex items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={verifyingSandbox}
+                    onClick={() => setSandboxCheckout(null)}
+                    className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={verifyingSandbox}
+                    onClick={handleConfirmSandboxCheckout}
+                    className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
+                  >
+                    {verifyingSandbox ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Activating...
+                      </>
+                    ) : (
+                      'Confirm & Activate PRO'
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
