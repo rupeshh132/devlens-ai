@@ -34,9 +34,11 @@ import {
   Video,
   Loader2,
   Eye,
+  Trophy,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
+import { CohortLeaderboardModal } from '@/components/lms/CohortLeaderboardModal';
 
 interface SubtopicItem {
   title: string;
@@ -129,6 +131,7 @@ export function CoursePlayerPage() {
   const [collapsedTopics, setCollapsedTopics] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
 
   // Authenticated Branded Master Notes PDF Reader & Downloader
   const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
@@ -567,6 +570,13 @@ export function CoursePlayerPage() {
                 <FileText className="w-3.5 h-3.5" /> Master PDF Notes
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setIsLeaderboardOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 text-xs font-bold transition-colors"
+            >
+              <Trophy className="w-3.5 h-3.5 text-amber-600" /> Cohort Leaderboard
+            </button>
             <button
               onClick={isStrictMode ? exitStrictMode : enterStrictMode}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold text-xs transition-all border ${
@@ -1325,6 +1335,14 @@ export function CoursePlayerPage() {
           downloading={pdfDownloading}
           onDownload={handleDownloadMasterPdf}
           onClose={() => setIsPdfModalOpen(false)}
+        />
+      )}
+
+      {isLeaderboardOpen && id && (
+        <CohortLeaderboardModal
+          courseId={id}
+          courseTitle={courseData.course?.title}
+          onClose={() => setIsLeaderboardOpen(false)}
         />
       )}
     </div>

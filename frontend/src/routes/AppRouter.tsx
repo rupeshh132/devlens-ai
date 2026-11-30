@@ -84,7 +84,7 @@ const SuspenseWrapper = ({ children }: { children: React.ReactNode }) => (
 const router = createBrowserRouter([
   // Public routes (no auth required)
   { path: '/', element: <SuspenseWrapper><LandingPage /></SuspenseWrapper>, errorElement: <SuspenseWrapper><NotFound /></SuspenseWrapper> },
-  { path: '/leaderboard', element: <SuspenseWrapper><LeaderboardPage /></SuspenseWrapper>, errorElement: <SuspenseWrapper><NotFound /></SuspenseWrapper> },
+
   { path: '/features', element: <SuspenseWrapper><FeaturesPage /></SuspenseWrapper> },
   { path: '/how-it-works', element: <SuspenseWrapper><HowItWorksPage /></SuspenseWrapper> },
   { path: '/pricing', element: <SuspenseWrapper><PricingPage /></SuspenseWrapper> },
@@ -133,6 +133,7 @@ const router = createBrowserRouter([
           { path: '/roadmap', element: <SuspenseWrapper><RoadmapPage /></SuspenseWrapper> },
           { path: '/interview', element: <SuspenseWrapper><InterviewPage /></SuspenseWrapper> },
           { path: '/courses', element: <SuspenseWrapper><CourseLibraryPage /></SuspenseWrapper> },
+          { path: '/leaderboard', element: <SuspenseWrapper><LeaderboardPage /></SuspenseWrapper> },
           { path: '/certificates', element: <SuspenseWrapper><CertificatesPage /></SuspenseWrapper> },
           { path: '/profile', element: <SuspenseWrapper><UserProfile /></SuspenseWrapper> },
           { path: '/settings', element: <SuspenseWrapper><Settings /></SuspenseWrapper> },

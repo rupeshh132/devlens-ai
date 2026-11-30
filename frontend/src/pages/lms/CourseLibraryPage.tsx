@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { Lock, Play, GraduationCap, Award, Briefcase, CheckCircle2, Code, BookOpen, ClipboardCheck, X, Clock, Search } from 'lucide-react';
+import { Lock, Play, GraduationCap, Award, Briefcase, CheckCircle2, Code, BookOpen, ClipboardCheck, X, Clock, Search, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
+import { CohortLeaderboardModal } from '@/components/lms/CohortLeaderboardModal';
 
 type TrackCategory = 'Full Stack & Web' | 'AI & Data' | 'DSA & Systems' | 'Cloud, Security & QA';
 
@@ -185,6 +186,7 @@ export function CourseLibraryPage() {
   const [loadingSyllabus, setLoadingSyllabus] = useState(false);
   const [demoCheckout, setDemoCheckout] = useState<{ track: MasterTrack; orderId: string } | null>(null);
   const [verifyingDemo, setVerifyingDemo] = useState(false);
+  const [showAcademyLeaderboard, setShowAcademyLeaderboard] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -386,12 +388,24 @@ export function CourseLibraryPage() {
           </p>
         </div>
 
-        {/* Credentials Guarantee Badge */}
-        <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-center gap-3">
-          <Award className="w-8 h-8 text-amber-600 flex-shrink-0" />
-          <div>
-            <p className="text-xs font-bold text-amber-900 uppercase tracking-wider">Dual Credentials Included</p>
-            <p className="text-xs text-amber-700">Course Cert + Virtual Internship Cert (with QR Verification)</p>
+        {/* Credentials Guarantee Badge + Enrolled Cohort Leaderboard CTA */}
+        <div className="flex flex-wrap items-center gap-3">
+          {enrolledIds.size > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowAcademyLeaderboard(true)}
+              className="bg-white border border-amber-300 hover:bg-amber-50 text-amber-900 rounded-2xl px-4 py-3.5 flex items-center gap-2.5 text-xs font-extrabold shadow-2xs transition-colors"
+            >
+              <Trophy className="w-5 h-5 text-amber-500" />
+              <span>Academy Cohort Leaderboard</span>
+            </button>
+          )}
+          <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-center gap-3">
+            <Award className="w-8 h-8 text-amber-600 flex-shrink-0" />
+            <div>
+              <p className="text-xs font-bold text-amber-900 uppercase tracking-wider">Dual Credentials Included</p>
+              <p className="text-xs text-amber-700">Course Cert + Virtual Internship Cert (with QR Verification)</p>
+            </div>
           </div>
         </div>
       </div>
@@ -709,6 +723,14 @@ export function CourseLibraryPage() {
             </div>
           </div>
         </div>
+      )}
+      {showAcademyLeaderboard && enrolledIds.size > 0 && (
+        <CohortLeaderboardModal
+          enrolledCourses={courses
+            .filter((c) => enrolledIds.has(c.id))
+            .map((c) => ({ id: c.id, title: c.title }))}
+          onClose={() => setShowAcademyLeaderboard(false)}
+        />
       )}
     </div>
   );

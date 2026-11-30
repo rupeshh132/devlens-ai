@@ -4,7 +4,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth"
 import { Navbar, NavbarBrand, NavbarActions } from "@/components/ui/navbar"
 import { ErrorBoundary } from "@/components/layout/ErrorBoundary"
 import { ContentArea } from "@/components/layout/ContentArea"
-import { Home, Settings, FolderGit2, LogOut, User, FileText, Map, Mic, GraduationCap, Trophy, Award, Crown } from "lucide-react"
+import { Home, Settings, FolderGit2, LogOut, User, FileText, Map, Mic, GraduationCap, Award, Crown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Logo } from "@/components/ui/logo"
 import {
@@ -33,7 +33,6 @@ const navItems = [
   { title: "Mock Interview", icon: Mic, url: "/interview" },
   { title: "Academy", icon: GraduationCap, url: "/courses" },
   { title: "My Certificates", icon: Award, url: "/certificates" },
-  { title: "Leaderboard", icon: Trophy, url: "/leaderboard" },
   { title: "Settings", icon: Settings, url: "/settings" },
 ]
 

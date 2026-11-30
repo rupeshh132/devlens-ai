@@ -18,6 +18,8 @@ import com.devlens.api.dto.lms.PracticeSetSubmissionDto;
 import com.devlens.api.repository.lms.CertificateRepository;
 import com.devlens.api.controller.lms.CertificateController;
 import com.devlens.api.controller.lms.CoursePlayerController;
+import com.devlens.api.controller.lms.GamificationController;
+import com.devlens.api.entity.lms.GamificationProfile;
 import com.devlens.api.exception.AiRateLimitException;
 import com.devlens.api.interview.InterviewEvaluationRequest;
 import com.devlens.api.interview.InterviewEvaluationResponse;
@@ -29,6 +31,7 @@ import com.devlens.api.repository.RepositoryRepository;
 import com.devlens.api.repository.UserRepository;
 import com.devlens.api.repository.lms.CourseRepository;
 import com.devlens.api.repository.lms.EnrollmentRepository;
+import com.devlens.api.repository.lms.GamificationProfileRepository;
 import com.devlens.api.repository.lms.ModuleRepository;
 import com.devlens.api.repository.lms.UserProgressRepository;
 import com.devlens.api.resume.Resume;
@@ -90,6 +93,7 @@ class CareerSuiteAndAcademySecurityTest {
     @Mock private CertificateService certificateService;
     @Mock private LmsGamificationService lmsGamificationService;
     @Mock private CertificateRepository certificateRepository;
+    @Mock private GamificationProfileRepository gamificationProfileRepository;
 
     @Test
     void resumeServiceCrossReferencesConnectedRepositoryLanguages() {
@@ -689,5 +693,78 @@ class CareerSuiteAndAcademySecurityTest {
             while (cidMatcher.find()) courseIds.add(cidMatcher.group());
             assertEquals(4, courseIds.size(), path + " must seed 4 distinct tracks");
         }
+    }
+
+    @Test
+    void academyLeaderboardRequiresEnrollmentAndOmitsRawEmailAndNegativeXp() {
+        UUID outsiderId = UUID.randomUUID();
+        UUID enrolledId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+
+        User outsider = User.builder()
+                .id(outsiderId)
+                .email("outsider@example.com")
+                .firstName("Out")
+                .lastName("Sider")
+                .role(UserRole.USER)
+                .build();
+        User enrolled = User.builder()
+                .id(enrolledId)
+                .email("secret-email@example.com")
+                .firstName("Rupesh")
+                .lastName("Vishwakarma")
+                .role(UserRole.USER)
+                .build();
+
+        Course course = new Course();
+        course.setId(courseId);
+        course.setTitle("Master in Full Stack Java Development");
+
+        Enrollment active = new Enrollment();
+        active.setUser(enrolled);
+        active.setCourse(course);
+        active.setStatus(EnrollmentStatus.ACTIVE);
+
+        GamificationProfile profile = new GamificationProfile();
+        profile.setId(UUID.randomUUID());
+        profile.setUser(enrolled);
+        profile.setTotalPoints(10);
+        profile.setFocusFails(0);
+
+        when(userRepository.findById(outsiderId)).thenReturn(Optional.of(outsider));
+        when(userRepository.findById(enrolledId)).thenReturn(Optional.of(enrolled));
+        when(enrollmentRepository.findByUserId(outsiderId)).thenReturn(List.of());
+        when(enrollmentRepository.findByUserIdAndCourseId(outsiderId, courseId)).thenReturn(Optional.empty());
+        when(enrollmentRepository.findByUserIdAndCourseId(enrolledId, courseId)).thenReturn(Optional.of(active));
+        when(gamificationProfileRepository.findTop50EnrolledLearnersByCourseId(courseId)).thenReturn(List.of(profile));
+        when(gamificationProfileRepository.findByUserId(enrolledId)).thenReturn(Optional.of(profile));
+        when(gamificationProfileRepository.save(any(GamificationProfile.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LmsGamificationService realService = new LmsGamificationService(
+                gamificationProfileRepository, userRepository, enrollmentRepository);
+        GamificationController controller = new GamificationController(realService);
+
+        // Non-enrolled user cannot view Academy or course-specific leaderboard
+        var globalDenied = controller.getLeaderboard(null, UserPrincipal.create(outsider));
+        assertEquals(403, globalDenied.getStatusCode().value());
+
+        var courseDenied = controller.getLeaderboard(courseId, UserPrincipal.create(outsider));
+        assertEquals(403, courseDenied.getStatusCode().value());
+
+        // Enrolled learner gets cohort rankings with safe displayName and zero raw email
+        var okResp = controller.getLeaderboard(courseId, UserPrincipal.create(enrolled));
+        assertEquals(200, okResp.getStatusCode().value());
+        @SuppressWarnings("unchecked")
+        List<java.util.Map<String, Object>> rows = (List<java.util.Map<String, Object>>) okResp.getBody();
+        assertNotNull(rows);
+        assertEquals(1, rows.size());
+        assertEquals("Rupesh Vishwakarma", rows.get(0).get("displayName"));
+        assertEquals(true, rows.get(0).get("isCurrentUser"));
+        assertFalse(rows.get(0).containsKey("user"));
+
+        // Focus-break penalty never drives totalPoints below zero
+        GamificationProfile penalized = realService.applyFocusBreakPenalty(enrolledId);
+        assertEquals(0, penalized.getTotalPoints());
+        assertEquals(1, penalized.getFocusFails());
     }
 }
