@@ -1,6 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Trophy, Zap, BookOpen, Shield, Users, Crown, Loader2, Sparkles, ArrowRight } from 'lucide-react';
+import {
+  Check,
+  Trophy,
+  Zap,
+  Users,
+  Crown,
+  Loader2,
+  Sparkles,
+  ArrowRight,
+  FileText,
+  BrainCircuit,
+  BookmarkCheck,
+  Target,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { learnApi } from '@/lib/learn-api';
 
@@ -10,27 +23,68 @@ declare global {
   }
 }
 
-const plans = [
+interface PricingTier {
+  id: string;
+  label: string;
+  annualPrice: number;
+  monthlyPrice: number;
+  tag: string;
+  validity: string;
+  tagline: string;
+  highlights: string[];
+}
+
+const plans: PricingTier[] = [
   {
     id: 'class9-10',
     label: 'Class 9 & 10',
     annualPrice: 999,
+    monthlyPrice: 149,
     tag: 'Boards Prep',
     validity: 'Valid till May 2027',
+    tagline: 'Complete CBSE Class 9 & 10 mastery for top Board exam percentages.',
+    highlights: [
+      '100% CBSE Science, Maths, SST & English Syllabus Unlocked',
+      'Video Lectures + Watermarked Master Notes PDFs',
+      'Full Class 9 & 10 PYQ Archive with Step-by-Step Solutions',
+      '100 AI Doubt Solver Questions / Day (vs 5 Free)',
+      'Formula Cheat Sheets, NCERT Traps & Weakness Heatmap',
+      'Unlimited Mock Tests, Mistake Locker Drills & Topper Prizes',
+    ],
   },
   {
     id: 'class11-12',
     label: 'Class 11 & 12',
     annualPrice: 1299,
+    monthlyPrice: 199,
     tag: 'Senior Boards',
     validity: 'Valid till May 2027',
+    tagline: 'Deep PCM/PCB conceptual mastery, derivations & Board exam drills.',
+    highlights: [
+      '100% Class 11 & 12 Physics, Chemistry, Maths & Biology Syllabus',
+      'Chapter Derivations, Master Notes PDFs & Line-by-Line NCERT Traps',
+      'Full Class 11 & 12 PYQ Archive + High-Yield Crash Mode',
+      '100 AI Doubt Solver Questions / Day + AI Study Roadmap',
+      'Unlimited Mock Tests, Custom Chapter Drills & Weakness Heatmap',
+      'Monthly Cash Awards (₹2,100 / ₹1,100 / ₹500) + Trophies',
+    ],
   },
   {
     id: 'competitive',
     label: 'JEE / NEET / SSC / UPSC',
     annualPrice: 1499,
+    monthlyPrice: 249,
     tag: 'Competitive & Govt',
     validity: 'Valid till June 2027',
+    tagline: 'High-accuracy rank booster suite for National & Govt competitive exams.',
+    highlights: [
+      'Full JEE Mains/Adv, 79-Ch NEET UG & SSC/UPSC GS Syllabus',
+      'Complete JEE Mains, JEE Adv & NEET UG PYQ Vault with Solutions',
+      'Custom Multi-Chapter Mini-Tests & Timed Exam Runner',
+      'Unlimited Mistake Locker Redemption Drills + Weakness Heatmap',
+      '100 AI Doubt Solver Questions / Day + Tier-1 Weightage Mode',
+      'Self-Healing AI Study Roadmap + Monthly Cash Awards & Trophies',
+    ],
   },
 ];
 
@@ -64,43 +118,64 @@ const formatGoalLabel = (goal: string | null | undefined): string => {
 
 const features = [
   {
-    icon: Trophy,
-    title: 'Monthly Cash Awards & Trophies',
-    desc: 'Top 3 monthly performers earn ₹2,100 (1st) + School/Home Trophy, ₹1,100 (2nd) & ₹500 (3rd).',
-    color: 'text-amber-600',
-    bg: 'bg-amber-50/80 border-amber-200/60',
-  },
-  {
-    icon: Zap,
-    title: 'AI "Self-Healing" Master Roadmap',
-    desc: 'Fell sick? Missed days? One click and our AI auto-adjusts your entire study roadmap to fit remaining exam days.',
+    icon: BrainCircuit,
+    title: '100 AI Doubts / Day + Interactive Tutor',
+    desc: 'Free accounts get 5 AI doubts daily. Premium unlocks 100 daily concept explanations, derivation help & MCQs inside every topic.',
     color: 'text-indigo-600',
     bg: 'bg-indigo-50/80 border-indigo-200/60',
   },
   {
-    icon: BookOpen,
-    title: 'Unlimited Mock Tests + AI Weakness Detector',
-    desc: 'Full access to all tests. After each test, get a personalized report showing weak topics costing you marks.',
-    color: 'text-emerald-600',
-    bg: 'bg-emerald-50/80 border-emerald-200/60',
+    icon: FileText,
+    title: 'Watermarked Master PDFs & PYQ Vault',
+    desc: 'Download full chapter study notes, Formula Cheat Sheets, NCERT Trap alerts, and JEE/NEET/Board PYQs anytime.',
+    color: 'text-blue-600',
+    bg: 'bg-blue-50/80 border-blue-200/60',
   },
   {
-    icon: Users,
-    title: 'Earn XP via Referrals',
-    desc: 'Get your unique Referral Code. Every friend you bring earns you +200 XP on the leaderboard automatically.',
+    icon: Zap,
+    title: 'AI "Self-Healing" Master Roadmap',
+    desc: 'Missed study days or switched exam goal? One click reschedules your entire syllabus plan automatically around remaining days.',
     color: 'text-violet-600',
     bg: 'bg-violet-50/80 border-violet-200/60',
   },
   {
-    icon: Shield,
-    title: '100% Distraction-Free Zone',
-    desc: 'Zero ads, zero Shorts, zero popups. PrepLens Learn is built for 100% dedicated learning focus.',
-    color: 'text-slate-700',
-    bg: 'bg-slate-100/80 border-slate-200/60',
+    icon: Target,
+    title: 'Unlimited Mocks + Weakness Heatmap',
+    desc: 'Attempt unlimited full & custom chapter tests, then inspect subject/topic accuracy heatmaps showing exact mark leaks.',
+    color: 'text-emerald-600',
+    bg: 'bg-emerald-50/80 border-emerald-200/60',
+  },
+  {
+    icon: BookmarkCheck,
+    title: 'Mistake Locker & Unlimited Drills',
+    desc: 'Every wrong answer is saved to your Personal Locker with unlimited daily redemption drills (capped at 1/day on Free).',
+    color: 'text-rose-600',
+    bg: 'bg-rose-50/80 border-rose-200/60',
+  },
+  {
+    icon: Trophy,
+    title: 'Monthly Cash Awards & +200 XP Referrals',
+    desc: 'Top 3 monthly leaderboard rankers win ₹2,100 (1st) + Trophy, ₹1,100 (2nd), and ₹500 (3rd), plus +200 XP per friend referral.',
+    color: 'text-amber-600',
+    bg: 'bg-amber-50/80 border-amber-200/60',
   },
 ];
 
+const comparisonRows: Array<[string, string, string]> = [
+  ['Syllabus Access', 'First 2 Topics Only', '100% Full Syllabus Unlocked'],
+  ['PYQ Archive (Boards / JEE / NEET)', 'Sample Free Papers Only', 'Full JEE / NEET / Class 9–12 Vault'],
+  ['AI Doubt Solver Quota', '5 Doubts / Day', '100 Doubts / Day'],
+  ['Mock Tests & Custom Chapter Drills', '2 Free Tests + 1 Custom/Day', 'Unlimited Full & Custom Tests'],
+  ['Mistake Locker Redemption Drills', '1 Drill / Day Limit', 'Unlimited Recovery Drills'],
+  ['Master Notes PDFs, Formulas & Traps', 'Limited Preview', 'Full Chapter PDFs & Cheat Sheets'],
+  ['AI Self-Healing Study Roadmap', '❌ Not Available', '✅ Exam-Date Auto Sync'],
+  ['Topic-Wise Weakness Heatmap', '❌ Locked', '✅ After Every Mock Test'],
+  ['Smart Weightage & Crash Mode', '❌ Basic View', '✅ Tier-1 Priority Filter'],
+  ['Cash Awards, Trophies & Referrals', '❌ Excluded', '✅ Monthly Prizes + +200 XP'],
+];
+
 export function LearnPricingPage() {
+  const [billingCycle, setBillingCycle] = useState<'yearly' | 'monthly'>('yearly');
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [referralCode, setReferralCode] = useState('');
   const [appliedCode, setAppliedCode] = useState<string | null>(null);
@@ -125,14 +200,17 @@ export function LearnPricingPage() {
       sessionStorage.getItem('token');
 
     if (token) {
-      learnApi.get('/profile').then((res) => {
-        if (res.data?.examGoal) {
-          setUserExamGoal(res.data.examGoal);
-          localStorage.setItem('learn_exam_goal', res.data.examGoal);
-        }
-      }).catch(() => {
-        // Silently retain localStorage value
-      });
+      learnApi
+        .get('/profile')
+        .then((res) => {
+          if (res.data?.examGoal) {
+            setUserExamGoal(res.data.examGoal);
+            localStorage.setItem('learn_exam_goal', res.data.examGoal);
+          }
+        })
+        .catch(() => {
+          // Silently retain localStorage value
+        });
     }
   }, []);
 
@@ -174,8 +252,13 @@ export function LearnPricingPage() {
     });
   };
 
-  const handlePlanCheckout = async (plan: (typeof plans)[0]) => {
-    // Check authentication
+  const computeEffectivePrice = (basePrice: number): number => {
+    const discountPct = codeDetails?.valid && codeDetails.discountPercentage ? codeDetails.discountPercentage : 0;
+    if (discountPct <= 0 || discountPct >= 100) return basePrice;
+    return Math.max(1, Math.round(basePrice * (1 - discountPct / 100)));
+  };
+
+  const handlePlanCheckout = async (plan: PricingTier) => {
     const token =
       localStorage.getItem('preplens_access_token') ||
       localStorage.getItem('token') ||
@@ -198,15 +281,15 @@ export function LearnPricingPage() {
         return;
       }
 
-      const price = plan.annualPrice;
-      
+      const basePrice = billingCycle === 'yearly' ? plan.annualPrice : plan.monthlyPrice;
+
       let orderId = '';
-      let authoritativeAmount = price;
+      let authoritativeAmount = basePrice;
       try {
         const response = await learnApi.post('/payments/create-order', {
-          planName: `${plan.tag} (${plan.label}) - Full Academic Pass`,
-          billingCycle: 'yearly',
-          amount: price,
+          planName: `${plan.tag} (${plan.label}) - ${billingCycle === 'yearly' ? 'Full Academic Pass' : 'Monthly Pass'}`,
+          billingCycle,
+          amount: basePrice,
           promoCode: appliedCode || '',
         });
 
@@ -222,7 +305,7 @@ export function LearnPricingPage() {
         console.error('Payment initialization failed:', e);
         toast.error(e.response?.data?.error || 'Payment initialization failed. Please try again.');
         setLoadingPlan(null);
-        return; // Abort payment flow completely
+        return;
       }
 
       const options = {
@@ -230,7 +313,7 @@ export function LearnPricingPage() {
         amount: authoritativeAmount * 100,
         currency: 'INR',
         name: 'PrepLens Learn AI',
-        description: `${plan.label} - ${plan.tag} (Full Academic Pass)`,
+        description: `${plan.label} - ${plan.tag} (${billingCycle === 'yearly' ? 'Full Academic Pass' : 'Monthly Pass'})`,
         order_id: orderId.startsWith('order_mock_') ? undefined : orderId,
         handler: async function (response: any) {
           try {
@@ -242,12 +325,12 @@ export function LearnPricingPage() {
 
             if (verifyRes.status === 200) {
               localStorage.setItem('learn_subscription_plan', 'PRO');
-              toast.success(`🎉 Payment Successful! ${plan.label} Premium Unlocked!`);
+              toast.success(`Payment Successful! ${plan.label} Premium Unlocked!`);
               navigate('/learn/syllabus');
             } else {
               toast.error('Payment verification failed from server.');
             }
-          } catch (e) {
+          } catch {
             toast.error('Network error during payment verification.');
           }
         },
@@ -266,16 +349,18 @@ export function LearnPricingPage() {
         toast.error('Payment was cancelled or failed.');
       });
       razorpay.open();
-    } catch (err) {
+    } catch {
       toast.error('Error starting checkout. Please try again.');
     } finally {
       setLoadingPlan(null);
     }
   };
 
+  const discountPct = codeDetails?.valid && codeDetails.discountPercentage ? codeDetails.discountPercentage : 0;
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-20">
-      {/* Sleek PrepLens Theme Hero Section */}
+      {/* Hero Section */}
       <div className="bg-gradient-to-b from-white via-slate-50 to-slate-100/70 border-b border-slate-200/80 pt-10 pb-12 px-4 text-center">
         <div className="max-w-4xl mx-auto">
           <div className="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 border border-indigo-200/80 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-4 shadow-sm">
@@ -283,16 +368,57 @@ export function LearnPricingPage() {
             <span>PrepLens Learn Plans</span>
           </div>
           <h1 className="text-3xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-3">
-            Upgrade Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600">Learning Plan</span>
+            Upgrade Your{' '}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600">
+              Learning Plan
+            </span>
           </h1>
           <p className="text-slate-600 text-sm md:text-base max-w-2xl mx-auto leading-relaxed">
-            Select your class or competitive target to unlock AI Study Roadmaps, Unlimited Mock Tests, and Monthly Topper Awards.
+            Unlock full NCERT & Competitive syllabi, 100 daily AI Doubts, JEE/NEET/Board PYQ Vault, Mistake Locker Drills, and Self-Healing Study Roadmaps.
           </p>
 
-          {/* Academic Session Pass Indicator */}
-          <div className="mt-6 inline-flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-5 py-2 rounded-2xl text-xs sm:text-sm font-bold shadow-xs">
-            <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
-            <span>Full Academic Session Pass (2026 – 2027) · Complete Exam Preparation</span>
+          {/* Billing Cycle Toggle */}
+          <div className="mt-6 flex flex-col items-center gap-3">
+            <div className="inline-flex items-center p-1.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setBillingCycle('yearly')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  billingCycle === 'yearly'
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <span>Annual Exam Pass</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${
+                    billingCycle === 'yearly' ? 'bg-amber-400 text-slate-950' : 'bg-emerald-100 text-emerald-700'
+                  }`}
+                >
+                  Save up to 50%
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBillingCycle('monthly')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  billingCycle === 'monthly'
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Monthly Plan
+              </button>
+            </div>
+
+            <div className="inline-flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-5 py-2 rounded-2xl text-xs sm:text-sm font-bold shadow-xs">
+              <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
+              <span>
+                {billingCycle === 'yearly'
+                  ? 'Full Academic Session Pass (2026 – 2027) · Complete Exam Preparation'
+                  : 'Flexible 30-Day PRO Access · Cancel or Upgrade Anytime'}
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -302,7 +428,8 @@ export function LearnPricingPage() {
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm flex flex-col sm:flex-row items-center gap-3">
           <div className="flex-1 w-full">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-              <span>🎟️ Have a Friend's Referral or Promo Code?</span>
+              <Users className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Have a Friend&apos;s Referral or Promo Code?</span>
             </div>
             <div className="flex items-center gap-2">
               <input
@@ -352,12 +479,16 @@ export function LearnPricingPage() {
         )}
       </div>
 
-      {/* Pricing Cards Grid - 3 High-Converting Tiers */}
+      {/* Pricing Cards Grid */}
       <div className="max-w-6xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
           {plans.map((plan) => {
             const isLoading = loadingPlan === plan.tag;
             const isTargetPlan = matchPlanToGoal(plan.id, userExamGoal);
+            const rawPrice = billingCycle === 'yearly' ? plan.annualPrice : plan.monthlyPrice;
+            const finalPrice = computeEffectivePrice(rawPrice);
+            const annualAnchorMrp = plan.monthlyPrice * 12;
+            const savePercent = Math.round(((annualAnchorMrp - plan.annualPrice) / annualAnchorMrp) * 100);
 
             return (
               <div
@@ -374,56 +505,74 @@ export function LearnPricingPage() {
                     <span>Recommended for You · {formatGoalLabel(userExamGoal)}</span>
                   </div>
                 )}
+
                 <div>
-                  {/* Category Pill */}
-                  <div className="mb-3">
-                    <span className={`inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-lg ${
-                      isTargetPlan
-                        ? 'bg-indigo-100 text-indigo-800 border border-indigo-300 font-extrabold'
-                        : 'bg-indigo-50 text-indigo-700 border border-indigo-200/80'
-                    }`}>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span
+                      className={`inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-lg ${
+                        isTargetPlan
+                          ? 'bg-indigo-100 text-indigo-800 border border-indigo-300 font-extrabold'
+                          : 'bg-indigo-50 text-indigo-700 border border-indigo-200/80'
+                      }`}
+                    >
                       {plan.tag}
                     </span>
+                    {billingCycle === 'yearly' && (
+                      <span className="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                        Save {savePercent}%
+                      </span>
+                    )}
                   </div>
 
                   <h3 className="text-2xl font-extrabold text-slate-900 tracking-tight">{plan.label}</h3>
+                  <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">{plan.tagline}</p>
 
-                  {/* Price */}
+                  {/* Price Block with Anchor & Live Promo Discount */}
                   <div className="mt-5 mb-6">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-4xl font-extrabold text-slate-900 tracking-tight">
-                        ₹{plan.annualPrice}
-                      </span>
+                    <div className="flex items-baseline gap-2 flex-wrap">
+                      <span className="text-4xl font-extrabold text-slate-900 tracking-tight">₹{finalPrice}</span>
+                      {discountPct > 0 ? (
+                        <span className="text-sm font-bold text-slate-400 line-through">₹{rawPrice}</span>
+                      ) : (
+                        billingCycle === 'yearly' && (
+                          <span className="text-sm font-bold text-slate-400 line-through">₹{annualAnchorMrp}</span>
+                        )
+                      )}
                       <span className="text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                        / academic year
+                        / {billingCycle === 'yearly' ? 'academic year' : 'month'}
                       </span>
                     </div>
+
+                    {discountPct > 0 && (
+                      <p className="text-xs font-extrabold text-indigo-600 mt-1">
+                        Promo applied: {discountPct}% off (Save ₹{rawPrice - finalPrice})
+                      </p>
+                    )}
+
                     <p className="text-xs text-emerald-600 font-bold mt-2 flex items-center gap-1">
                       <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>≈ ₹{Math.round(plan.annualPrice / 12)}/month · {plan.validity}</span>
+                      <span>
+                        {billingCycle === 'yearly'
+                          ? `≈ ₹${Math.round(finalPrice / 12)}/month · ${plan.validity}`
+                          : '30-Day Instant PRO Unlock · Auto-valid for all chapters'}
+                      </span>
                     </p>
                   </div>
 
-                  {/* Feature Checkmarks */}
+                  {/* Tier-Differentiated Feature Checkmarks */}
                   <ul className="space-y-3 mb-8 border-t border-slate-100 pt-5">
-                    {[
-                      'AI Master Roadmap',
-                      'Unlimited Mock Tests',
-                      'Cash Prize & Trophy Eligible',
-                      'AI Weakness Detector',
-                      'Referral Code (XP Boost)',
-                    ].map((f) => (
-                      <li key={f} className="flex items-center gap-2.5 text-sm text-slate-700 font-medium">
-                        <div className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 border border-emerald-200">
+                    {plan.highlights.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5 text-sm text-slate-700 font-medium leading-snug">
+                        <div className="w-4 h-4 mt-0.5 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 border border-emerald-200">
                           <Check className="w-3 h-3 stroke-[3]" />
                         </div>
-                        {f}
+                        <span>{item}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                {/* Get Started / Payment Trigger Button */}
+                {/* CTA */}
                 <button
                   onClick={() => handlePlanCheckout(plan)}
                   disabled={isLoading}
@@ -455,9 +604,11 @@ export function LearnPricingPage() {
       <div className="max-w-5xl mx-auto px-4 pt-6">
         <div className="text-center mb-10">
           <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Why Premium is Worth Every Rupee
+            Why PrepLens Premium is Worth Every Rupee
           </h2>
-          <p className="text-slate-500 text-sm mt-2">Designed specifically for top marks & stress-free exam prep</p>
+          <p className="text-slate-500 text-sm mt-2">
+            Every tool built directly into your study studio for top Board marks & competitive ranks
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -474,25 +625,21 @@ export function LearnPricingPage() {
           ))}
         </div>
 
-        {/* Free vs Premium Table */}
+        {/* Complete 10-Row Free vs Premium Table */}
         <div className="mt-14 bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-sm">
           <div className="grid grid-cols-3 text-center bg-slate-100/70 border-b border-slate-200 px-6 py-4">
-            <div className="text-sm font-bold text-slate-600 text-left">Feature</div>
+            <div className="text-sm font-bold text-slate-600 text-left">Real Platform Feature</div>
             <div className="text-sm font-bold text-slate-500">Free Tier</div>
             <div className="text-sm font-extrabold text-indigo-600">PrepLens Premium</div>
           </div>
-          {[
-            ['AI Study Roadmap', '1 (Basic)', 'Unlimited + Auto-Adjust'],
-            ['Mock Tests', '2 Free Tests', 'Unlimited'],
-            ['AI Weakness Report', '❌ Not Available', '✅ After Every Test'],
-            ['Cash Prize & Trophies', '❌ Excluded', '✅ Monthly Topper Award + Trophy'],
-            ['Referral XP Code', '❌ Standard', '✅ +200 XP Per Friend'],
-            ['Ads & Distractions', 'Standard', '❌ 100% Distraction Free'],
-          ].map(([feature, free, premium]) => (
-            <div key={feature} className="grid grid-cols-3 text-center border-b border-slate-100 last:border-0 px-6 py-4 items-center">
-              <div className="text-sm font-semibold text-slate-800 text-left">{feature}</div>
-              <div className="text-sm text-slate-500 font-medium">{free}</div>
-              <div className="text-sm font-bold text-indigo-600">{premium}</div>
+          {comparisonRows.map(([feature, free, premium]) => (
+            <div
+              key={feature}
+              className="grid grid-cols-3 text-center border-b border-slate-100 last:border-0 px-6 py-4 items-center gap-2"
+            >
+              <div className="text-xs sm:text-sm font-semibold text-slate-800 text-left">{feature}</div>
+              <div className="text-xs sm:text-sm text-slate-500 font-medium">{free}</div>
+              <div className="text-xs sm:text-sm font-bold text-indigo-600">{premium}</div>
             </div>
           ))}
         </div>
