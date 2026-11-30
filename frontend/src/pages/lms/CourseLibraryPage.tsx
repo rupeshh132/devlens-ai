@@ -2,13 +2,16 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { Lock, Play, GraduationCap, Award, Briefcase, CheckCircle2, Code, BookOpen, ClipboardCheck, X, Clock } from 'lucide-react';
+import { Lock, Play, GraduationCap, Award, Briefcase, CheckCircle2, Code, BookOpen, ClipboardCheck, X, Clock, Search } from 'lucide-react';
 import { toast } from 'sonner';
+
+type TrackCategory = 'Full Stack & Web' | 'AI & Data' | 'DSA & Systems' | 'Cloud, Security & QA';
 
 interface MasterTrack {
   id: string;
   title: string;
   subtitle: string;
+  category: TrackCategory;
   description: string;
   price: number;
   techs: string[];
@@ -26,14 +29,23 @@ interface SyllabusModule {
   type: 'VIDEO' | 'LESSON' | 'MOCK_TEST' | 'PROJECT';
 }
 
+const TRACK_CATEGORIES: Array<'All' | TrackCategory> = [
+  'All',
+  'Full Stack & Web',
+  'AI & Data',
+  'DSA & Systems',
+  'Cloud, Security & QA',
+];
+
 const MASTER_TRACKS: MasterTrack[] = [
   {
     id: 'track-java-fullstack',
     title: 'Master in Full Stack Java Development',
     subtitle: 'Career Track & Virtual Internship',
-    description: 'Master Core Java, Spring Boot microservices, React, and PostgreSQL. Build a production-grade E-Commerce Banking Engine and get AI-reviewed.',
+    category: 'Full Stack & Web',
+    description: 'Master Core Java 21, Spring Boot 3 microservices, React 18, and PostgreSQL. Build a production-grade E-Commerce Banking Engine and get AI-reviewed.',
     price: 999,
-    techs: ['Core Java', 'Spring Boot', 'Microservices', 'React', 'PostgreSQL'],
+    techs: ['Core Java 21', 'Spring Boot 3', 'Microservices', 'React', 'PostgreSQL'],
     capstoneProject: 'Banking Microservice API Engine',
     color: 'from-amber-500 to-orange-600',
   },
@@ -41,6 +53,7 @@ const MASTER_TRACKS: MasterTrack[] = [
     id: 'track-devops-cloud',
     title: 'Master in DevOps & Cloud Engineering',
     subtitle: 'Career Track & Virtual Internship',
+    category: 'Cloud, Security & QA',
     description: 'Learn Linux, Docker, Kubernetes, AWS, Terraform, and CI/CD. Build an automated multi-cloud deployment pipeline.',
     price: 999,
     techs: ['Linux', 'Docker', 'Kubernetes', 'AWS', 'Terraform', 'CI/CD'],
@@ -51,6 +64,7 @@ const MASTER_TRACKS: MasterTrack[] = [
     id: 'track-ai-data',
     title: 'Master in AI & Data Engineering',
     subtitle: 'Career Track & Virtual Internship',
+    category: 'AI & Data',
     description: 'Build real LLM apps with Python, FastAPI, Pandas, Groq AI API, and Vector DBs (Chroma). Create an AI Document Q&A Search Engine.',
     price: 999,
     techs: ['Python', 'FastAPI', 'Pandas', 'Groq AI API', 'Vector DB'],
@@ -61,11 +75,100 @@ const MASTER_TRACKS: MasterTrack[] = [
     id: 'track-mern-fullstack',
     title: 'Master in Full Stack MERN Development',
     subtitle: 'Career Track & Virtual Internship',
+    category: 'Full Stack & Web',
     description: 'Master MongoDB, Express.js, React 18, Node.js, and Tailwind CSS. Build a real-time SaaS Collaboration tool with WebSockets.',
     price: 999,
-    techs: ['MongoDB', 'Express', 'React', 'Node.js', 'Tailwind CSS'],
+    techs: ['MongoDB', 'Express', 'React 18', 'Node.js', 'Socket.io'],
     capstoneProject: 'Real-time SaaS Collaboration Tool',
     color: 'from-emerald-600 to-teal-700',
+  },
+  {
+    id: 'track-dsa-sysdesign',
+    title: 'Master in DSA, System Design (LLD/HLD) & Interview Prep',
+    subtitle: 'Tier 1 Career Track & Internship',
+    category: 'DSA & Systems',
+    description: 'Master Core DSA patterns, OOP/SOLID Low-Level Design, and High-Scale Distributed System Design. Build a Rate Limiter & URL Shortener Visualizer.',
+    price: 999,
+    techs: ['Arrays & Graphs', 'Dynamic Programming', 'SOLID LLD', 'Caching & Sharding', 'Consistent Hashing'],
+    capstoneProject: 'Distributed URL Shortener, Rate Limiter & Visualizer',
+    color: 'from-rose-600 to-pink-700',
+  },
+  {
+    id: 'track-nextjs-saas',
+    title: 'Master in Next.js 15, TypeScript, PostgreSQL & Full-Stack SaaS',
+    subtitle: 'Tier 1 Career Track & Internship',
+    category: 'Full Stack & Web',
+    description: 'Master strict TypeScript, Next.js 15 App Router & Server Actions, Prisma + PostgreSQL, Auth, and SaaS Billing. Build a Multi-Tenant SaaS Portal.',
+    price: 999,
+    techs: ['TypeScript', 'Next.js 15', 'Server Actions', 'Prisma + Postgres', 'Billing Webhooks'],
+    capstoneProject: 'Multi-Tenant SaaS Subscription & Team Billing Portal',
+    color: 'from-slate-800 to-zinc-900',
+  },
+  {
+    id: 'track-agentic-ai',
+    title: 'Master in Agentic AI, LangGraph, MCP & AI Automation',
+    subtitle: 'Tier 1 Career Track & Internship',
+    category: 'AI & Data',
+    description: 'Master AI Agents, Function/Tool Calling, Stateful LangGraph Workflows, Model Context Protocol (MCP) Servers, and Guardrail Evals.',
+    price: 999,
+    techs: ['Agentic Loops', 'LangGraph', 'MCP Servers', 'Pydantic Schemas', 'AI Evals'],
+    capstoneProject: 'Autonomous PR Review & Support Triage Agent Console',
+    color: 'from-violet-600 to-fuchsia-700',
+  },
+  {
+    id: 'track-data-analytics',
+    title: 'Master in Data Analytics, SQL, Python & Business Intelligence',
+    subtitle: 'Tier 1 Career Track & Internship',
+    category: 'AI & Data',
+    description: 'Master Advanced SQL (CTEs, Window Functions), Python Pandas/NumPy cleaning, Cohort/Funnel KPIs, and Executive BI Dashboards.',
+    price: 999,
+    techs: ['PostgreSQL Window SQL', 'Python Pandas', 'Cohort Retention', 'A/B Math', 'BI Charts'],
+    capstoneProject: 'Interactive E-Commerce Revenue & Cohort BI Dashboard',
+    color: 'from-sky-600 to-cyan-700',
+  },
+  {
+    id: 'track-cybersecurity',
+    title: 'Master in Cybersecurity, Ethical Hacking & Web/API Pentesting',
+    subtitle: 'Tier 2 Career Track & Internship',
+    category: 'Cloud, Security & QA',
+    description: 'Master Networking/TLS, Linux security, OWASP Top 10, API/JWT pentesting, SQLi/XSS/SSRF mitigation, and DevSecOps security gates.',
+    price: 999,
+    techs: ['OWASP Top 10', 'API & JWT Pentest', 'SSRF/SQLi Defense', 'Trivy & DevSecOps', 'TLS & Headers'],
+    capstoneProject: 'Web Security Header, CORS & Vulnerability Audit Portal',
+    color: 'from-red-600 to-orange-700',
+  },
+  {
+    id: 'track-react-native',
+    title: 'Master in Mobile App Development (React Native, Expo & TypeScript)',
+    subtitle: 'Tier 2 Career Track & Internship',
+    category: 'Full Stack & Web',
+    description: 'Master React Native primitives, Expo Router file-based navigation, SecureStore offline state, 60 FPS animations, and cross-platform builds.',
+    price: 999,
+    techs: ['React Native', 'Expo Router', 'TypeScript', 'SecureStore', 'Expo Web & EAS'],
+    capstoneProject: 'FinTech Expense Split & Budget Tracker (Expo)',
+    color: 'from-teal-600 to-emerald-700',
+  },
+  {
+    id: 'track-playwright-qa',
+    title: 'Master in QA Automation, Playwright & SDET Engineering',
+    subtitle: 'Tier 2 Career Track & Internship',
+    category: 'Cloud, Security & QA',
+    description: 'Master Playwright with TypeScript, Auto-Waiting Locators, Page Object Model, API Contract Testing, CI Sharding, and Visual/A11y QA.',
+    price: 999,
+    techs: ['Playwright TS', 'Page Object Model', 'API Testing', 'CI Sharding', 'axe-core A11y'],
+    capstoneProject: 'Automated E2E Test Suite & Live QA Telemetry Portal',
+    color: 'from-indigo-600 to-blue-700',
+  },
+  {
+    id: 'track-golang-grpc',
+    title: 'Master in Golang, gRPC & High-Concurrency Microservices',
+    subtitle: 'Tier 2 Career Track & Internship',
+    category: 'DSA & Systems',
+    description: 'Master Idiomatic Go, Goroutines, Channels & Worker Pools, Context cancellation, gRPC/Protobuf services, and Postgres pgx SKIP LOCKED.',
+    price: 999,
+    techs: ['Golang', 'Goroutines & Channels', 'gRPC & Protobuf', 'Postgres pgx', 'Distroless Docker'],
+    capstoneProject: 'Distributed Job Queue & Live Worker Telemetry Monitor',
+    color: 'from-cyan-600 to-blue-800',
   },
 ];
 
@@ -73,6 +176,8 @@ export function CourseLibraryPage() {
   const { user } = useAuth();
   const [courses, setCourses] = useState<MasterTrack[]>(MASTER_TRACKS);
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
+  const [selectedCategory, setSelectedCategory] = useState<'All' | TrackCategory>('All');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [processing, setProcessing] = useState<string | null>(null);
   const [previewTrack, setPreviewTrack] = useState<MasterTrack | null>(null);
@@ -102,6 +207,7 @@ export function CourseLibraryPage() {
                 id: c.id,
                 title: c.title,
                 subtitle: matchedTemplate?.subtitle || 'Career Track & Virtual Internship',
+                category: matchedTemplate?.category || 'Full Stack & Web',
                 description: c.description || matchedTemplate?.description || '',
                 price: c.price > 1000 ? Math.round(c.price / 100) : c.price,
                 techs: matchedTemplate?.techs || ['Enterprise Architecture', 'Production Ready', 'AI-Reviewed'],
@@ -253,10 +359,21 @@ export function CourseLibraryPage() {
     return <div className="p-8 text-center text-slate-500">Loading PrepLens Academy Master Tracks...</div>;
   }
 
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredCourses = courses.filter((track) => {
+    const matchesCat = selectedCategory === 'All' || track.category === selectedCategory;
+    const matchesSearch =
+      !normalizedSearch ||
+      track.title.toLowerCase().includes(normalizedSearch) ||
+      track.description.toLowerCase().includes(normalizedSearch) ||
+      track.techs.some((t) => t.toLowerCase().includes(normalizedSearch));
+    return matchesCat && matchesSearch;
+  });
+
   return (
-    <div className="p-8 max-w-7xl mx-auto pb-32">
+    <div className="p-6 sm:p-8 max-w-7xl mx-auto pb-32">
       {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-md">
@@ -279,9 +396,60 @@ export function CourseLibraryPage() {
         </div>
       </div>
 
+      {/* Category Filter Pills & Search */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
+        <div className="flex flex-wrap gap-2">
+          {TRACK_CATEGORIES.map((category) => {
+            const count = category === 'All' ? courses.length : courses.filter((c) => c.category === category).length;
+            const active = selectedCategory === category;
+            return (
+              <button
+                key={category}
+                type="button"
+                onClick={() => setSelectedCategory(category)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${
+                  active
+                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                {category} ({count})
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative w-full lg:w-72">
+          <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search stack (e.g. DSA, Next.js, Go)..."
+            className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+          />
+        </div>
+      </div>
+
+      {filteredCourses.length === 0 && (
+        <div className="bg-white border border-dashed border-slate-300 rounded-3xl p-12 text-center space-y-3 mb-8">
+          <p className="text-base font-bold text-slate-800">No tracks match your filter</p>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCategory('All');
+              setSearchQuery('');
+            }}
+            className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
+          >
+            Show All {courses.length} Tracks
+          </button>
+        </div>
+      )}
+
       {/* Master Track Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {courses.map(track => (
+        {filteredCourses.map(track => (
           <div
             key={track.id}
             className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group"

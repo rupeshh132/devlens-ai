@@ -655,4 +655,39 @@ class CareerSuiteAndAcademySecurityTest {
         assertTrue(pdfBytes.length > 4000, "Rendered V510 Master Notes PDF should exceed 4KB");
         assertEquals("%PDF-", new String(pdfBytes, 0, 5, java.nio.charset.StandardCharsets.US_ASCII));
     }
+
+    @Test
+    void v511AndV512Add8VerifiedDeveloperTracksWithValidJsonAndZeroPlaceholders() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        for (String path : List.of(
+                "db/migration/V511__seed_tier1_developer_courses.sql",
+                "db/migration/V512__seed_tier2_developer_courses.sql")) {
+            var resource = new org.springframework.core.io.ClassPathResource(path);
+            assertTrue(resource.exists(), path + " must exist on classpath");
+            String sql = resource.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+            assertFalse(sql.contains("${"), path + " must not contain Flyway placeholder syntax");
+
+            int notesCount = 0;
+            var notesMatcher = java.util.regex.Pattern.compile("\\$notes\\$").matcher(sql);
+            while (notesMatcher.find()) notesCount++;
+            assertTrue(notesCount >= 56 && notesCount % 2 == 0,
+                    path + " should contain >= 28 balanced $notes$ Master Notes blocks, found tags: " + notesCount);
+
+            var jsonMatcher = java.util.regex.Pattern.compile("\\$json\\$(.*?)\\$json\\$", java.util.regex.Pattern.DOTALL).matcher(sql);
+            int jsonCount = 0;
+            while (jsonMatcher.find()) {
+                jsonCount++;
+                String jsonText = jsonMatcher.group(1).trim();
+                var tree = mapper.readTree(jsonText);
+                assertTrue(tree.isArray() || tree.isObject(), path + " JSON block must parse cleanly");
+            }
+            assertEquals(36, jsonCount, path + " must contain 36 JSON blocks (28 subtopics + 8 quizData across 4 courses)");
+
+            java.util.Set<String> courseIds = new java.util.HashSet<>();
+            var cidMatcher = java.util.regex.Pattern.compile("'a0000000-0000-0000-0000-0000000000(0[5-9]|1[0-2])'").matcher(sql);
+            while (cidMatcher.find()) courseIds.add(cidMatcher.group());
+            assertEquals(4, courseIds.size(), path + " must seed 4 distinct tracks");
+        }
+    }
 }
