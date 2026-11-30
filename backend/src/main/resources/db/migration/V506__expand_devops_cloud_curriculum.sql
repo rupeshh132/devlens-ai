@@ -113,7 +113,8 @@ HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:3000/heal
 Pass this 8-question assessment (`>= 60%`) to verify your skills across systemd debugging, Docker multi-stage caching, and Kubernetes self-healing before advancing to AWS & Terraform.$md$,
     'Practice Assessment 1',
     $json$[{"title":"Scenario Quiz: Containers, K8s Probes & Linux Security","summary":"8 production DevOps troubleshooting MCQs with detailed explanations.","videoUrl":"","duration":"15m","keyTakeaways":["Pass threshold: 60%","Immediate feedback per question"]}] $json$::jsonb,
-    $json${
+    $json$
+    {
       "title": "Practice Set 1: Linux, Docker & Kubernetes",
       "passingScore": 60,
       "questions": [
@@ -170,7 +171,7 @@ Pass this 8-question assessment (`>= 60%`) to verify your skills across systemd 
 
 ## 2. End-to-End GitHub Actions Pipeline
 1. **Lint & Test Stage**: Run unit tests + static checks on every PR.
-2. **Container Build & Scan**: Build multi-stage Docker image, tag with Git SHA (`${{ github.sha }}`), scan with Trivy.
+2. **Container Build & Scan**: Build multi-stage Docker image, tag with Git commit SHA (`sha-abc1234`), scan with Trivy.
 3. **Push & Deploy**: Push to GHCR/ECR and update Kubernetes / Helm / Cloud deployment (`argocd` or `kubectl set image`).$md$,
     'Topic 5: Terraform IaC & CI/CD Pipelines',
     $json$[
@@ -193,7 +194,8 @@ Pass this 8-question assessment (`>= 60%`) to verify your skills across systemd 
 Complete this 8-question DevOps engineering quiz (`>= 60%`) to unlock your **Real-Time Multi-Cloud Kubernetes CI/CD Pipeline Capstone Project**.$md$,
     'Practice Assessment 2',
     $json$[{"title":"Cloud Security & Pipeline Readiness Check","summary":"8 scenario MCQs on IAM OIDC, Terraform remote state, and GitOps.","videoUrl":"","duration":"15m","keyTakeaways":["Unlocks Real-Time DevOps Capstone","Verify knowledge before production build"]}] $json$::jsonb,
-    $json${
+    $json$
+    {
       "title": "Practice Set 2: AWS, Terraform & CI/CD",
       "passingScore": 60,
       "questions": [

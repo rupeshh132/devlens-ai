@@ -105,7 +105,8 @@ Raw PDFs/Markdown documents exceed LLM context limits and blur semantic retrieva
 Complete this 8-question assessment (`>= 60%`) covering `asyncio`, Pydantic V2, chunking strategies, and FastAPI resource management before diving into Vector Databases & RAG Agents.$md$,
     'Practice Assessment 1',
     $json$[{"title":"Scenario Quiz: Async Python, FastAPI & Chunking","summary":"8 real-world AI backend engineering MCQs with explanations.","videoUrl":"","duration":"15m","keyTakeaways":["Pass mark: 60%","Detailed explanations included"]}] $json$::jsonb,
-    $json${
+    $json$
+    {
       "title": "Practice Set 1: Python, FastAPI & Data ETL",
       "passingScore": 60,
       "questions": [
@@ -188,7 +189,8 @@ Pure semantic search sometimes misses **exact identifiers** (`CVE-2024-1234`, `H
 Pass this 8-question assessment (`>= 60%`) to unlock your **Real-Time Enterprise RAG Document Q&A Search Engine Capstone Project**.$md$,
     'Practice Assessment 2',
     $json$[{"title":"RAG Security & Evaluation Mastery Check","summary":"8 production RAG debugging MCQs with detailed explanations.","videoUrl":"","duration":"15m","keyTakeaways":["Unlocks Real-Time AI Capstone","Covers multi-tenancy, hybrid search, and hallucination checks"]}] $json$::jsonb,
-    $json${
+    $json$
+    {
       "title": "Practice Set 2: Vector DBs & RAG Engineering",
       "passingScore": 60,
       "questions": [

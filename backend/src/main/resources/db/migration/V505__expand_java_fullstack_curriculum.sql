@@ -136,7 +136,8 @@ List<Order> findOrdersWithItems(@Param("userId") UUID userId);
 Complete this 8-question scenario check (`>= 60%` required) to test your mastery of Virtual Threads, JPA N+1 prevention, ACID locking, and REST architecture before moving into Microservices & Frontend integration.$md$,
     'Practice Assessment 1',
     $json$[{"title":"Scenario Quiz: Concurrency, REST & Persistence","summary":"8 production debugging and architecture MCQs with explanations.","videoUrl":"","duration":"15m","keyTakeaways":["Pass mark: 60%","Instant explanation per question"]}] $json$::jsonb,
-    $json${
+    $json$
+    {
       "title": "Practice Set 1: Java 21, Spring Boot 3 & PostgreSQL",
       "passingScore": 60,
       "questions": [
@@ -240,7 +241,8 @@ api.interceptors.response.use(
 Pass this final practice set (`>= 60%`) to unlock your **Real-Time Banking & E-Commerce Microservice Capstone Assignment**. Once unlocked, build and deploy your project to GitHub + Vercel/Live URL to earn your dual certificates.$md$,
     'Practice Assessment 2',
     $json$[{"title":"Production Security & Deployment Readiness Quiz","summary":"8 full-stack security, Docker, and Vercel deployment checks.","videoUrl":"","duration":"15m","keyTakeaways":["Unlocks Real-Time Capstone Allotment","Covers JWT, CORS, Docker multi-stage, Circuit Breakers"]}] $json$::jsonb,
-    $json${
+    $json$
+    {
       "title": "Practice Set 2: Security, Microservices & Deployment",
       "passingScore": 60,
       "questions": [

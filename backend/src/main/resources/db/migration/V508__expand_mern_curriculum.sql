@@ -104,7 +104,8 @@ const createRoomSchema = z.object({
 Complete this 8-question assessment (`>= 60%`) covering MongoDB ESR indexing, NoSQL injection defense, Express hardening, and React 18 cleanup patterns before advancing to Node.js Event Loop & Socket.io.$md$,
     'Practice Assessment 1',
     $json$[{"title":"Scenario Quiz: MongoDB, Express & React 18","summary":"8 full-stack JavaScript debugging MCQs with explanations.","videoUrl":"","duration":"15m","keyTakeaways":["Pass threshold: 60%","Detailed explanation per question"]}] $json$::jsonb,
-    $json${
+    $json$
+    {
       "title": "Practice Set 1: MongoDB, Express & React",
       "passingScore": 60,
       "questions": [
@@ -182,7 +183,8 @@ Complete this 8-question assessment (`>= 60%`) covering MongoDB ESR indexing, No
 Pass this 8-question assessment (`>= 60%`) to unlock your **Real-Time SaaS Collaboration & Whiteboard Platform Capstone Project**.$md$,
     'Practice Assessment 2',
     $json$[{"title":"Real-Time Architecture & Security Check","summary":"8 scenario MCQs covering JWT, Socket.io auth, Redis adapter, and Vercel/API deployment.","videoUrl":"","duration":"15m","keyTakeaways":["Unlocks Real-Time MERN Capstone","Verify scaling and security skills"]}] $json$::jsonb,
-    $json${
+    $json$
+    {
       "title": "Practice Set 2: Node.js, Auth & Socket.io",
       "passingScore": 60,
       "questions": [
