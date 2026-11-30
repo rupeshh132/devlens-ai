@@ -103,6 +103,9 @@ public class DeveloperModulePdfService {
 
         try {
             Document document = new Document(PageSize.A4, 42, 42, 40, 52);
+            document.addTitle(moduleTitle + " - PrepLens Master Notes");
+            document.addSubject(courseTitle + " | " + topicGroup);
+            document.addAuthor("PrepLens Developer Academy");
             PdfWriter writer = PdfWriter.getInstance(document, out);
             writer.setPageEvent(new BrandedWatermarkEvent(
                     logoBytes,

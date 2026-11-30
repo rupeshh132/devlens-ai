@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '@/lib/api';
 import ReactMarkdown from 'react-markdown';
@@ -557,13 +558,15 @@ export function CoursePlayerPage() {
                 <Award className="w-4 h-4" /> My Dual Certificates
               </Link>
             )}
-            <button
-              type="button"
-              onClick={handleOpenPdfReader}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 text-xs font-bold transition-colors"
-            >
-              <FileText className="w-3.5 h-3.5" /> Master PDF Notes
-            </button>
+            {(isLessonModule || activeModule?.type === 'PROJECT') && (
+              <button
+                type="button"
+                onClick={handleOpenPdfReader}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 text-xs font-bold transition-colors"
+              >
+                <FileText className="w-3.5 h-3.5" /> Master PDF Notes
+              </button>
+            )}
             <button
               onClick={isStrictMode ? exitStrictMode : enterStrictMode}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold text-xs transition-all border ${
@@ -1295,6 +1298,7 @@ export function CoursePlayerPage() {
                       </div>
                     )}
                     <ProjectSubmitForm
+                      key={activeModule.id}
                       moduleId={activeModule.id}
                       initialRepoUrl={activeProgress?.projectRepoUrl || ''}
                       initialDeployUrl={activeProgress?.projectDeployUrl || ''}
@@ -1335,16 +1339,16 @@ function MarkdownNotesView({ content }: { content: string }) {
         components={{
           pre({ children }) {
             return (
-              <pre className="bg-slate-900 text-slate-100 rounded-xl p-4 sm:p-5 overflow-x-auto text-xs sm:text-sm leading-relaxed border border-slate-800 shadow-sm my-4">
+              <pre className="bg-slate-900 text-slate-100 rounded-xl p-4 sm:p-5 overflow-x-auto text-xs sm:text-sm leading-relaxed border border-slate-800 shadow-sm my-4 [&_code]:bg-transparent [&_code]:text-slate-100 [&_code]:p-0 [&_code]:border-0 [&_code]:rounded-none [&_code]:font-normal">
                 {children}
               </pre>
             );
           },
           code({ className, children, ...props }) {
-            const isBlock = Boolean(className);
+            const isBlock = Boolean(className) || String(children).includes('\n');
             if (isBlock) {
               return (
-                <code className={`${className} font-mono`} {...props}>
+                <code className={`${className || ''} font-mono`} {...props}>
                   {children}
                 </code>
               );
@@ -1494,9 +1498,23 @@ function PdfReaderModal({
   onDownload: () => void;
   onClose: () => void;
 }) {
-  return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[140] flex flex-col">
-      <div className="h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4 sm:px-6 shadow-xl">
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  const modalContent = (
+    <div
+      style={{ zIndex: 9999 }}
+      className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4 sm:px-6 shadow-xl shrink-0">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-10 h-10 bg-blue-600/20 rounded-xl flex items-center justify-center shrink-0">
             <FileText className="w-5 h-5 text-blue-400" />
@@ -1515,21 +1533,26 @@ function PdfReaderModal({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors disabled:opacity-60"
           >
             {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-            Download
+            Download PDF
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl flex items-center justify-center transition-colors border border-slate-700"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition-colors border border-slate-700"
             aria-label="Close PDF reader"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" /> Close
           </button>
         </div>
       </div>
 
-      <div className="flex-1 p-2 sm:p-6 pb-0 flex justify-center overflow-hidden">
-        <div className="w-full max-w-5xl h-full bg-white rounded-t-2xl overflow-hidden shadow-2xl relative">
+      <div
+        className="flex-1 p-3 sm:p-6 flex justify-center overflow-hidden"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
+        <div className="w-full max-w-6xl h-full bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-700/40 relative">
           {loading && !pdfBlobUrl && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50 z-20">
               <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-3" />
@@ -1549,12 +1572,18 @@ function PdfReaderModal({
               </button>
             </div>
           ) : pdfBlobUrl ? (
-            <iframe src={pdfBlobUrl} className="w-full h-full border-0 bg-white" title={title} />
+            <iframe
+              src={`${pdfBlobUrl}#view=FitH`}
+              className="w-full h-full border-0 bg-white"
+              title={title}
+            />
           ) : null}
         </div>
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }
 
 function ProjectSubmitForm({
