@@ -448,28 +448,26 @@ ${notes.quickTips.map(t => `- ${t}`).join('\n')}
   return (
     <div className="space-y-6 max-w-4xl mx-auto animate-in fade-in duration-300">
       
-      {/* ─── Hero Header & Quick Actions Bar ───────────────────────────────── */}
-      <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white rounded-3xl p-6 md:p-8 shadow-xl relative overflow-hidden">
-        {/* Background glow */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* ─── Hero Header & Quick Actions Bar (PrepLens Brand Theme) ───────── */}
+      <div className="bg-white border border-[#DCE5EC] rounded-2xl shadow-xs overflow-hidden">
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#16325C] via-[#4A7B9D] to-[#8DB4C9]" />
+        <div className="p-6 md:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                <Sparkles className="h-3.5 w-3.5 text-blue-400 animate-pulse" />
-                AI Smart Revision Notes
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6]">
+                <Sparkles className="h-3.5 w-3.5 text-[#4A7B9D]" />
+                Smart Revision Notes
               </span>
-              <span className="text-xs text-slate-400 flex items-center gap-1">
-                <Clock className="h-3 w-3" /> {notes.estimatedReadTime}
+              <span className="text-xs text-slate-500 font-medium flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5 text-[#4A7B9D]" /> {notes.estimatedReadTime}
               </span>
             </div>
 
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
+            <h1 className="text-xl md:text-2xl font-extrabold tracking-tight text-[#16325C]">
               {notes.topicTitle}
             </h1>
-            <p className="text-xs md:text-sm text-slate-300 mt-1 max-w-2xl">
-              High-yield definitions, governing formulas, examiner pitfalls, and sure-shot answers for {chapterTitle}.
+            <p className="text-xs md:text-sm text-slate-600 mt-1 max-w-2xl">
+              High-yield definitions, governing formulas, examiner pitfalls, and model answers for {chapterTitle}.
             </p>
           </div>
 
@@ -477,18 +475,18 @@ ${notes.quickTips.map(t => `- ${t}`).join('\n')}
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={handleCopyNotes}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all shadow-xs backdrop-blur-md active:scale-95"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#F4F7FA] hover:bg-[#EAF1F6] text-[#16325C] border border-[#DCE5EC] transition-colors cursor-pointer"
             >
-              {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+              {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4 text-[#4A7B9D]" />}
               <span>{copied ? 'Copied!' : 'Copy Notes'}</span>
             </button>
 
             <button
               onClick={handleBookmark}
-              className={`p-2.5 rounded-xl border transition-all active:scale-95 ${
+              className={`p-2 rounded-xl border transition-colors cursor-pointer ${
                 bookmarked
-                  ? 'bg-amber-500 text-slate-900 border-amber-400 shadow-md shadow-amber-500/20'
-                  : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
+                  ? 'bg-amber-50 text-amber-700 border-amber-300'
+                  : 'bg-[#F4F7FA] text-slate-600 border-[#DCE5EC] hover:bg-[#EAF1F6] hover:text-[#16325C]'
               }`}
               title="Save to My Locker"
             >

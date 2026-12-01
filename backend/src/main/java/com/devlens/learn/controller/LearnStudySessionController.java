@@ -93,11 +93,12 @@ public class LearnStudySessionController {
 
         // Record XP in logs
         leaderboardService.awardXp(user.getId(), LearnXpLog.ActivityType.STUDY_TIME, penaltyXp);
+        LearnUser updatedUser = userRepository.findById(user.getId()).orElse(user);
 
         return ResponseEntity.ok(Map.of(
                 "message", "Focus broken! Penalty applied.",
                 "penalty", penaltyXp,
-                "totalXp", user.getTotalXp()
+                "totalXp", updatedUser.getTotalXp() != null ? updatedUser.getTotalXp() : 0
         ));
     }
 
@@ -175,6 +176,7 @@ public class LearnStudySessionController {
 
         // Record XP in logs so it appears on the Leaderboard
         leaderboardService.awardXp(user.getId(), LearnXpLog.ActivityType.STUDY_TIME, xp);
+        LearnUser updatedUser = userRepository.findById(user.getId()).orElse(user);
 
         // Remove from active tracking as they completed the block (optional, but good practice)
         if ("FOCUS_TIMER".equalsIgnoreCase(request.getSessionType())) {
@@ -184,8 +186,8 @@ public class LearnStudySessionController {
         return ResponseEntity.ok(Map.of(
                 "message", "Session logged successfully",
                 "earnedXp", xp,
-                "totalStudyMinutes", user.getStudyMinutes(),
-                "totalXp", user.getTotalXp(),
+                "totalStudyMinutes", updatedUser.getStudyMinutes() != null ? updatedUser.getStudyMinutes() : totalFocusMinutes,
+                "totalXp", updatedUser.getTotalXp() != null ? updatedUser.getTotalXp() : 0,
                 "wasStrict", request.isWasStrict()
         ));
     }

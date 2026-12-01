@@ -207,14 +207,14 @@ export function MistakeRedemptionModal({
     <div className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm print:hidden">
       <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="bg-gradient-to-r from-slate-900 via-amber-950 to-slate-900 px-5 py-4 text-white flex items-center justify-between gap-3">
+        <div className="bg-[#EAF1F6] border-b border-[#C9DAE6] px-5 py-4 text-[#16325C] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/25 border border-amber-400/40 flex items-center justify-center shrink-0">
-              <Flame className="w-4 h-4 text-amber-300" />
+            <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
+              <Flame className="w-4 h-4 text-amber-600" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-extrabold text-white truncate">{title}</h3>
-              <p className="text-[11px] text-amber-200 font-medium">
+              <h3 className="text-sm sm:text-base font-extrabold text-[#16325C] truncate">{title}</h3>
+              <p className="text-[11px] text-slate-600 font-medium">
                 {deck.length === 0
                   ? 'Zero errors pending redemption'
                   : isCompleted
@@ -227,7 +227,7 @@ export function MistakeRedemptionModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1.5 rounded-xl text-slate-500 hover:text-[#16325C] hover:bg-white transition-colors cursor-pointer"
             aria-label="Close drill"
           >
             <X className="w-5 h-5" />

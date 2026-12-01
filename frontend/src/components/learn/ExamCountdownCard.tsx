@@ -86,14 +86,14 @@ export function ExamCountdownCard({
         <div className="flex items-start sm:items-center gap-3">
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-              isUrgentWindow ? 'bg-rose-600 text-white' : 'bg-indigo-50 text-indigo-600 border border-indigo-200'
+              isUrgentWindow ? 'bg-rose-600 text-white' : 'bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6]'
             }`}
           >
-            {isUrgentWindow ? <Flame className="w-5 h-5" /> : <CalendarClock className="w-5 h-5" />}
+            {isUrgentWindow ? <Flame className="w-5 h-5" /> : <CalendarClock className="w-5 h-5 text-[#4A7B9D]" />}
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className={`text-sm font-extrabold ${isUrgentWindow ? 'text-rose-950' : 'text-slate-900'}`}>
+              <h3 className={`text-sm font-extrabold ${isUrgentWindow ? 'text-rose-950' : 'text-[#16325C]'}`}>
                 {effectiveDays === null
                   ? `Set Your ${examGoal} Exam Date`
                   : effectiveDays > 0

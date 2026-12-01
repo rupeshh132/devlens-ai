@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { Play, Pause, Square, Flame, Timer, Award, Clock, Users } from 'lucide-react';
-import { learnApi } from '../../lib/learn-api';
+import { Play, Pause, Square, Flame, Timer, Minimize2, Users, ShieldAlert } from 'lucide-react';
+import { learnApi, invalidateLearnProfileCache } from '../../lib/learn-api';
 import { toast } from 'sonner';
 
 const FOCUS_SESSION_STORAGE_KEY = 'preplens_active_focus_session';
@@ -168,6 +168,8 @@ export function FocusTimerWidget() {
           setStrictModeFailed(true);
           try {
             await learnApi.post('/analytics/session/penalty');
+            invalidateLearnProfileCache();
+            window.dispatchEvent(new Event('study_session_logged'));
             toast.error("Focus Broken! 💔 Switched tabs for >5s. -20 XP Penalty & 1.5x Multiplier lost!");
           } catch (e) {
             toast.error("Focus Broken! 💔 Switched tabs for >5s. 1.5x Multiplier lost!");
@@ -242,6 +244,7 @@ export function FocusTimerWidget() {
       } else {
         toast.success('+' + response.data.earnedXp + ' XP. Study session completed!');
       }
+      invalidateLearnProfileCache();
       window.dispatchEvent(new Event('study_session_logged'));
     } catch (error) {
       console.error('Failed to log session', error);
@@ -346,142 +349,301 @@ export function FocusTimerWidget() {
     return m.toString().padStart(2, '0') + ":" + s.toString().padStart(2, '0');
   };
 
+  const getInitials = (name: string) => {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'S';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  };
+
   if (!isExpanded) {
+    const pillBg = strictModeFailed
+      ? 'bg-red-600 hover:bg-red-700 border-red-400/50'
+      : isActive && isStrictMode
+        ? 'bg-amber-600 hover:bg-amber-700 border-amber-300/50'
+        : 'bg-[#16325C] hover:bg-[#0F2445] border-[#8DB4C9]/40';
+
     return (
-      <div 
+      <button
+        type="button"
         onClick={() => setIsExpanded(true)}
-        className={"fixed bottom-6 left-6 text-white rounded-full p-4 shadow-xl cursor-pointer transition-all z-50 flex items-center gap-2 group " + (strictModeFailed ? 'bg-red-500 hover:bg-red-600' : 'bg-indigo-600 hover:bg-indigo-700')}
+        className={`fixed bottom-5 left-5 text-white rounded-full px-3.5 py-2.5 shadow-lg border cursor-pointer transition-colors z-50 flex items-center gap-2 ${pillBg}`}
+        title={isActive ? 'Expand Focus Mode' : 'Open PrepLens Focus Mode'}
       >
-        <Timer className="w-6 h-6" />
-        {isActive && <span className="font-mono font-bold pr-2">{formatTime(timeRemaining)}</span>}
-        <div className="absolute left-full ml-4 bg-gray-900 text-white px-3 py-1.5 rounded text-sm opacity-0 group-hover:opacity-100 whitespace-nowrap transition-opacity pointer-events-none">
-          {isActive ? 'Timer Running' : 'Focus Mode'}
-        </div>
-      </div>
+        <Timer className="w-4 h-4 shrink-0" />
+        <span className="text-xs font-bold tracking-tight">
+          {isActive ? formatTime(timeRemaining) : 'Focus'}
+        </span>
+        {isActive && !isPaused && (
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+        )}
+      </button>
     );
   }
 
-  const btnClass = isActive ? 'bg-rose-100 text-rose-600 hover:bg-rose-200' : 'bg-slate-100 text-slate-400';
   const durations = [15, 25, 50, 120];
+  const totalSeconds = selectedDurationMins * 60;
+  const remainingFraction = totalSeconds > 0 ? Math.max(0, Math.min(1, timeRemaining / totalSeconds)) : 1;
+  const elapsedMinutes = Math.floor((totalSeconds - timeRemaining) / 60);
+  const potentialXp = isStrictMode && !strictModeFailed
+    ? Math.round(selectedDurationMins * 1.5)
+    : selectedDurationMins;
+
+  const ringRadius = 46;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - remainingFraction);
+
+  const headerBg = strictModeFailed
+    ? 'bg-red-600'
+    : isStrictMode
+      ? 'bg-amber-600'
+      : 'bg-[#16325C]';
+
+  const ringStrokeColor = strictModeFailed
+    ? '#DC2626'
+    : isStrictMode
+      ? '#D97706'
+      : '#16325C';
+
+  const avatarPalette = ['bg-[#16325C]', 'bg-[#4A7B9D]', 'bg-slate-700'];
 
   return (
-    <div className="fixed bottom-6 left-6 w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 animate-in slide-in-from-bottom-5">
-      <div className={"p-4 text-white flex justify-between items-center cursor-pointer " + (strictModeFailed ? 'bg-red-500' : isStrictMode ? 'bg-gradient-to-r from-amber-600 to-orange-600' : 'bg-indigo-600')} onClick={() => setIsExpanded(false)}>
-        <div className="flex items-center gap-2">
-          <Flame className="w-5 h-5 text-orange-200" />
-          <h3 className="font-bold">PrepLens Focus Mode</h3>
+    <div className="fixed bottom-5 left-5 w-78 bg-white rounded-2xl shadow-2xl border border-[#C9DAE6] overflow-hidden z-50 animate-in slide-in-from-bottom-4">
+      {/* Header (Explicit text-white to override global heading color) */}
+      <div
+        className={`px-4 py-3 text-white flex justify-between items-center cursor-pointer ${headerBg}`}
+        onClick={() => setIsExpanded(false)}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-6 h-6 rounded-lg bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+            <Flame className="w-3.5 h-3.5 text-amber-300" />
+          </div>
+          <h3 className="text-sm font-bold text-white tracking-tight truncate">
+            PrepLens Focus Mode
+          </h3>
         </div>
-        <button className="hover:bg-black/20 p-1 rounded-md text-sm transition-colors">Close</button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsExpanded(false);
+          }}
+          className="hover:bg-white/15 text-white/90 hover:text-white p-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
+          title="Minimize timer"
+          aria-label="Minimize timer"
+        >
+          <Minimize2 className="w-3.5 h-3.5" />
+        </button>
       </div>
-      
-      <div className="p-5 text-center relative">
-        
-        {/* Live Together Ticker */}
-        <div className="absolute top-2 left-0 w-full flex justify-center">
-            <div className="bg-slate-100 rounded-full px-3 py-1 flex items-center gap-2 shadow-sm border border-slate-200">
-                <div className="flex -space-x-1.5">
-                    {liveNames.slice(0, 3).map((n, i) => (
-                        <img key={i} src={"https://api.dicebear.com/7.x/initials/svg?seed=" + n} className="w-5 h-5 rounded-full border border-white" alt="avatar" />
-                    ))}
-                    {liveNames.length === 0 && (
-                        <Users className="w-4 h-4 text-slate-500 ml-1" />
-                    )}
-                </div>
-                <span className="text-[10px] font-bold text-slate-600 tracking-wide uppercase">
-                    {liveCount} {liveCount === 1 ? 'student' : 'students'} focusing
+
+      <div className="p-4 space-y-3.5">
+        {/* Live Peers Pill (Brand-matched avatars, zero ping animation) */}
+        <div className="flex justify-center">
+          <div className="bg-[#F4F7FA] rounded-full px-3 py-1 flex items-center gap-2 border border-[#DCE5EC]">
+            <div className="flex -space-x-1.5">
+              {liveNames.slice(0, 3).map((n, i) => (
+                <span
+                  key={i}
+                  title={n}
+                  className={`w-5 h-5 rounded-full border border-white text-[9px] font-bold text-white flex items-center justify-center ${avatarPalette[i % avatarPalette.length]}`}
+                >
+                  {getInitials(n)}
                 </span>
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
+              ))}
+              {liveNames.length === 0 && (
+                <Users className="w-3.5 h-3.5 text-[#4A7B9D]" />
+              )}
             </div>
+            <span className="text-[10px] font-bold text-[#16325C] tracking-wide uppercase">
+              {liveCount} {liveCount === 1 ? 'student' : 'students'} focusing
+            </span>
+            <span className="inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+          </div>
         </div>
 
-        <div className="mt-8 mb-4">
-            {!isActive ? (
-            <div className="flex flex-col gap-2.5">
-                <div className="flex justify-center gap-2">
-                    {durations.map(m => (
-                    <button 
-                        key={m}
-                        onClick={() => setDuration(m)}
-                        className={"px-3 py-1 text-xs font-bold rounded-full transition-colors " + (selectedDurationMins === m ? 'bg-indigo-100 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')}
-                    >
-                        {m}m
-                    </button>
-                    ))}
-                </div>
-
-                {/* Strict Mode Toggle Switch */}
-                <div className="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-                    <div className="flex items-center gap-2 text-left">
-                        <Flame className={`w-4 h-4 ${isStrictMode ? 'text-amber-500 fill-amber-500' : 'text-slate-400'}`} />
-                        <div>
-                            <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                                Strict Mode
-                                <span className={`text-[10px] px-1.5 py-0.5 rounded font-black uppercase ${isStrictMode ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-slate-200 text-slate-600'}`}>
-                                    {isStrictMode ? '1.5x Boost' : 'Standard'}
-                                </span>
-                            </div>
-                            <div className="text-[10px] text-slate-500">
-                                {isStrictMode ? '5s grace window if you leave tab' : 'Tab switching allowed without penalty'}
-                            </div>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => setIsStrictMode(!isStrictMode)}
-                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${isStrictMode ? 'bg-amber-500' : 'bg-slate-300'}`}
-                    >
-                        <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${isStrictMode ? 'translate-x-4' : 'translate-x-0'}`} />
-                    </button>
-                </div>
+        {/* Circular SVG Countdown Ring */}
+        <div className="flex justify-center">
+          <div className="relative w-28 h-28 flex items-center justify-center">
+            <svg className="w-28 h-28 -rotate-90" viewBox="0 0 108 108">
+              <circle
+                cx="54"
+                cy="54"
+                r={ringRadius}
+                fill="none"
+                stroke="#E2ECF3"
+                strokeWidth="7"
+              />
+              <circle
+                cx="54"
+                cy="54"
+                r={ringRadius}
+                fill="none"
+                stroke={ringStrokeColor}
+                strokeWidth="7"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+                style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className={`text-2xl font-extrabold font-mono tabular-nums tracking-tight ${strictModeFailed ? 'text-red-600' : 'text-[#16325C]'}`}>
+                {formatTime(timeRemaining)}
+              </span>
+              <span className={`text-[10px] font-bold mt-0.5 ${strictModeFailed ? 'text-red-600' : isStrictMode ? 'text-amber-700' : 'text-[#4A7B9D]'}`}>
+                {strictModeFailed ? 'Streak Broken' : `+${potentialXp} XP`}
+              </span>
             </div>
-            ) : (
-                <div className="flex items-center justify-center">
-                    <span className={`text-xs px-3 py-1 rounded-full font-bold flex items-center gap-1.5 ${isStrictMode ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}`}>
-                        <Flame className={`w-3.5 h-3.5 ${isStrictMode ? 'text-amber-500 fill-amber-500' : 'text-blue-500'}`} />
-                        {isStrictMode ? 'Strict Mode (1.5x Boost Active)' : 'Standard Focus (Tab Switch Allowed)'}
+          </div>
+        </div>
+
+        {/* Duration Selector (Idle) or Active Mode Pill */}
+        {!isActive ? (
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-4 gap-1 bg-[#F4F7FA] p-1 rounded-xl border border-[#DCE5EC]">
+              {durations.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setDuration(m)}
+                  className={`py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                    selectedDurationMins === m
+                      ? 'bg-[#16325C] text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-[#16325C] hover:bg-white/70'
+                  }`}
+                >
+                  {m}m
+                </button>
+              ))}
+            </div>
+
+            {/* Strict Mode Toggle Card */}
+            <div
+              className={`flex items-center justify-between px-3 py-2 rounded-xl border transition-colors ${
+                isStrictMode
+                  ? 'bg-amber-50/80 border-amber-200'
+                  : 'bg-[#F4F7FA] border-[#DCE5EC]'
+              }`}
+            >
+              <div className="flex items-center gap-2 text-left min-w-0">
+                <Flame className={`w-4 h-4 shrink-0 ${isStrictMode ? 'text-amber-600 fill-amber-500' : 'text-[#4A7B9D]'}`} />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#16325C] flex items-center gap-1.5">
+                    Strict Mode
+                    <span
+                      className={`text-[9px] px-1.5 py-0.5 rounded font-extrabold uppercase ${
+                        isStrictMode
+                          ? 'bg-amber-200/80 text-amber-900'
+                          : 'bg-[#E2ECF3] text-[#16325C]'
+                      }`}
+                    >
+                      {isStrictMode ? '1.5x XP' : 'Standard'}
                     </span>
+                  </div>
+                  <div className="text-[10px] text-slate-600 truncate">
+                    {isStrictMode ? 'Stay on tab · -20 XP if broken' : 'Tab switching allowed freely'}
+                  </div>
                 </div>
-            )}
-        </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsStrictMode(!isStrictMode)}
+                aria-label="Toggle Strict Mode"
+                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
+                  isStrictMode ? 'bg-amber-500' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
+                    isStrictMode ? 'translate-x-4' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center">
+            <span
+              className={`text-[11px] px-3 py-1 rounded-full font-bold flex items-center gap-1.5 border ${
+                strictModeFailed
+                  ? 'bg-red-50 text-red-700 border-red-200'
+                  : isStrictMode
+                    ? 'bg-amber-50 text-amber-900 border-amber-200'
+                    : 'bg-[#EAF1F6] text-[#16325C] border-[#C9DAE6]'
+              }`}
+            >
+              {strictModeFailed ? (
+                <ShieldAlert className="w-3.5 h-3.5 text-red-600" />
+              ) : (
+                <Flame className={`w-3.5 h-3.5 ${isStrictMode ? 'text-amber-600 fill-amber-500' : 'text-[#4A7B9D]'}`} />
+              )}
+              {strictModeFailed
+                ? 'Focus Broken · Boost Lost'
+                : isStrictMode
+                  ? 'Strict Mode · 1.5x Boost Active'
+                  : 'Standard Focus · Tab Safe'}
+            </span>
+          </div>
+        )}
 
-        <div className={"text-5xl font-extrabold font-mono mb-6 tracking-tight flex items-center justify-center gap-3 " + (strictModeFailed ? 'text-red-500' : 'text-slate-800')}>
-          <Clock className={"w-8 h-8 opacity-50 " + (strictModeFailed ? 'text-red-300' : 'text-indigo-400')} />
-          {formatTime(timeRemaining)}
-        </div>
-        
-        <div className="flex justify-center gap-4 mb-6">
+        {/* Primary Action Controls */}
+        <div className="flex items-center gap-2">
           {!isActive || isPaused ? (
-            <button onClick={handleStart} className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center hover:bg-emerald-200 transition-colors">
-              <Play className="w-5 h-5 ml-1" />
+            <button
+              type="button"
+              onClick={handleStart}
+              className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs ${
+                isStrictMode
+                  ? 'bg-amber-600 hover:bg-amber-700'
+                  : 'bg-[#16325C] hover:bg-[#0F2445]'
+              }`}
+            >
+              <Play className="w-3.5 h-3.5 fill-white" />
+              {isPaused ? 'Resume Focus' : 'Start Focus'}
             </button>
           ) : (
-            <button onClick={handlePause} className="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center hover:bg-amber-200 transition-colors">
-              <Pause className="w-5 h-5" />
+            <button
+              type="button"
+              onClick={handlePause}
+              className="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Pause className="w-3.5 h-3.5" />
+              Pause
             </button>
           )}
-          
-          <button onClick={handleStop} disabled={!isActive} className={"w-12 h-12 rounded-full flex items-center justify-center transition-colors " + btnClass}>
-            <Square className="w-4 h-4" />
-          </button>
+
+          {isActive && (
+            <button
+              type="button"
+              onClick={handleStop}
+              className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              title={elapsedMinutes >= 5 ? `End and save ${elapsedMinutes} mins XP` : 'End session'}
+            >
+              <Square className="w-3 h-3 fill-rose-600" />
+              End
+            </button>
+          )}
         </div>
-        
-        <div className={"rounded-xl p-3 flex items-start gap-3 text-left transition-colors " + (strictModeFailed ? 'bg-red-50 border border-red-200' : isStrictMode ? 'bg-amber-50/70 border border-amber-200/80' : 'bg-indigo-50 border border-indigo-100')}>
-          <Award className={"w-5 h-5 shrink-0 mt-0.5 " + (strictModeFailed ? 'text-red-500' : isStrictMode ? 'text-amber-600' : 'text-indigo-600')} />
-          <div>
-            <p className={"text-sm font-semibold " + (strictModeFailed ? 'text-red-800' : isStrictMode ? 'text-amber-900' : 'text-indigo-900')}>
-                {strictModeFailed ? 'Focus Broken' : isStrictMode ? 'Deep Focus (High Stakes)' : 'Standard Study Session'}
-            </p>
-            <p className={"text-xs mt-0.5 " + (strictModeFailed ? 'text-red-600' : isStrictMode ? 'text-amber-700' : 'text-indigo-700')}>
-                {strictModeFailed 
-                    ? 'Multiplier lost due to tab switch. Restart timer to try again.' 
-                    : isStrictMode
-                        ? `Complete ${selectedDurationMins} mins without switching tabs for a 1.5x XP Boost (+${Math.round(selectedDurationMins * 1.5)} XP)!`
-                        : `Earn 1 XP per minute (+${selectedDurationMins} XP). Switching tabs is allowed.`}
-            </p>
-          </div>
+
+        {/* Single Compact Context Footer */}
+        <div
+          className={`text-[11px] font-medium px-3 py-1.5 rounded-lg text-center border ${
+            strictModeFailed
+              ? 'bg-red-50 text-red-700 border-red-200'
+              : isStrictMode
+                ? 'bg-amber-50/70 text-amber-900 border-amber-200'
+                : 'bg-[#F4F7FA] text-slate-600 border-[#DCE5EC]'
+          }`}
+        >
+          {strictModeFailed
+            ? 'Multiplier lost on tab switch. End & restart to retry.'
+            : isActive
+              ? elapsedMinutes >= 5
+                ? `${elapsedMinutes} min logged — stopping now saves partial XP.`
+                : 'Focus at least 5 mins to bank partial XP.'
+              : isStrictMode
+                ? `Stay focused ${selectedDurationMins}m -> +${potentialXp} XP (1.5x Boost)`
+                : `Earn 1 XP/min (+${selectedDurationMins} XP) · Pause anytime`}
         </div>
       </div>
     </div>

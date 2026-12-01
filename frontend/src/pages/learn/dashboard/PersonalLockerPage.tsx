@@ -302,81 +302,77 @@ export function PersonalLockerPage() {
         </div>
       </div>
       
-      {/* 1. Hero Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-blue-950 text-white p-6 sm:p-10 shadow-xl border border-indigo-900/60 print:hidden">
-        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-80 h-80 rounded-full bg-blue-600/10 blur-3xl pointer-events-none" />
-        
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      {/* 1. Hero Header (PrepLens Brand Theme) */}
+      <div className="rounded-2xl bg-white border border-[#DCE5EC] shadow-xs overflow-hidden print:hidden">
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#16325C] via-[#4A7B9D] to-[#8DB4C9]" />
+        <div className="p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">
-                <Bookmark className="w-3.5 h-3.5 fill-amber-300" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-bold bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6]">
+                <Bookmark className="w-3.5 h-3.5 text-[#4A7B9D]" />
                 Personal Revision Locker
               </div>
               {isCloudConnected ? (
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Supabase Cloud Synced
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                  Cloud Synced
                 </div>
               ) : (
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-500/20 text-slate-300 border border-slate-500/30">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#F4F7FA] text-slate-600 border border-[#DCE5EC]">
                   Local Vault (Login to Cloud Sync)
                 </div>
               )}
             </div>
             
-            <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-              My Exam Revision <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-orange-300 to-blue-300">Binder & Locker</span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#16325C] leading-tight">
+              My Exam Revision <span className="text-[#4A7B9D]">Binder & Locker</span>
             </h1>
             
-            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              Your personalized collection of saved lecture takeaways, bookmarked board questions, and quick formula cards. Everything stays saved here so you can do rapid revisions without watching hours of videos.
+            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+              Your personalized collection of saved lecture takeaways, bookmarked board questions, and quick formula cards for rapid exam revision.
             </p>
 
             {/* Quick Metrics: 5 Balanced Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-                <div className="text-xl sm:text-2xl font-black text-amber-400">{items.length}</div>
-                <div className="text-[11px] text-slate-300 font-medium">Total Saved</div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-1">
+              <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
+                <div className="text-lg sm:text-xl font-extrabold text-[#16325C]">{items.length}</div>
+                <div className="text-[11px] text-slate-600 font-medium">Total Saved</div>
               </div>
-              <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-                <div className="text-xl sm:text-2xl font-black text-blue-400">{countNotes}</div>
-                <div className="text-[11px] text-slate-300 font-medium">Lecture Notes</div>
+              <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
+                <div className="text-lg sm:text-xl font-extrabold text-[#4A7B9D]">{countNotes}</div>
+                <div className="text-[11px] text-slate-600 font-medium">Lecture Notes</div>
               </div>
-              <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-                <div className="text-xl sm:text-2xl font-black text-emerald-400">{countQuestions}</div>
-                <div className="text-[11px] text-slate-300 font-medium">Board PYQs</div>
+              <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
+                <div className="text-lg sm:text-xl font-extrabold text-emerald-700">{countQuestions}</div>
+                <div className="text-[11px] text-slate-600 font-medium">Board PYQs</div>
               </div>
-              <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-                <div className="text-xl sm:text-2xl font-black text-purple-400">{countFormulas}</div>
-                <div className="text-[11px] text-slate-300 font-medium">Formulas</div>
+              <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
+                <div className="text-lg sm:text-xl font-extrabold text-[#16325C]">{countFormulas}</div>
+                <div className="text-[11px] text-slate-600 font-medium">Formulas</div>
               </div>
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('preplens_open_streak_modal'))}
                 title="Click to view Activity Streak Calendar"
-                className="bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 hover:border-amber-400/40 rounded-xl p-3 col-span-2 sm:col-span-1 text-left transition-all cursor-pointer group flex flex-col justify-between"
+                className="bg-amber-50/70 hover:bg-amber-50 border border-amber-200/80 hover:border-amber-300 rounded-xl p-3 col-span-2 sm:col-span-1 text-left transition-colors cursor-pointer flex flex-col justify-between"
               >
-                <div className="text-xl sm:text-2xl font-black text-orange-400 flex items-center justify-between gap-1.5 flex-wrap">
+                <div className="text-lg sm:text-xl font-extrabold text-amber-800 flex items-center justify-between gap-1.5 flex-wrap">
                   <span className="flex items-center gap-1 whitespace-nowrap">
-                    <Flame className="w-5 h-5 fill-orange-400 group-hover:scale-110 transition-transform shrink-0" />
+                    <Flame className="w-4 h-4 text-amber-600 fill-amber-500 shrink-0" />
                     <span>{streakData.streak}d</span>
                   </span>
-                  <span className="text-[10px] text-amber-300 bg-amber-400/15 px-1.5 py-0.5 rounded border border-amber-400/30 font-bold shrink-0">
-                    📅
-                  </span>
                 </div>
-                <div className="text-[11px] text-slate-300 font-medium mt-0.5 whitespace-nowrap">Daily Streak</div>
+                <div className="text-[11px] text-amber-900/80 font-medium mt-0.5 whitespace-nowrap">Daily Streak</div>
               </button>
             </div>
           </div>
 
-          <div className="flex flex-col gap-2.5 shrink-0 print:hidden">
+          <div className="flex flex-col gap-2 shrink-0 print:hidden md:min-w-[240px]">
             <button
               type="button"
               onClick={handleLaunchRedemption}
               disabled={startingRedemption}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 disabled:opacity-60 text-white font-black text-xs sm:text-sm transition-all shadow-lg active:scale-95 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer"
             >
               <Flame className="w-4 h-4 fill-white" />
               Redeem Mistakes ({dueMistakeItems.length} Due{healedMistakeCount > 0 ? ` • ${healedMistakeCount} Healed` : ''})
@@ -385,30 +381,30 @@ export function PersonalLockerPage() {
               type="button"
               onClick={() => setIsFlashcardOpen(true)}
               disabled={filteredItems.length === 0}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 disabled:opacity-50 text-slate-950 font-black text-xs sm:text-sm transition-all shadow-lg active:scale-95 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#EAF1F6] hover:bg-[#DCE9F1] border border-[#C9DAE6] disabled:opacity-50 text-[#16325C] font-bold text-xs sm:text-sm transition-colors cursor-pointer"
             >
-              <Layers className="w-4 h-4" />
+              <Layers className="w-4 h-4 text-[#4A7B9D]" />
               Flip Flashcards ({filteredItems.length})
             </button>
             <button
               onClick={() => setIsAddModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm transition-all shadow-lg shadow-blue-500/30 active:scale-95 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#16325C] hover:bg-[#0F2445] text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              + Add Custom Note / Formula
+              Add Custom Note / Formula
             </button>
             <button
               onClick={handlePrint}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-white text-slate-900 font-bold text-xs sm:text-sm hover:bg-slate-100 transition-all shadow-md active:scale-95 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#F4F7FA] text-[#16325C] font-semibold text-xs sm:text-sm border border-[#DCE5EC] transition-colors cursor-pointer"
             >
-              <Printer className="w-4 h-4 text-slate-700" />
+              <Printer className="w-4 h-4 text-[#4A7B9D]" />
               Print Revision Binder (PDF)
             </button>
             <button
               onClick={() => navigate('/learn/pyq')}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm border border-white/20 transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-[#F4F7FA] text-slate-700 font-semibold text-xs sm:text-sm border border-[#DCE5EC] transition-colors cursor-pointer"
             >
-              <BookOpen className="w-4 h-4 text-blue-300" />
+              <BookOpen className="w-4 h-4 text-[#4A7B9D]" />
               Practice More PYQs
             </button>
           </div>

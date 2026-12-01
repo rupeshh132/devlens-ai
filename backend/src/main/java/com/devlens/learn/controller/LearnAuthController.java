@@ -18,11 +18,17 @@ public class LearnAuthController {
 
     @PostMapping("/request-otp")
     public ResponseEntity<?> requestOtp(@RequestBody com.devlens.api.dto.OtpRequest request) {
-        otpService.generateAndSendOtp(request.getEmail());
-        return ResponseEntity.ok().body(java.util.Map.of(
-            "message", "OTP sent successfully to " + request.getEmail(),
-            "email", request.getEmail()
-        ));
+        try {
+            otpService.generateAndSendOtp(request.getEmail());
+            return ResponseEntity.ok().body(java.util.Map.of(
+                "message", "OTP sent successfully to " + request.getEmail(),
+                "email", request.getEmail()
+            ));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(503).body(java.util.Map.of("message", e.getMessage()));
+        }
     }
 
     @PostMapping("/register")

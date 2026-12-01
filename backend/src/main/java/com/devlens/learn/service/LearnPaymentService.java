@@ -96,11 +96,8 @@ public class LearnPaymentService {
     }
 
     public int getCanonicalBasePrice(String rawPlanName, String rawBillingCycle, Integer fallbackAmount) {
-        boolean isYearly = false;
-        if (rawBillingCycle != null && rawBillingCycle.trim().equalsIgnoreCase("yearly")) {
-            isYearly = true;
-        } else if (rawPlanName != null && rawPlanName.toUpperCase().contains("YEARLY")) {
-            isYearly = true;
+        if (rawBillingCycle != null && rawBillingCycle.trim().equalsIgnoreCase("monthly")) {
+            throw new IllegalArgumentException("Monthly plans are discontinued. Only the Annual Academic Pass is available.");
         }
 
         String plan = rawPlanName != null ? rawPlanName.toUpperCase() : "";
@@ -109,31 +106,31 @@ public class LearnPaymentService {
         if (plan.contains("BOARDS PREP") || plan.contains("CLASS 9") || plan.contains("CLASS 10")
                 || plan.contains("CLASS_9") || plan.contains("CLASS_10")
                 || plan.contains("9 & 10") || plan.contains("9-10")) {
-            return isYearly ? 999 : 149;
+            return 999;
         }
 
         // Tier 2: Senior Boards (Class 11 & 12) -> ₹1299/yr
         if (plan.contains("SENIOR BOARDS") || plan.contains("CLASS 11") || plan.contains("CLASS 12")
                 || plan.contains("CLASS_11") || plan.contains("CLASS_12")
                 || plan.contains("11 & 12") || plan.contains("11-12")) {
-            return isYearly ? 1299 : 199;
+            return 1299;
         }
 
         // Tier 3: Competitive & Govt (JEE / NEET / SSC / UPSC / GOVT) -> ₹1499/yr
         if (plan.contains("COMPETITIVE") || plan.contains("JEE") || plan.contains("NEET") || plan.contains("UPSC") || plan.contains("SSC") || plan.contains("GOVT")) {
-            return isYearly ? 1499 : 249;
+            return 1499;
         }
 
-        // Validate fallback amount against known legitimate pricing tiers to prevent price tampering
+        // Validate fallback amount against known annual pricing tiers to prevent price tampering
         if (fallbackAmount != null) {
             int amt = fallbackAmount;
-            if (amt == 999 || amt == 1299 || amt == 1499 || amt == 149 || amt == 199 || amt == 249) {
+            if (amt == 999 || amt == 1299 || amt == 1499) {
                 return amt;
             }
         }
 
-        // Default canonical fallback (Boards Prep)
-        return isYearly ? 999 : 149;
+        // Default canonical annual fallback (Boards Prep)
+        return 999;
     }
 
     public Map<String, Object> createSubscriptionOrder(UUID userId, String planName, int amount, String promoCode) {
@@ -215,16 +212,25 @@ public class LearnPaymentService {
             return false;
         }
 
+        boolean isLiveRazorpay = razorpayClient != null
+                && razorpayKeySecret != null
+                && !razorpayKeySecret.equals("dummySecret")
+                && !razorpayKeySecret.isBlank();
+
         Optional<LearnTransaction> txOpt = transactionRepository.findByRazorpayOrderId(orderId);
         LearnTransaction transaction;
         if (txOpt.isPresent()) {
             transaction = txOpt.get();
-        } else if (orderId.startsWith("order_mock_")) {
-            // Mock transaction fallback for dev/demo mode
+            if (transaction.getUserId() == null || !transaction.getUserId().equals(userId)) {
+                log.warn("Payment verification failed: order {} does not belong to user {}", orderId, userId);
+                return false;
+            }
+        } else if (!isLiveRazorpay && orderId.startsWith("order_mock_")) {
+            // Mock transaction fallback ONLY when running without live Razorpay keys
             transaction = new LearnTransaction();
             transaction.setUserId(userId);
-            transaction.setAmount(199);
-            transaction.setPlanName("PRO_PLAN");
+            transaction.setAmount(999);
+            transaction.setPlanName("Boards Prep (Class 9 & 10) - Full Academic Pass");
             transaction.setRazorpayOrderId(orderId);
         } else {
             log.warn("Payment verification failed: order {} not found in database", orderId);
@@ -235,14 +241,7 @@ public class LearnPaymentService {
             return true; // Idempotency check: Already processed
         }
 
-        // Cryptographic Signature Verification
-        boolean isMock = orderId.startsWith("order_mock_");
-        boolean isLiveRazorpay = razorpayClient != null 
-                && razorpayKeySecret != null 
-                && !razorpayKeySecret.equals("dummySecret") 
-                && !razorpayKeySecret.isBlank() 
-                && !isMock;
-
+        // Cryptographic Signature Verification (always enforced whenever live Razorpay is configured)
         if (isLiveRazorpay) {
             try {
                 if (signature == null || signature.isBlank()) {

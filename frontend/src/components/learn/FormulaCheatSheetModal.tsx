@@ -189,19 +189,19 @@ export function FormulaCheatSheetModal({
         </div>
 
         {/* Modal Interactive Header (Hidden on print) */}
-        <div className="p-5 sm:p-6 border-b border-slate-200 bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+        <div className="p-5 sm:p-6 border-b border-[#C9DAE6] bg-[#EAF1F6] text-[#16325C] flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
           <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-2xl bg-white/10 text-white flex items-center justify-center font-mono font-bold text-xl shadow-inner border border-white/15">
+            <div className="h-11 w-11 rounded-xl bg-[#16325C] text-white flex items-center justify-center font-mono font-bold text-xl shrink-0">
               fx
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">Smart Formula & Laws Cheat Sheet</h2>
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${classBadges[selectedClass]?.color || 'bg-amber-400 text-slate-900'}`}>
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#16325C]">Smart Formula & Laws Cheat Sheet</h2>
+                <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider ${classBadges[selectedClass]?.color || 'bg-amber-100 text-amber-900'}`}>
                   {classBadges[selectedClass]?.label} • {classBadges[selectedClass]?.badge}
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mt-1">
+              <p className="text-xs text-slate-600 mt-1">
                 Authentic NCERT formulas, variable keys with SI units, and high-probability board examiner traps.
               </p>
             </div>
@@ -210,10 +210,10 @@ export function FormulaCheatSheetModal({
           <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
             <button
               onClick={handlePrint}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white hover:bg-[#F4F7FA] text-[#16325C] border border-[#DCE5EC] transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title="Print cheat sheet or Save as PDF"
             >
-              <Printer className="h-4 w-4" />
+              <Printer className="h-4 w-4 text-[#4A7B9D]" />
               <span className="hidden sm:inline">Print / PDF</span>
             </button>
             <button

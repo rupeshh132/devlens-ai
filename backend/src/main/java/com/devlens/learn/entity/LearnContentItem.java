@@ -32,6 +32,9 @@ public class LearnContentItem {
     @Column(name = "order_index")
     private Integer orderIndex = 0;
 
+    @Column(name = "duration_seconds")
+    private Integer durationSeconds;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

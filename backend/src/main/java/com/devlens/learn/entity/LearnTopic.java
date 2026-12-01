@@ -27,4 +27,7 @@ public class LearnTopic {
 
     @Column(name = "is_active")
     private boolean isActive = true;
+
+    @Column(name = "duration_seconds")
+    private Integer durationSeconds;
 }

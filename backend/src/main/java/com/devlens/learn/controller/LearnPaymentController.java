@@ -30,6 +30,8 @@ public class LearnPaymentController {
             String promoCode = (String) request.get("promoCode");
             
             return ResponseEntity.ok(paymentService.createSubscriptionOrder(principal.getId(), planName, billingCycle, amount, promoCode));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(500).body(Map.of("error", e.getMessage() != null ? e.getMessage() : e.toString()));

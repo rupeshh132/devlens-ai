@@ -3,7 +3,12 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { PlayCircle, Sparkles, Trophy, X, File, FileText, CheckCircle, ArrowLeft, BrainCircuit, Loader2, Video , Lightbulb, Clock, ThumbsUp, ThumbsDown, ArrowRight, ExternalLink } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { learnApi } from '../../../lib/learn-api';
+import {
+  learnApi,
+  readLocalLearnSubscriptionStatus,
+  resolveLearnSubscriptionStatus,
+  syncLearnSubscriptionStorage,
+} from '../../../lib/learn-api';
 import { toast } from 'sonner';
 import { TopicAiNotesView } from '../../../components/learn/TopicAiNotesView';
 import { findTopicMetadata } from '../../../data/curriculumData';
@@ -14,6 +19,7 @@ interface ContentItem {
   type: 'VIDEO' | 'NOTES_PDF' | 'ARTICLE';
   contentUrl: string;
   isFree: boolean;
+  durationSeconds?: number | null;
 }
 
 function resolveContentUrl(url: string): string {
@@ -95,6 +101,7 @@ interface VideoPlayerProps {
   subjectName?: string;
   nextTopic?: { id: string; title: string } | null;
   onOpenQuiz?: () => void;
+  onOpenNotes?: () => void;
 }
 
 function VideoPlayer({ 
@@ -105,7 +112,8 @@ function VideoPlayer({
   chapterTitle,
   subjectName,
   nextTopic,
-  onOpenQuiz
+  onOpenQuiz,
+  onOpenNotes
 }: VideoPlayerProps) {
   const navigate = useNavigate();
   const initialStartTime = useMemo(() => getYoutubeStartTime(video.contentUrl), [video.contentUrl]);
@@ -380,310 +388,346 @@ function VideoPlayer({
   const canMarkWatched = realSecondsWatched >= REQUIRED_SECONDS;
   const minutesLeft = Math.ceil((REQUIRED_SECONDS - realSecondsWatched) / 60);
 
+  const segmentDurationSeconds = initialEndTime > initialStartTime ? (initialEndTime - initialStartTime) : 0;
+  const segmentElapsedSeconds = segmentDurationSeconds > 0
+    ? Math.max(0, Math.min(segmentDurationSeconds, playbackSeconds - initialStartTime))
+    : 0;
+  const segmentProgressPct = segmentDurationSeconds > 0
+    ? Math.min(100, Math.max(0, (segmentElapsedSeconds / segmentDurationSeconds) * 100))
+    : 0;
+
   return (
     <>
       {isTheaterMode && (
-        <div className="fixed inset-0 bg-black/95 z-40 transition-opacity duration-500 backdrop-blur-sm" onClick={() => setIsTheaterMode(false)} />
+        <div className="fixed inset-0 bg-slate-950/90 z-40 transition-opacity duration-300 backdrop-blur-sm" onClick={() => setIsTheaterMode(false)} />
       )}
       
-      <div className={`space-y-4 transition-all duration-500 ${isTheaterMode ? 'relative z-50 scale-105 shadow-2xl ring-4 ring-slate-800 rounded-2xl' : ''}`}>
-        <div className="aspect-video w-full rounded-xl overflow-hidden bg-slate-900 shadow-lg relative group">
-          
-          <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden">
-            {reactions.map(r => (
-              <div 
-                key={r.id} 
-                className="absolute bottom-0 text-5xl animate-float-up opacity-0"
-                style={{ left: r.left }}
-              >
-                {r.emoji}
-              </div>
-            ))}
-          </div>
-
-          {isNativeVideo ? (
-            <video 
-              ref={videoRef}
-              src={video.contentUrl} 
-              controls 
-              controlsList="nodownload"
-              className="w-full h-full bg-black object-contain relative z-10"
-              onPlay={() => setIsPlaying(true)}
-              onPause={() => setIsPlaying(false)}
-              onTimeUpdate={() => {
-                if (!videoRef.current) return;
-                const current = videoRef.current.currentTime;
-                setPlaybackSeconds(current);
-                if (initialEndTime > 0 && current >= initialEndTime) {
-                  videoRef.current.pause();
-                  videoRef.current.currentTime = initialEndTime;
-                  setIsPlaying(false);
-                  setIsSegmentCompleted(true);
-                  if (!isWatched) handleMarkAsWatched();
-                } else if (initialStartTime > 0 && current < initialStartTime - 4 && isPlaying) {
-                  videoRef.current.currentTime = initialStartTime;
-                }
-              }}
-              poster={`https://placehold.co/1280x720/1e293b/ffffff?text=${encodeURIComponent(video.title)}`}
-            />
-          ) : (embedError || !embedUrl) ? (
-            <div className="flex flex-col items-center justify-center h-full text-white space-y-4 bg-gradient-to-br from-slate-800 to-slate-900 p-8 relative z-10">
-              <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center">
-                <PlayCircle className="w-8 h-8 text-white" />
-              </div>
-              <div className="text-center">
-                <p className="text-lg font-bold">{video.title}</p>
-                <p className="text-slate-400 text-sm mt-1">Video cannot be embedded</p>
-              </div>
-              <a
-                href={video.contentUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
-              >
-                Watch Link Externally
-              </a>
+      <div className={`space-y-3 transition-all duration-300 ${isTheaterMode ? 'relative z-50 max-w-5xl mx-auto shadow-2xl rounded-2xl' : ''}`}>
+        {/* Unified Studio Cinema Frame + Dock + Control Bar */}
+        <div className={`rounded-2xl overflow-hidden border shadow-sm transition-colors ${isTheaterMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-[#C9DAE6]'}`}>
+          <div className="aspect-video w-full bg-slate-950 relative group overflow-hidden">
+            
+            <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden">
+              {reactions.map(r => (
+                <div 
+                  key={r.id} 
+                  className="absolute bottom-0 text-5xl animate-float-up opacity-0"
+                  style={{ left: r.left }}
+                >
+                  {r.emoji}
+                </div>
+              ))}
             </div>
-          ) : 
-          !isPlaying ? (
-            <div className="absolute inset-0 cursor-pointer z-10" onClick={() => setIsPlaying(true)}>
-              {thumbnailUrl && (
-                <img
-                  src={thumbnailUrl}
-                  alt={video.title}
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (!img.dataset.fallback && videoId) {
-                      img.dataset.fallback = '1';
-                      img.src = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
-                    }
-                  }}
-                  className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-300"
-                />
-              )}
-              <div className="absolute inset-0 bg-black/30 group-hover:bg-black/10 transition-colors duration-300" />
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <div className="w-20 h-20 bg-blue-600/90 group-hover:bg-blue-500 rounded-full flex items-center justify-center backdrop-blur-sm shadow-xl transform group-hover:scale-110 transition-all duration-300">
-                  <svg className="w-10 h-10 text-white ml-2" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M8 5v14l11-7z"/>
-                  </svg>
+
+            {isNativeVideo ? (
+              <video 
+                ref={videoRef}
+                src={video.contentUrl} 
+                controls 
+                controlsList="nodownload"
+                className="w-full h-full bg-black object-contain relative z-10"
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
+                onTimeUpdate={() => {
+                  if (!videoRef.current) return;
+                  const current = videoRef.current.currentTime;
+                  setPlaybackSeconds(current);
+                  if (initialEndTime > 0 && current >= initialEndTime) {
+                    videoRef.current.pause();
+                    videoRef.current.currentTime = initialEndTime;
+                    setIsPlaying(false);
+                    setIsSegmentCompleted(true);
+                    if (!isWatched) handleMarkAsWatched();
+                  } else if (initialStartTime > 0 && current < initialStartTime - 4 && isPlaying) {
+                    videoRef.current.currentTime = initialStartTime;
+                  }
+                }}
+                poster={`https://placehold.co/1280x720/16325C/ffffff?text=${encodeURIComponent(video.title)}`}
+              />
+            ) : (embedError || !embedUrl) ? (
+              <div className="flex flex-col items-center justify-center h-full text-white space-y-4 bg-slate-900 p-8 relative z-10">
+                <div className="w-14 h-14 bg-[#16325C] border border-[#4A7B9D]/50 rounded-2xl flex items-center justify-center">
+                  <PlayCircle className="w-7 h-7 text-white" />
+                </div>
+                <div className="text-center">
+                  <p className="text-base font-bold">{video.title}</p>
+                  <p className="text-slate-400 text-xs mt-1">Embedded playback unavailable for this lecture.</p>
+                </div>
+                <a
+                  href={video.contentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-5 py-2 bg-[#16325C] hover:bg-[#0F2445] text-white text-xs font-bold rounded-xl border border-[#4A7B9D]/40 transition-colors flex items-center gap-2"
+                >
+                  Open Lecture Video
+                </a>
+              </div>
+            ) : 
+            !isPlaying ? (
+              <div className="absolute inset-0 cursor-pointer z-10" onClick={() => setIsPlaying(true)}>
+                {thumbnailUrl && (
+                  <img
+                    src={thumbnailUrl}
+                    alt={video.title}
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (!img.dataset.fallback && videoId) {
+                        img.dataset.fallback = '1';
+                        img.src = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+                      }
+                    }}
+                    className="w-full h-full object-cover opacity-85 group-hover:opacity-95 transition-opacity duration-300"
+                  />
+                )}
+                {/* Calm studio scrim to tone down noisy YouTube thumbnails */}
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-slate-950/45" />
+
+                {/* Top-Left Concept Badge */}
+                <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-lg bg-slate-950/75 backdrop-blur-sm border border-white/15 text-[11px] font-bold text-white flex items-center gap-1.5">
+                    <PlayCircle className="w-3.5 h-3.5 text-[#8DB4C9]" />
+                    {segmentDurationSeconds > 0
+                      ? `Concept Segment • ${formatTimestamp(segmentDurationSeconds)}`
+                      : 'Video Lecture'}
+                  </span>
+                </div>
+
+                {/* Centered Academic Navy Play Trigger */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <div className="w-16 h-16 bg-[#16325C]/95 group-hover:bg-[#0F2445] rounded-full flex items-center justify-center border-2 border-white/85 shadow-2xl transition-colors duration-200">
+                    <svg className="w-7 h-7 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M8 5v14l11-7z"/>
+                    </svg>
+                  </div>
+                </div>
+
+                {/* Clean Bottom Caption */}
+                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 pt-12">
+                  <h3 className="text-white text-base sm:text-lg font-bold truncate">{video.title}</h3>
+                  <p className="text-slate-200/85 text-xs mt-0.5 font-medium">
+                    Click to start lesson{segmentDurationSeconds > 0 ? ` (${formatTimestamp(initialStartTime)} – ${formatTimestamp(initialEndTime)})` : ''}
+                  </p>
                 </div>
               </div>
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-6 pt-16">
-                <h3 className="text-white text-xl font-bold truncate">{video.title}</h3>
-                <p className="text-white/80 text-sm mt-1">Click to play lecture</p>
-              </div>
-            </div>
-          ) : (
-            <iframe
-              ref={iframeRef}
-              id={`youtube-iframe-${videoId}`}
-              key={`${videoId}-${currentSeek || 0}`}
-              width="100%"
-              height="100%"
-              src={embedUrl}
-              title={video.title}
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-              onLoad={handleIframeLoad}
-              className="absolute inset-0 w-full h-full z-10 bg-black"
-            ></iframe>
-          )}
+            ) : (
+              <iframe
+                ref={iframeRef}
+                id={`youtube-iframe-${videoId}`}
+                key={`${videoId}-${currentSeek || 0}`}
+                width="100%"
+                height="100%"
+                src={embedUrl}
+                title={video.title}
+                frameBorder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                onLoad={handleIframeLoad}
+                className="absolute inset-0 w-full h-full z-10 bg-black"
+              ></iframe>
+            )}
 
-          {/* Topic Concept Completed Celebration Overlay (Hard-Stop Lock) */}
-          {isSegmentCompleted && (
-            <div className="absolute inset-0 z-30 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-300">
-              <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mb-3 shadow-xl shadow-emerald-500/10">
-                <Trophy className="w-8 h-8 text-emerald-400 animate-bounce" />
-              </div>
+            {/* Topic Concept Completed Celebration Overlay (Hard-Stop Lock) */}
+            {isSegmentCompleted && (
+              <div className="absolute inset-0 z-30 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-300">
+                <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mb-3 shadow-lg">
+                  <Trophy className="w-7 h-7 text-emerald-400" />
+                </div>
 
-              <span className="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 mb-2">
-                Topic Concept Completed!
-              </span>
-
-              <h2 className="text-xl sm:text-2xl font-black text-white max-w-lg">
-                {topicTitle || video.title}
-              </h2>
-
-              <p className="text-xs sm:text-sm text-slate-300 mt-2 max-w-md">
-                You have successfully completed this topic segment (<span className="text-emerald-400 font-mono font-bold">{formatTimestamp(initialStartTime)} ➔ {formatTimestamp(initialEndTime)}</span>). Click below to proceed to the next topic!
-              </p>
-
-              <div className="flex items-center gap-2 mt-4 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-amber-300 text-xs font-bold">
-                <Sparkles className="w-4 h-4 text-amber-400" />
-                <span>+50 XP Claimed for this Lecture</span>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
-                <button
-                  type="button"
-                  onClick={handleReplaySegment}
-                  className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 hover:border-slate-600 transition-all flex items-center gap-2 shadow-sm cursor-pointer active:scale-95"
-                >
-                  <span>↺ Replay Concept ({formatTimestamp(initialStartTime)})</span>
-                </button>
-
-                {nextTopic ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigate(`/learn/topic/${nextTopic.id}`, {
-                        state: {
-                          topicTitle: nextTopic.title,
-                          chapterTitle: chapterTitle,
-                          subjectName: subjectName
-                        }
-                      });
-                    }}
-                    className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-blue-500/25 transition-all flex items-center gap-2 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-                  >
-                    <span>Next Topic: {nextTopic.title}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => navigate('/learn/syllabus')}
-                    className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-blue-600 hover:bg-blue-500 text-white transition-all flex items-center gap-2 shadow-md cursor-pointer active:scale-95"
-                  >
-                    <span>Return to Syllabus</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                )}
-
-                {onOpenQuiz && (
-                  <button
-                    type="button"
-                    onClick={onOpenQuiz}
-                    className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
-                  >
-                    <BrainCircuit className="w-4 h-4 text-indigo-400" />
-                    <span>Practice AI Quiz</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Dedicated Concept Segment Progress Bar */}
-        {initialEndTime > initialStartTime && (
-          <div className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3.5 text-white shadow-md">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs mb-2">
-              <div className="flex items-center gap-2 font-bold text-slate-200">
-                <span className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`}></span>
-                <span>Topic Concept Progress:</span>
-                <span className="font-mono text-white bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
-                  {formatTimestamp(Math.max(0, Math.min(initialEndTime - initialStartTime, playbackSeconds - initialStartTime)))} / {formatTimestamp(initialEndTime - initialStartTime)}
+                <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-2">
+                  Topic Concept Completed
                 </span>
+
+                <h2 className="text-xl sm:text-2xl font-bold text-white max-w-lg">
+                  {topicTitle || video.title}
+                </h2>
+
+                <p className="text-xs sm:text-sm text-slate-300 mt-2 max-w-md">
+                  You completed this concept segment (<span className="text-emerald-400 font-mono font-bold">{formatTimestamp(initialStartTime)} → {formatTimestamp(initialEndTime)}</span>).
+                </p>
+
+                <div className="flex items-center gap-2 mt-4 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-amber-300 text-xs font-bold">
+                  <Sparkles className="w-4 h-4 text-amber-400" />
+                  <span>+50 XP Earned for this Lecture</span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-3 mt-5">
+                  <button
+                    type="button"
+                    onClick={handleReplaySegment}
+                    className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>↺ Replay Segment ({formatTimestamp(initialStartTime)})</span>
+                  </button>
+
+                  {nextTopic ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigate(`/learn/topic/${nextTopic.id}`, {
+                          state: {
+                            topicTitle: nextTopic.title,
+                            chapterTitle: chapterTitle,
+                            subjectName: subjectName
+                          }
+                        });
+                      }}
+                      className="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#16325C] hover:bg-[#0F2445] text-white border border-[#4A7B9D]/50 transition-colors flex items-center gap-2 cursor-pointer"
+                    >
+                      <span>Next: {nextTopic.title}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => navigate('/learn/syllabus')}
+                      className="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#16325C] hover:bg-[#0F2445] text-white border border-[#4A7B9D]/50 transition-colors flex items-center gap-2 cursor-pointer"
+                    >
+                      <span>Return to Syllabus</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  )}
+
+                  {onOpenQuiz && (
+                    <button
+                      type="button"
+                      onClick={onOpenQuiz}
+                      className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors flex items-center gap-2 cursor-pointer"
+                    >
+                      <BrainCircuit className="w-4 h-4 text-[#8DB4C9]" />
+                      <span>Practice AI Quiz</span>
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                <span>Segment: <strong className="text-indigo-400">{formatTimestamp(initialStartTime)}</strong> ➔ <strong className="text-rose-400">{formatTimestamp(initialEndTime)}</strong></span>
-                <span className="bg-rose-500/20 text-rose-300 font-extrabold px-1.5 py-0.5 rounded text-[10px] border border-rose-500/30">
-                  Auto-Stop Guard Active
-                </span>
-              </div>
-            </div>
-            
-            <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden relative">
-              <div 
-                className="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-500 transition-all duration-300"
-                style={{
-                  width: `${Math.min(100, Math.max(0, ((playbackSeconds - initialStartTime) / (initialEndTime - initialStartTime)) * 100))}%`
-                }}
-              />
-            </div>
+            )}
           </div>
-        )}
 
-        {/* Video Controls & Gamification Toolbar */}
-        <div className={`flex flex-col space-y-4 pt-4 ${isTheaterMode ? 'text-white' : ''}`}>
-          {/* Top Row: Title & Actions */}
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div className="flex-1">
-              <h3 className={`text-xl font-bold ${isTheaterMode ? 'text-white' : 'text-slate-900'}`}>
+          {/* Attached Seamless Segment Progress Dock */}
+          {segmentDurationSeconds > 0 && (
+            <div className="bg-slate-950 px-4 py-2.5 border-t border-slate-800 text-white">
+              <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-2">
+                <div
+                  className="h-full bg-[#4A7B9D] transition-all duration-300"
+                  style={{ width: `${segmentProgressPct}%` }}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="flex items-center gap-2 font-semibold text-slate-200">
+                  <span className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                  <span>Concept Progress:</span>
+                  <span className="font-mono text-white tabular-nums bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                    {formatTimestamp(segmentElapsedSeconds)} / {formatTimestamp(segmentDurationSeconds)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-400">
+                  <span>
+                    Segment <strong className="text-slate-200 font-mono">{formatTimestamp(initialStartTime)}</strong> → <strong className="text-slate-200 font-mono">{formatTimestamp(initialEndTime)}</strong>
+                  </span>
+                  <span className="bg-amber-500/15 text-amber-300 font-bold px-2 py-0.5 rounded text-[10px] border border-amber-400/25">
+                    Auto-Stop Guard
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Clean Attached Control Bar */}
+          <div className={`px-4 sm:px-5 py-3.5 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isTheaterMode ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-[#DCE5EC]'}`}>
+            <div className="min-w-0 flex-1">
+              <h3 className={`text-sm sm:text-base font-bold truncate ${isTheaterMode ? 'text-white' : 'text-[#16325C]'}`}>
                 {video.title}
               </h3>
-              {initialStartTime > 0 && (
-                <div className="flex flex-wrap items-center gap-2 mt-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-600 border border-rose-300/40">
-                    <Sparkles className="w-3.5 h-3.5 text-rose-500" />
-                    <span>
-                      {initialEndTime > initialStartTime 
-                        ? `Topic Segment: ${formatTimestamp(initialStartTime)} ➔ ${formatTimestamp(initialEndTime)} (${Math.round((initialEndTime - initialStartTime) / 60)} mins)`
-                        : `Topic Concept Starts At ${formatTimestamp(initialStartTime)}`}
-                    </span>
-                  </span>
+              <div className="flex flex-wrap items-center gap-2.5 mt-1">
+                {initialStartTime > 0 && (
                   <button
                     type="button"
                     onClick={() => handleSeekInternal(initialStartTime)}
-                    className="text-[11px] font-bold text-indigo-500 hover:text-indigo-400 hover:underline flex items-center gap-1 transition-colors"
+                    className={`text-[11px] font-bold hover:underline flex items-center gap-1 cursor-pointer ${isTheaterMode ? 'text-[#8DB4C9]' : 'text-[#4A7B9D] hover:text-[#16325C]'}`}
                   >
-                    <span>↺ Jump to Concept Start</span>
+                    <span>↺ Jump to Start ({formatTimestamp(initialStartTime)})</span>
                   </button>
-                </div>
-              )}
-              {(isPlaying && videoId) && (
-                <button onClick={() => setEmbedError(true)} className="text-xs text-slate-400 hover:text-red-500 mt-1 flex items-center transition-colors">
-                  Video not playing? Try alternative player
-                </button>
-              )}
+                )}
+                {isPlaying && videoId && (
+                  <button
+                    type="button"
+                    onClick={() => setEmbedError(true)}
+                    className="text-[11px] text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
+                  >
+                    Playback issue? Switch player
+                  </button>
+                )}
+              </div>
             </div>
-            
-            <div className="flex items-center gap-3 shrink-0">
+
+            <div className="flex items-center gap-2 shrink-0">
               <button 
+                type="button"
                 onClick={() => setIsTheaterMode(!isTheaterMode)}
-                className={`flex items-center px-4 py-2.5 rounded-xl font-medium transition-all shadow-sm border ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                   isTheaterMode 
-                    ? 'bg-slate-800 text-yellow-400 border-slate-700 hover:bg-slate-700' 
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:shadow-md'
+                    ? 'bg-slate-800 text-amber-300 border-slate-700 hover:bg-slate-700' 
+                    : 'bg-[#F4F7FA] text-[#16325C] border-[#C9DAE6] hover:bg-[#EAF1F6]'
                 }`}
               >
-                <Lightbulb className={`w-4 h-4 mr-2 ${isTheaterMode ? 'animate-pulse' : ''}`} />
-                {isTheaterMode ? 'Lights On' : 'Theater Mode'}
+                <Lightbulb className="w-3.5 h-3.5" />
+                {isTheaterMode ? 'Exit Theater' : 'Theater Mode'}
               </button>
 
               <button 
+                type="button"
                 onClick={handleMarkAsWatched}
                 disabled={isWatched || !canMarkWatched}
-                className={`flex items-center px-5 py-2.5 rounded-xl font-bold transition-all shadow-sm ${
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
                   isWatched 
-                    ? 'bg-gradient-to-r from-emerald-500 to-green-600 text-white border-none shadow-green-200' 
+                    ? 'bg-emerald-600 text-white' 
                     : canMarkWatched
-                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:shadow-lg hover:shadow-blue-200 border-none'
-                        : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                        ? 'bg-[#16325C] hover:bg-[#0F2445] text-white cursor-pointer shadow-xs'
+                        : isTheaterMode
+                          ? 'bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed'
+                          : 'bg-[#F4F7FA] text-slate-500 border border-[#DCE5EC] cursor-not-allowed'
                 }`}
               >
                 {isWatched ? (
-                  <><CheckCircle className="w-4 h-4 mr-2" /> Watched (+50 XP)</>
+                  <><CheckCircle className="w-3.5 h-3.5" /> Watched (+50 XP)</>
                 ) : canMarkWatched ? (
-                  <><CheckCircle className="w-4 h-4 mr-2 animate-bounce" /> Claim 50 XP</>
+                  <><CheckCircle className="w-3.5 h-3.5" /> Claim +50 XP</>
                 ) : (
-                  <><Clock className="w-4 h-4 mr-2" /> <span className="font-medium text-sm">Focus for {minutesLeft}m to unlock</span></>
+                  <><Clock className="w-3.5 h-3.5" /> Focus {minutesLeft}m to unlock XP</>
                 )}
               </button>
             </div>
           </div>
+        </div>
 
-          {/* Bottom Row: Vibes & Anti-Cheat Status */}
-          <div className={`flex flex-col sm:flex-row items-center justify-between p-3.5 rounded-xl border transition-colors gap-3 ${isTheaterMode ? 'bg-slate-800/80 border-slate-700' : 'bg-slate-50 border-slate-200/60'}`}>
-            <div className="flex items-center gap-4 w-full sm:w-auto">
-              <div className={`text-xs font-bold uppercase tracking-wider hidden sm:block ${isTheaterMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                Live Reactions
-              </div>
-              <div className="flex gap-2.5 flex-1 justify-around sm:justify-start">
-                <button onClick={() => addReaction('🔥')} className={`w-10 h-10 flex items-center justify-center rounded-full shadow-sm border hover:scale-110 hover:-translate-y-1 transition-all text-xl ${isTheaterMode ? 'bg-slate-700 border-slate-600' : 'bg-white border-slate-200'}`} title="Fire">🔥</button>
-                <button onClick={() => addReaction('🤯')} className={`w-10 h-10 flex items-center justify-center rounded-full shadow-sm border hover:scale-110 hover:-translate-y-1 transition-all text-xl ${isTheaterMode ? 'bg-slate-700 border-slate-600' : 'bg-white border-slate-200'}`} title="Mind Blown">🤯</button>
-                <button onClick={() => addReaction('💡')} className={`w-10 h-10 flex items-center justify-center rounded-full shadow-sm border hover:scale-110 hover:-translate-y-1 transition-all text-xl ${isTheaterMode ? 'bg-slate-700 border-slate-600' : 'bg-white border-slate-200'}`} title="Insight">💡</button>
-                <button onClick={() => addReaction('👏')} className={`w-10 h-10 flex items-center justify-center rounded-full shadow-sm border hover:scale-110 hover:-translate-y-1 transition-all text-xl ${isTheaterMode ? 'bg-slate-700 border-slate-600' : 'bg-white border-slate-200'}`} title="Clap">👏</button>
-              </div>
-            </div>
-            
-            <div className={`text-xs font-medium px-3 py-1.5 rounded-full flex items-center w-full sm:w-auto justify-center ${isTheaterMode ? 'bg-emerald-900/40 text-emerald-400 border border-emerald-800/50' : 'bg-emerald-50 text-emerald-700 border border-emerald-100'}`}>
-              <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse"></span>
-              Anti-Cheat Active
-            </div>
+        {/* Clean Study Companion Utility Strip */}
+        <div className={`flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 rounded-xl border text-xs ${isTheaterMode ? 'bg-slate-900/90 border-slate-800 text-slate-300' : 'bg-[#F4F7FA] border-[#DCE5EC] text-slate-600'}`}>
+          <div className="flex items-center gap-2 font-medium">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+            <span>
+              Active Watch Tracking <span className={`font-bold ${isTheaterMode ? 'text-white' : 'text-[#16325C]'}`}>({Math.floor(realSecondsWatched / 60)}m tracked)</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            {onOpenNotes && (
+              <button
+                type="button"
+                onClick={onOpenNotes}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold border transition-colors cursor-pointer ${isTheaterMode ? 'bg-slate-800 border-slate-700 text-white hover:bg-slate-700' : 'bg-white border-[#C9DAE6] text-[#16325C] hover:bg-[#EAF1F6]'}`}
+              >
+                <Sparkles className="w-3 h-3 text-[#4A7B9D]" />
+                Smart Notes
+              </button>
+            )}
+            {onOpenQuiz && (
+              <button
+                type="button"
+                onClick={onOpenQuiz}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold border transition-colors cursor-pointer ${isTheaterMode ? 'bg-slate-800 border-slate-700 text-white hover:bg-slate-700' : 'bg-white border-[#C9DAE6] text-[#16325C] hover:bg-[#EAF1F6]'}`}
+              >
+                <BrainCircuit className="w-3 h-3 text-[#4A7B9D]" />
+                AI Quiz
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -760,25 +804,25 @@ function ContentRatingWidget({ contentId }: { contentId: string }) {
   };
 
   return (
-    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
+    <div className="p-3.5 sm:p-4 rounded-xl bg-[#F4F7FA] border border-[#DCE5EC] text-xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <p className="font-bold text-slate-800">Was this lesson clear and helpful?</p>
-          <p className="text-[11px] text-slate-500">Your feedback helps us continuously improve lesson quality.</p>
+        <div className="min-w-0">
+          <p className="font-bold text-[#16325C]">Was this lesson clear and helpful?</p>
+          <p className="text-[11px] text-slate-600 mt-0.5">Your feedback helps us continuously improve lesson quality.</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => handleRate(true)}
             disabled={submitting}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all border ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-colors border whitespace-nowrap shrink-0 cursor-pointer ${
               rated && isHelpful === true
-                ? 'bg-emerald-100 text-emerald-800 border-emerald-300 shadow-2xs'
-                : 'bg-white text-slate-700 border-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
+                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                : 'bg-white text-[#16325C] border-[#C9DAE6] hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
             }`}
           >
-            <ThumbsUp className="w-3.5 h-3.5" />
+            <ThumbsUp className="w-3.5 h-3.5 shrink-0" />
             <span>Helpful</span>
             {helpfulCount > 0 && <span className="text-[10px] opacity-75 font-normal">({helpfulCount})</span>}
           </button>
@@ -787,13 +831,13 @@ function ContentRatingWidget({ contentId }: { contentId: string }) {
             type="button"
             onClick={() => handleRate(false)}
             disabled={submitting}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all border ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-colors border whitespace-nowrap shrink-0 cursor-pointer ${
               rated && isHelpful === false
-                ? 'bg-amber-100 text-amber-800 border-amber-300 shadow-2xs'
-                : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200'
+                ? 'bg-amber-100 text-amber-800 border-amber-300'
+                : 'bg-white text-[#16325C] border-[#C9DAE6] hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200'
             }`}
           >
-            <ThumbsDown className="w-3.5 h-3.5" />
+            <ThumbsDown className="w-3.5 h-3.5 shrink-0" />
             <span>Had Doubts</span>
             {doubtCount > 0 && <span className="text-[10px] opacity-75 font-normal">({doubtCount})</span>}
           </button>
@@ -977,31 +1021,30 @@ function TopicQuiz({ topicId, topicTitle, chapterTitle, subjectName }: TopicQuiz
 
   if (!started) {
     return (
-      <div className="flex flex-col items-center justify-center text-center max-w-2xl mx-auto py-16">
-        <div className="relative mb-8 group">
-          <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full blur-xl opacity-30 group-hover:opacity-50 transition-opacity duration-500" />
-          <div className="relative w-32 h-32 bg-gradient-to-br from-indigo-50 to-purple-100 border border-purple-200 rounded-full flex items-center justify-center shadow-inner">
-            <BrainCircuit className="w-16 h-16 text-purple-600 animate-pulse" />
+      <div className="flex flex-col items-center justify-center text-center max-w-xl mx-auto py-12">
+        <div className="relative mb-6">
+          <div className="w-24 h-24 bg-[#EAF1F6] border border-[#C9DAE6] rounded-2xl flex items-center justify-center">
+            <BrainCircuit className="w-11 h-11 text-[#16325C]" />
           </div>
-          <div className="absolute -bottom-2 -right-2 bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg border-2 border-white flex items-center gap-1">
-            <Sparkles className="w-3 h-3" /> AI Powered
+          <div className="absolute -bottom-2 -right-2 bg-amber-100 text-amber-900 text-[11px] font-bold px-2.5 py-0.5 rounded-lg border border-amber-300 flex items-center gap-1">
+            <Sparkles className="w-3 h-3 text-amber-700" /> Practice Quiz
           </div>
         </div>
         
-        <h3 className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-700 to-purple-700 mb-4">
+        <h3 className="text-2xl sm:text-3xl font-extrabold text-[#16325C] mb-3">
           Topic Mastery Quiz
         </h3>
-        <p className="text-slate-600 text-lg mb-10 max-w-md leading-relaxed">
-          Test your understanding with intelligent, dynamically generated questions and earn up to <strong className="text-purple-600">10 XP per question</strong>!
+        <p className="text-slate-600 text-sm sm:text-base mb-8 max-w-md leading-relaxed">
+          Check your understanding with targeted practice questions and earn up to <strong className="text-[#16325C]">10 XP per question</strong>.
         </p>
         
         <button 
           onClick={startQuiz}
           disabled={loading}
-          className="relative inline-flex items-center justify-center px-10 py-4 font-bold text-white transition-all duration-300 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl hover:from-indigo-500 hover:to-purple-500 shadow-xl shadow-purple-500/30 hover:-translate-y-1 hover:shadow-2xl hover:shadow-purple-500/40 disabled:opacity-70 disabled:hover:translate-y-0"
+          className="inline-flex items-center justify-center px-8 py-3.5 font-bold text-white transition-colors bg-[#16325C] hover:bg-[#0F2445] rounded-xl shadow-xs disabled:opacity-70 cursor-pointer"
         >
           {loading ? (
-            <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Generating Quiz...</>
+            <><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Loading Quiz...</>
           ) : (
             <>Start Challenge <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg></>
           )}
@@ -1012,42 +1055,39 @@ function TopicQuiz({ topicId, topicTitle, chapterTitle, subjectName }: TopicQuiz
 
   if (questions.length === 0) {
     return (
-      <div className="text-center py-24 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200">
+      <div className="text-center py-24 bg-[#F4F7FA] rounded-2xl border-2 border-dashed border-[#DCE5EC]">
         <BrainCircuit className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-        <h3 className="text-xl font-bold text-slate-700">No Questions Found</h3>
-        <p className="text-slate-500 mt-2">The AI is still processing the topic material. Please check back later!</p>
+        <h3 className="text-xl font-bold text-[#16325C]">No Questions Found</h3>
+        <p className="text-slate-500 mt-2">Topic practice questions are being prepared. Please check back later.</p>
       </div>
     );
   }
 
   if (finished) {
     const percentage = Math.round((score / questions.length) * 100);
-    let message = "Keep learning!";
-    let color = "from-slate-500 to-slate-600";
-    if (percentage >= 80) { message = "Outstanding! Master level unlocked."; color = "from-amber-400 to-orange-500"; }
-    else if (percentage >= 50) { message = "Good job! You're getting there."; color = "from-emerald-400 to-green-500"; }
+    let message = "Keep practicing!";
+    let badgeTone = "bg-[#EAF1F6] text-[#16325C] border-[#C9DAE6]";
+    if (percentage >= 80) { message = "Strong mastery achieved!"; badgeTone = "bg-emerald-50 text-emerald-800 border-emerald-200"; }
+    else if (percentage >= 50) { message = "Good effort — review any missed points."; badgeTone = "bg-amber-50 text-amber-900 border-amber-200"; }
     
     return (
-      <div className="flex flex-col items-center justify-center text-center max-w-lg mx-auto py-16 animate-in zoom-in-95 duration-500">
-        <div className="relative mb-6">
-          <div className={`absolute inset-0 bg-gradient-to-br ${color} rounded-full blur-2xl opacity-40`} />
-          <div className={`w-32 h-32 bg-gradient-to-br ${color} rounded-full flex flex-col items-center justify-center text-white shadow-xl border-4 border-white relative z-10`}>
-            <Trophy className="w-10 h-10 mb-1 opacity-90" />
-            <span className="text-3xl font-black">{percentage}%</span>
-          </div>
+      <div className="flex flex-col items-center justify-center text-center max-w-lg mx-auto py-12">
+        <div className={`w-28 h-28 rounded-2xl border flex flex-col items-center justify-center mb-6 ${badgeTone}`}>
+          <Trophy className="w-8 h-8 mb-1" />
+          <span className="text-3xl font-extrabold">{percentage}%</span>
         </div>
         
-        <h3 className="text-3xl font-black text-slate-900 mb-2">Quiz Completed!</h3>
-        <p className="text-slate-600 text-lg mb-2 font-medium">{message}</p>
-        <div className="bg-slate-100 rounded-xl px-6 py-3 mb-10 flex items-center gap-4">
+        <h3 className="text-2xl sm:text-3xl font-extrabold text-[#16325C] mb-2">Quiz Completed</h3>
+        <p className="text-slate-600 text-base mb-4 font-medium">{message}</p>
+        <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl px-6 py-3 mb-8 flex items-center gap-6">
            <div className="text-center">
-              <span className="block text-2xl font-bold text-slate-800">{score}</span>
+              <span className="block text-2xl font-bold text-[#16325C]">{score}</span>
               <span className="text-xs font-bold text-slate-500 uppercase">Correct</span>
            </div>
-           <div className="w-px h-10 bg-slate-300"></div>
+           <div className="w-px h-10 bg-[#DCE5EC]"></div>
            <div className="text-center">
-              <span className="block text-2xl font-bold text-purple-600">+{score * 10}</span>
-              <span className="text-xs font-bold text-purple-400 uppercase">XP Earned</span>
+              <span className="block text-2xl font-bold text-emerald-700">+{score * 10}</span>
+              <span className="text-xs font-bold text-slate-500 uppercase">XP Earned</span>
            </div>
         </div>
         
@@ -1107,16 +1147,16 @@ function TopicQuiz({ topicId, topicTitle, chapterTitle, subjectName }: TopicQuiz
       <div className="mb-8">
         <div className="flex justify-between items-end mb-3">
           <div>
-            <span className="text-xs font-bold text-purple-600 uppercase tracking-wider">Question {currentIndex + 1}</span>
+            <span className="text-xs font-bold text-[#4A7B9D] uppercase tracking-wider">Question {currentIndex + 1}</span>
             <span className="text-xs font-bold text-slate-400 ml-1">of {questions.length}</span>
           </div>
-          <div className="flex items-center gap-1 bg-amber-100 text-amber-700 px-3 py-1 rounded-full text-xs font-bold">
-             <Trophy className="w-3.5 h-3.5" /> Score: {score * 10}
+          <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1 rounded-lg text-xs font-bold">
+             <Trophy className="w-3.5 h-3.5 text-amber-600" /> Score: {score * 10}
           </div>
         </div>
-        <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+        <div className="h-2 w-full bg-[#EAF1F6] rounded-full overflow-hidden">
           <div 
-            className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-500 ease-out" 
+            className="h-full bg-[#16325C] rounded-full transition-all duration-500 ease-out" 
             style={{ width: `${progressPercentage}%` }}
           />
         </div>
@@ -1244,8 +1284,7 @@ function AITutorWidget({ topicName }: { topicId?: string, topicName: string }) {
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [isPro, setIsPro] = useState<boolean>(() => {
-    const plan = localStorage.getItem('learn_subscription_plan');
-    return Boolean(plan && plan.toUpperCase() !== 'FREE');
+    return readLocalLearnSubscriptionStatus().isPaid;
   });
   const [quota, setQuota] = useState<{ doubtsUsedToday: number; dailyLimit: number; doubtsRemaining: number; isPro: boolean } | null>(null);
   const [chatHistory, setChatHistory] = useState<{role: 'user' | 'ai', text: string}[]>([
@@ -1257,11 +1296,9 @@ function AITutorWidget({ topicName }: { topicId?: string, topicName: string }) {
     // Sync latest subscription status from backend profile
     learnApi.get('/profile').then(res => {
       if (res.data) {
-        const isPaid = Boolean(res.data.isPaidUser || (res.data.subscriptionPlan && res.data.subscriptionPlan.toUpperCase() !== 'FREE'));
-        setIsPro(isPaid);
-        if (res.data.subscriptionPlan) {
-          localStorage.setItem('learn_subscription_plan', res.data.subscriptionPlan);
-        }
+        const resolved = resolveLearnSubscriptionStatus(res.data);
+        syncLearnSubscriptionStorage(resolved);
+        setIsPro(resolved.isPaid);
       }
     }).catch(() => {});
 
@@ -1269,7 +1306,7 @@ function AITutorWidget({ topicName }: { topicId?: string, topicName: string }) {
     learnApi.get('/ai/doubt-quota').then(res => {
       if (res.data) {
         setQuota(res.data);
-        if (res.data.isPro) setIsPro(true);
+        setIsPro(Boolean(res.data.isPro));
       }
     }).catch(() => {});
   }, []);
@@ -1318,26 +1355,29 @@ function AITutorWidget({ topicName }: { topicId?: string, topicName: string }) {
     <>
       <button 
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-4 rounded-full shadow-2xl hover:scale-110 transition-transform z-40 flex items-center justify-center animate-bounce group"
+        className="fixed bottom-6 right-6 bg-[#16325C] hover:bg-[#0F2445] text-white p-3.5 rounded-full shadow-lg border border-[#8DB4C9]/40 hover:scale-105 transition-all z-40 flex items-center justify-center group cursor-pointer"
+        aria-label="Ask AI Tutor"
       >
-        <Sparkles className="w-6 h-6" />
-        <span className="absolute right-full mr-4 bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-          Ask AI Tutor
+        <Sparkles className="w-5 h-5 text-amber-300" />
+        <span className="absolute right-full mr-3 bg-[#16325C] text-white text-xs font-semibold px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-sm">
+          Ask Study Tutor
         </span>
       </button>
 
       {isOpen && (
-        <div className="fixed bottom-6 right-6 w-[calc(100vw-2.5rem)] sm:w-[440px] h-[580px] max-h-[85vh] bg-white shadow-2xl border border-slate-200 rounded-2xl z-[60] flex flex-col overflow-hidden animate-in slide-in-from-bottom-5">
-          <div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-4 flex justify-between items-center text-white">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-indigo-200" />
+        <div className="fixed bottom-6 right-6 w-[calc(100vw-2.5rem)] sm:w-[440px] h-[580px] max-h-[85vh] bg-white shadow-2xl border border-[#DCE5EC] rounded-2xl z-[60] flex flex-col overflow-hidden animate-in slide-in-from-bottom-5">
+          <div className="bg-[#EAF1F6] border-b border-[#C9DAE6] p-4 flex justify-between items-center text-[#16325C]">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-[#16325C] text-white flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4 text-amber-300" />
+              </div>
               <div>
-                <h3 className="font-bold text-sm leading-tight">PrepLens AI Tutor</h3>
-                <p className="text-[10px] text-indigo-200">Instant Doubt Clearing & Concept Explanations</p>
+                <h3 className="font-bold text-sm leading-tight">PrepLens Study Tutor</h3>
+                <p className="text-[11px] text-slate-600">Instant doubt clearing & concept explanations</p>
               </div>
             </div>
-            <button onClick={() => setIsOpen(false)} className="text-white/80 hover:text-white p-1 hover:bg-white/10 rounded-lg transition-colors">
-              <X className="w-5 h-5" />
+            <button onClick={() => setIsOpen(false)} className="text-slate-500 hover:text-[#16325C] p-1.5 hover:bg-white rounded-lg transition-colors cursor-pointer">
+              <X className="w-4 h-4" />
             </button>
           </div>
           
@@ -1621,34 +1661,36 @@ export function TopicStudyPage() {
         <ArrowLeft className="w-4 h-4 mr-2" /> Back to Syllabus
       </button>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="border-b border-slate-200 bg-slate-50 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">{topicTitle}</h1>
-            <p className="text-slate-600 mt-0.5 text-xs font-medium">
-              {chapterTitle} • PrepLens Learn High-Yield Engine
+      <div className="bg-white rounded-2xl border border-[#DCE5EC] shadow-xs overflow-hidden">
+        <div className="border-b border-[#DCE5EC] bg-[#EAF1F6]/65 px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#16325C] truncate">{topicTitle}</h1>
+            <p className="text-slate-600 mt-0.5 text-xs font-medium truncate">
+              {chapterTitle} • PrepLens Learn Study Studio
             </p>
           </div>
           <button
             onClick={() => setActiveTab('ai-notes')}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition-colors"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-[#C9DAE6] text-[#16325C] text-xs font-bold hover:bg-[#F4F7FA] transition-colors cursor-pointer shrink-0"
           >
-            <Sparkles className="h-3.5 w-3.5 text-indigo-600 animate-pulse" />
-            <span>AI Notes Available</span>
+            <Sparkles className="h-3.5 w-3.5 text-[#4A7B9D]" />
+            <span>Smart Notes Ready</span>
           </button>
         </div>
 
-        {/* Tabs */}
-        <div className="flex border-b border-slate-200 overflow-x-auto no-scrollbar">
+        {/* Studio Navigation Tabs (Unified Brand Navy Theme) */}
+        <div className="flex border-b border-[#DCE5EC] bg-[#F4F7FA]/50 overflow-x-auto no-scrollbar">
           <button
+            type="button"
             onClick={() => setActiveTab('video')}
-            className={`flex-1 min-w-[130px] py-4 text-center font-medium border-b-2 transition-colors flex items-center justify-center gap-2 ${
-              activeTab === 'video' ? 'border-blue-600 text-blue-600 bg-blue-50/50 font-bold' : 'border-transparent text-slate-600 hover:bg-slate-50'
+            className={`flex-1 min-w-[140px] py-3.5 px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
+              activeTab === 'video' ? 'border-[#16325C] text-[#16325C] bg-white font-bold' : 'border-transparent text-slate-600 hover:bg-white/60 font-medium'
             }`}
           >
-            <PlayCircle className="w-5 h-5" /> Video Lecture
+            <PlayCircle className="w-4 h-4 shrink-0" />
+            <span>Video Lecture</span>
             {videos.length > 0 && (
-              <span className="ml-1 bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+              <span className={`text-[11px] font-bold rounded-full w-5 h-5 flex items-center justify-center ${activeTab === 'video' ? 'bg-[#16325C] text-white' : 'bg-[#DCE5EC] text-[#16325C]'}`}>
                 {videos.length}
               </span>
             )}
@@ -1656,77 +1698,82 @@ export function TopicStudyPage() {
 
           {/* AI Smart Notes Tab */}
           <button
+            type="button"
             onClick={() => setActiveTab('ai-notes')}
-            className={`flex-1 min-w-[170px] py-4 text-center font-medium border-b-2 transition-colors flex items-center justify-center gap-2 ${
+            className={`flex-1 min-w-[170px] py-3.5 px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
               activeTab === 'ai-notes' 
-                ? 'border-indigo-600 text-indigo-600 bg-indigo-50/50 font-bold' 
-                : 'border-transparent text-slate-600 hover:bg-slate-50'
+                ? 'border-[#16325C] text-[#16325C] bg-white font-bold' 
+                : 'border-transparent text-slate-600 hover:bg-white/60 font-medium'
             }`}
           >
-            <Sparkles className="w-4.5 h-4.5 text-indigo-500 animate-pulse" /> 
-            <span>AI Smart Notes</span>
-            <span className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow-2xs">
+            <Sparkles className="w-4 h-4 text-[#4A7B9D] shrink-0" /> 
+            <span>Smart Notes</span>
+            <span className="bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6] text-[9px] font-bold uppercase px-1.5 py-0.5 rounded">
               Fast Revision
             </span>
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('notes')}
-            className={`flex-1 min-w-[130px] py-4 text-center font-medium border-b-2 transition-colors flex items-center justify-center gap-2 ${
-              activeTab === 'notes' ? 'border-blue-600 text-blue-600 bg-blue-50/50 font-bold' : 'border-transparent text-slate-600 hover:bg-slate-50'
+            className={`flex-1 min-w-[170px] py-3.5 px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
+              activeTab === 'notes' ? 'border-[#16325C] text-[#16325C] bg-white font-bold' : 'border-transparent text-slate-600 hover:bg-white/60 font-medium'
             }`}
           >
-            <FileText className="w-5 h-5" /> Full Chapter Notes (PDF)
+            <FileText className="w-4 h-4 shrink-0" />
+            <span>Full Chapter Notes (PDF)</span>
             {pdfs.length > 0 && (
-              <span className="ml-1 bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+              <span className={`text-[11px] font-bold rounded-full w-5 h-5 flex items-center justify-center ${activeTab === 'notes' ? 'bg-[#16325C] text-white' : 'bg-[#DCE5EC] text-[#16325C]'}`}>
                 {pdfs.length}
               </span>
             )}
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('quiz')}
-            className={`flex-1 min-w-[120px] py-4 text-center font-medium border-b-2 transition-colors flex items-center justify-center gap-2 ${
-              activeTab === 'quiz' ? 'border-blue-600 text-blue-600 bg-blue-50/50 font-bold' : 'border-transparent text-slate-600 hover:bg-slate-50'
+            className={`flex-1 min-w-[120px] py-3.5 px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
+              activeTab === 'quiz' ? 'border-[#16325C] text-[#16325C] bg-white font-bold' : 'border-transparent text-slate-600 hover:bg-white/60 font-medium'
             }`}
           >
-            <BrainCircuit className="w-5 h-5" /> AI Quiz
+            <BrainCircuit className="w-4 h-4 shrink-0" />
+            <span>AI Quiz</span>
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 md:p-8 min-h-[500px]">
+        <div className="p-4 sm:p-6 min-h-[480px]">
           {loading ? (
             <div className="flex items-center justify-center h-64">
-              <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+              <Loader2 className="w-8 h-8 animate-spin text-[#16325C]" />
             </div>
           ) : (
             <>
               {/* VIDEO TAB */}
               {activeTab === 'video' && (
-                <div className="space-y-8 max-w-4xl mx-auto">
+                <div className="space-y-5 max-w-5xl mx-auto">
                   {videos.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-16 text-center bg-slate-50/70 border border-dashed border-slate-200 rounded-3xl p-8">
-                      <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mb-3">
-                        <Video className="w-7 h-7 text-indigo-500" />
+                    <div className="flex flex-col items-center justify-center py-14 text-center bg-[#F4F7FA] border border-dashed border-[#C9DAE6] rounded-2xl p-8">
+                      <div className="w-14 h-14 rounded-2xl bg-[#EAF1F6] border border-[#C9DAE6] flex items-center justify-center mb-3">
+                        <Video className="w-7 h-7 text-[#16325C]" />
                       </div>
-                      <h3 className="text-lg font-bold text-slate-800">No Video Lecture Recorded Yet</h3>
-                      <p className="text-slate-500 mt-1 text-xs max-w-md leading-relaxed">
-                        Our master educators are preparing the video lecture for "{topicTitle}". In the meantime, fast-track your study using AI Smart Notes or test your retention with the AI Quiz!
+                      <h3 className="text-lg font-bold text-[#16325C]">No Video Lecture Recorded Yet</h3>
+                      <p className="text-slate-600 mt-1 text-xs max-w-md leading-relaxed">
+                        Video lecture for "{topicTitle}" is being prepared. You can study with Smart Notes or practice with the AI Quiz right now.
                       </p>
                       <div className="flex flex-wrap items-center justify-center gap-3 mt-5">
                         <button
                           onClick={() => setActiveTab('ai-notes')}
-                          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-95"
+                          className="px-4 py-2 bg-[#16325C] hover:bg-[#0F2445] text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
                         >
                           <Sparkles className="w-3.5 h-3.5" />
-                          <span>Study AI Smart Notes</span>
+                          <span>Study Smart Notes</span>
                         </button>
                         <button
                           onClick={() => setActiveTab('quiz')}
-                          className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 active:scale-95"
+                          className="px-4 py-2 bg-white hover:bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6] rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
                         >
-                          <BrainCircuit className="w-3.5 h-3.5 text-purple-600" />
+                          <BrainCircuit className="w-3.5 h-3.5 text-[#4A7B9D]" />
                           <span>Take AI Quiz</span>
                         </button>
                       </div>
@@ -1743,6 +1790,7 @@ export function TopicStudyPage() {
                           subjectName={subjectName}
                           nextTopic={effectiveNextTopic}
                           onOpenQuiz={() => setActiveTab('quiz')}
+                          onOpenNotes={() => setActiveTab('ai-notes')}
                         />
                         <ContentRatingWidget contentId={video.id} />
                       </div>
@@ -1750,23 +1798,23 @@ export function TopicStudyPage() {
                   )}
 
                   {/* Fast Revision AI Notes Callout Banner */}
-                  <div className="p-5 rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-indigo-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
+                  <div className="p-5 rounded-2xl bg-[#EAF1F6] border border-[#C9DAE6] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5">
-                      <div className="h-11 w-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-600/20">
-                        <Sparkles className="h-5 w-5 animate-pulse" />
+                      <div className="h-11 w-11 rounded-xl bg-[#16325C] text-white flex items-center justify-center shrink-0">
+                        <Sparkles className="h-5 w-5 text-amber-300" />
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-slate-900">Don't have 45 mins to re-watch this lecture?</h4>
+                        <h4 className="text-sm font-bold text-[#16325C]">Don't have 45 mins to re-watch this lecture?</h4>
                         <p className="text-xs text-slate-600 mt-0.5">
-                          Read AI-extracted video timestamps, key definitions, formulas & sure-shot exam answers in 3 minutes.
+                          Read extracted video timestamps, key definitions, formulas & model exam answers in 3 minutes.
                         </p>
                       </div>
                     </div>
                     <button
                       onClick={() => setActiveTab('ai-notes')}
-                      className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 flex items-center gap-2 active:scale-95"
+                      className="px-4 py-2.5 bg-[#16325C] hover:bg-[#0F2445] text-white rounded-xl text-xs font-bold transition-colors shrink-0 flex items-center gap-2 cursor-pointer"
                     >
-                      <span>Read AI Smart Notes</span>
+                      <span>Read Smart Notes</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -1775,82 +1823,105 @@ export function TopicStudyPage() {
 
               {/* NOTES TAB */}
               {activeTab === 'notes' && (
-                <div className="space-y-6 max-w-5xl mx-auto">
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4 bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-2xl border border-blue-100">
-                    <div>
-                      <h2 className="text-2xl font-bold text-blue-950 flex items-center gap-2">
-                        <FileText className="text-blue-600" /> Full Chapter Study Notes
-                      </h2>
-                      <p className="text-blue-800/70 mt-1 font-medium">Read the complete chapter notes directly in our focus-reader to earn XP.</p>
+                <div className="space-y-5 max-w-5xl mx-auto">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#EAF1F6] p-5 rounded-2xl border border-[#C9DAE6]">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-11 h-11 rounded-xl bg-white border border-[#C9DAE6] flex items-center justify-center shrink-0">
+                        <FileText className="w-5 h-5 text-[#16325C]" />
+                      </div>
+                      <div>
+                        <h2 className="text-lg sm:text-xl font-bold text-[#16325C]">
+                          Full Chapter Study Notes
+                        </h2>
+                        <p className="text-slate-600 mt-0.5 font-medium text-xs sm:text-sm">
+                          Read the complete chapter notes directly in our focus-reader to earn XP.
+                        </p>
+                      </div>
                     </div>
-                    <div className="bg-white px-4 py-2 rounded-lg shadow-sm border border-blue-100 flex items-center gap-2">
-                       <span className="flex h-3 w-3 relative">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-                       </span>
-                       <span className="text-sm font-bold text-slate-700">Anti-Cheat Active</span>
+                    <div className="bg-white px-3.5 py-2 rounded-xl border border-[#DCE5EC] flex items-center gap-2 shrink-0">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                      <span className="text-xs font-bold text-[#16325C]">Focus Reader Active</span>
                     </div>
                   </div>
 
                   {pdfs.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-24 text-center bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl">
-                      <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mb-4">
-                        <FileText className="w-10 h-10 text-slate-300" />
+                    <div className="flex flex-col items-center justify-center py-16 text-center bg-[#F4F7FA] border border-dashed border-[#C9DAE6] rounded-2xl p-8">
+                      <div className="w-16 h-16 bg-white border border-[#DCE5EC] rounded-2xl flex items-center justify-center mb-4">
+                        <FileText className="w-8 h-8 text-[#4A7B9D]" />
                       </div>
-                      <h3 className="text-lg font-semibold text-slate-700">No Chapter Notes Uploaded Yet</h3>
-                      <p className="text-slate-500 mt-1 text-sm max-w-sm">Complete handwritten and master PDF notes for this chapter will be uploaded soon. Stay tuned!</p>
+                      <h3 className="text-lg font-bold text-[#16325C]">No Chapter Notes Uploaded Yet</h3>
+                      <p className="text-slate-600 mt-1 text-xs sm:text-sm max-w-sm">
+                        Complete chapter PDF notes will be uploaded soon. Meanwhile, use Smart Notes for fast revision!
+                      </p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                      {pdfs.map((pdf) => (
-                        <div key={pdf.id} className="flex flex-col bg-white border border-slate-200 rounded-2xl p-4 hover:shadow-xl hover:shadow-blue-900/5 transition-all duration-300 group">
-                          <div className="flex">
-                            {/* Thumbnail Left */}
-                            <div className="w-24 h-32 bg-gradient-to-br from-slate-100 to-slate-50 rounded-xl border border-slate-200 flex flex-col items-center justify-center flex-shrink-0 relative overflow-hidden group-hover:border-blue-200 transition-colors">
-                              <div className="w-10 h-2 bg-red-500 absolute top-0 left-0 right-0"></div>
-                              <File className="w-10 h-10 text-slate-400 group-hover:text-blue-500 transition-colors mb-2" />
-                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">PDF</span>
-                            </div>
-                            
-                            {/* Details Right */}
-                            <div className="flex-1 ml-5 flex flex-col justify-between py-1">
-                              <div>
-                                <div className="flex items-center gap-2 mb-1">
-                                  <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-100 text-blue-800">
-                                    Full Chapter Notes
-                                  </span>
+                    <div className={`grid gap-5 ${pdfs.length === 1 ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2'}`}>
+                      {pdfs.map((pdf) => {
+                        const isSingle = pdfs.length === 1;
+                        return (
+                          <div
+                            key={pdf.id}
+                            className="flex flex-col bg-white border border-[#DCE5EC] hover:border-[#8DB4C9] rounded-2xl p-5 shadow-xs transition-colors space-y-4"
+                          >
+                            <div className={`flex flex-col ${isSingle ? 'sm:flex-row sm:items-center' : ''} gap-4`}>
+                              {/* Document Badge */}
+                              <div className="flex items-start gap-4 flex-1 min-w-0">
+                                <div className="w-20 h-24 bg-[#EAF1F6] rounded-xl border border-[#C9DAE6] flex flex-col items-center justify-center shrink-0 relative overflow-hidden">
+                                  <div className="w-full h-1.5 bg-[#16325C] absolute top-0 left-0 right-0" />
+                                  <File className="w-8 h-8 text-[#16325C] mb-1.5" />
+                                  <span className="text-[10px] font-bold text-[#4A7B9D] uppercase tracking-widest">PDF</span>
                                 </div>
-                                <h3 className="font-bold text-slate-800 text-lg leading-tight line-clamp-2 group-hover:text-blue-700 transition-colors">{pdf.title}</h3>
-                                <p className="text-xs text-slate-500 font-medium mt-1.5 flex items-center gap-1">
-                                  <Clock className="w-3.5 h-3.5" /> Est. 10 min read
-                                </p>
+
+                                {/* Title & Metadata */}
+                                <div className="flex-1 min-w-0 py-0.5">
+                                  <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                                    <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6]">
+                                      Full Chapter Notes
+                                    </span>
+                                    {pdf.durationSeconds != null && pdf.durationSeconds > 0 && (
+                                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600">
+                                        <Clock className="w-3 h-3 text-[#4A7B9D]" />
+                                        {Math.max(1, Math.round(pdf.durationSeconds / 60))} min read
+                                      </span>
+                                    )}
+                                  </div>
+                                  <h3 className="font-bold text-[#16325C] text-base sm:text-lg leading-snug">
+                                    {pdf.title}
+                                  </h3>
+                                  <p className="text-xs text-slate-500 mt-1">
+                                    Formatted printable chapter notes with key definitions, formulas & solved examples.
+                                  </p>
+                                </div>
                               </div>
-                              
-                              <div className="flex gap-3 mt-4">
-                                <button 
+
+                              {/* Primary & Download Actions */}
+                              <div className={`flex items-center gap-2.5 ${isSingle ? 'sm:shrink-0 sm:self-center' : 'pt-1'}`}>
+                                <button
+                                  type="button"
                                   onClick={() => { setActivePdf(pdf); setPdfReadTime(0); }}
-                                  className="flex-1 flex items-center justify-center gap-2 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-blue-200 hover:-translate-y-0.5"
+                                  className={`${isSingle ? 'px-5' : 'flex-1 px-4'} py-2.5 inline-flex items-center justify-center gap-2 bg-[#16325C] hover:bg-[#0F2445] text-white rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shadow-xs`}
                                 >
-                                  <PlayCircle className="w-4 h-4" /> Read & Earn XP
+                                  <PlayCircle className="w-4 h-4 shrink-0" />
+                                  <span>Read & Earn XP</span>
                                 </button>
                                 <a
                                   href={resolveContentUrl(pdf.contentUrl)}
                                   download
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="w-11 h-11 flex items-center justify-center bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-xl border border-slate-200 transition-colors hover:text-blue-600"
-                                  title="Download for offline"
+                                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-[#F4F7FA] hover:bg-[#EAF1F6] text-[#16325C] rounded-xl border border-[#C9DAE6] text-xs font-bold transition-colors whitespace-nowrap"
+                                  title="Download PDF"
                                 >
-                                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                  {isSingle && <span>Download</span>}
                                 </a>
                               </div>
                             </div>
-                          </div>
-                          <div className="mt-3 pt-3 border-t border-slate-100">
+
                             <ContentRatingWidget contentId={pdf.id} />
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -1860,19 +1931,16 @@ export function TopicStudyPage() {
               {activePdf && (
                 <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[100] flex flex-col animate-in fade-in zoom-in-95 duration-200">
                   {/* Reader Header */}
-                  <div className="h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4 sm:px-6 shadow-xl">
+                  <div className="h-16 bg-[#16325C] border-b border-[#0F2445] flex items-center justify-between px-4 sm:px-6 shadow-xl">
                      <div className="flex items-center gap-4 overflow-hidden">
-                       <div className="w-10 h-10 bg-blue-600/20 rounded-lg flex items-center justify-center shrink-0">
-                         <FileText className="w-5 h-5 text-blue-400" />
+                       <div className="w-10 h-10 bg-white/10 border border-white/20 rounded-lg flex items-center justify-center shrink-0">
+                         <FileText className="w-5 h-5 text-white" />
                        </div>
                        <div className="min-w-0">
                          <h2 className="font-bold text-white truncate">{activePdf.title}</h2>
                          <div className="flex items-center gap-2 mt-0.5">
-                            <span className="flex h-2 w-2 relative">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                              <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
-                            </span>
-                            <p className="text-xs text-slate-400 font-medium">
+                            <span className="inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                            <p className="text-xs text-slate-300 font-medium">
                               {pdfWatched[activePdf.id] ? (
                                 <span className="text-green-400">XP Claimed! You can close now.</span>
                               ) : (
@@ -1886,18 +1954,18 @@ export function TopicStudyPage() {
                        <button 
                          disabled={pdfWatched[activePdf.id] || pdfReadTime < REQUIRED_PDF_SECONDS} 
                          onClick={handleClaimPdfXp}
-                         className={`hidden sm:flex items-center px-4 py-2 rounded-xl font-bold transition-all ${
+                         className={`hidden sm:flex items-center px-4 py-2 rounded-xl font-bold transition-colors ${
                            pdfWatched[activePdf.id]
-                             ? 'bg-green-500/20 text-green-400 border border-green-500/50 cursor-default'
+                             ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 cursor-default'
                              : pdfReadTime >= REQUIRED_PDF_SECONDS
-                                ? 'bg-gradient-to-r from-emerald-500 to-green-500 text-white shadow-lg shadow-green-900/50 hover:scale-105'
+                                ? 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer'
                                 : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
                          }`}
                        >
                           {pdfWatched[activePdf.id] ? (
                             <><CheckCircle className="w-4 h-4 mr-2" /> +20 XP Earned</>
                           ) : pdfReadTime >= REQUIRED_PDF_SECONDS ? (
-                            <><CheckCircle className="w-4 h-4 mr-2 animate-bounce" /> Claim 20 XP</>
+                            <><CheckCircle className="w-4 h-4 mr-2" /> Claim 20 XP</>
                           ) : (
                             <><Clock className="w-4 h-4 mr-2" /> Focus to unlock</>
                           )}
@@ -1924,7 +1992,7 @@ export function TopicStudyPage() {
                     <div className="sm:hidden bg-slate-900 p-3 border-b border-slate-800">
                        <button 
                          onClick={handleClaimPdfXp}
-                         className="w-full flex items-center justify-center px-4 py-3 rounded-xl font-bold transition-all bg-gradient-to-r from-emerald-500 to-green-500 text-white shadow-lg animate-pulse"
+                         className="w-full flex items-center justify-center px-4 py-3 rounded-xl font-bold transition-colors bg-emerald-600 hover:bg-emerald-500 text-white"
                        >
                           <CheckCircle className="w-5 h-5 mr-2" /> Claim 20 XP
                        </button>
@@ -1936,7 +2004,7 @@ export function TopicStudyPage() {
                      <div className="w-full max-w-5xl h-full bg-white rounded-t-xl overflow-hidden shadow-2xl relative">
                         {!pdfBlobUrl && !pdfLoadError && (
                           <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50 z-20">
-                             <Loader2 className="w-8 h-8 animate-spin text-blue-500 mb-4" />
+                             <Loader2 className="w-8 h-8 animate-spin text-[#16325C] mb-4" />
                              <p className="text-slate-500 font-medium">Loading Document...</p>
                           </div>
                         )}

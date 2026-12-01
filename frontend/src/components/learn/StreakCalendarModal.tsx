@@ -24,6 +24,39 @@ const MONTH_NAMES = [
 
 const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+/** Compute high-contrast tile classes for a calendar day without double concentric rings. */
+function getDayCellClasses(opts: {
+  isSolved: boolean;
+  isToday: boolean;
+  isPastMissed: boolean;
+  isSelected: boolean;
+}): string {
+  const { isSolved, isToday, isPastMissed, isSelected } = opts;
+
+  if (isSolved) {
+    return isSelected
+      ? 'bg-amber-500 text-white font-bold border-2 border-[#16325C] shadow-sm'
+      : 'bg-amber-500 text-white font-bold border border-amber-600 hover:bg-amber-600 shadow-xs';
+  }
+
+  if (isToday) {
+    return isSelected
+      ? 'bg-[#16325C] text-white font-extrabold border border-[#16325C] shadow-sm'
+      : 'bg-[#EAF1F6] text-[#16325C] font-extrabold border-2 border-[#16325C] hover:bg-[#DCE9F1]';
+  }
+
+  if (isPastMissed) {
+    return isSelected
+      ? 'bg-slate-700 text-white font-bold border border-slate-800 shadow-xs'
+      : 'bg-slate-200/80 text-slate-600 font-medium border border-slate-300 hover:bg-slate-200 hover:text-slate-900';
+  }
+
+  // Upcoming days: crisp readable white tile so future dates never look washed-out
+  return isSelected
+    ? 'bg-[#16325C] text-white font-bold border border-[#16325C] shadow-xs'
+    : 'bg-white text-slate-700 font-semibold border border-[#C9DAE6] hover:border-[#4A7B9D] hover:bg-[#EAF1F6] hover:text-[#16325C]';
+}
+
 export function StreakCalendarModal({ 
   isOpen, 
   onClose, 
@@ -181,33 +214,29 @@ export function StreakCalendarModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-hidden">
       {/* Backdrop */}
       <div 
-        className="fixed inset-0 bg-slate-950/85 backdrop-blur-md transition-opacity"
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
-      {/* Modal Dialog (Max-H constrained with internal scrolling) */}
-      <div className="relative bg-gradient-to-b from-slate-900 via-slate-900 to-indigo-950 border border-indigo-900/60 rounded-3xl max-w-xl md:max-w-2xl w-full max-h-[92vh] shadow-2xl overflow-hidden flex flex-col text-white my-auto animate-in fade-in zoom-in-95 duration-200">
+      {/* Modal Dialog (PrepLens High-Contrast Academic Theme) */}
+      <div className="relative bg-white border border-[#C9DAE6] rounded-2xl max-w-2xl md:max-w-4xl w-full max-h-[92vh] shadow-2xl overflow-hidden flex flex-col text-slate-900 my-auto animate-in fade-in zoom-in-95 duration-200">
         
-        {/* Glow Effects */}
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-64 h-64 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none" />
-
-        {/* 1. Modal Top Bar (Fixed Header) */}
-        <div className="relative z-10 shrink-0 flex items-center justify-between px-5 sm:px-6 py-4 border-b border-indigo-900/40 bg-slate-900/80 backdrop-blur-md">
+        {/* 1. Modal Top Bar (Deep Academic Navy Anchor Header) */}
+        <div className="shrink-0 flex items-center justify-between px-5 sm:px-6 py-3.5 bg-[#16325C] text-white border-b border-[#0F2445]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-500 flex items-center justify-center shadow-lg shadow-orange-500/30 shrink-0">
-              <Flame className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-300/35 text-amber-300 flex items-center justify-center shrink-0">
+              <Flame className="w-5 h-5 fill-amber-300/90" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base sm:text-lg font-extrabold text-white tracking-tight">
                   Daily Activity & Streak Calendar
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/15 text-blue-50 border border-white/20">
                   {targetClass} PYQs
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-300">
                 Track daily consistency, solved PYQs, and habit milestones
               </p>
             </div>
@@ -215,317 +244,319 @@ export function StreakCalendarModal({
 
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white border border-white/20 flex items-center justify-center transition-colors cursor-pointer shrink-0"
             title="Close"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* 2. Four Hero Stats Strip (Fixed Header) */}
-        <div className="relative z-10 shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-2.5 px-5 sm:px-6 py-3 bg-white/[0.02] border-b border-indigo-900/40">
+        {/* 2. Four Hero Stats Strip (Crisp Full-Label KPI Cards) */}
+        <div className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-3 px-5 sm:px-6 py-3 bg-[#EAF1F6] border-b border-[#C9DAE6]">
           
           {/* Current Streak */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-2.5 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-orange-500/30 flex items-center justify-center shrink-0">
-              <Flame className="w-4 h-4 text-orange-400 fill-orange-400" />
+          <div className="bg-white border border-[#C9DAE6] rounded-xl px-3.5 py-2.5 flex items-center gap-3 shadow-2xs">
+            <div className="w-9 h-9 rounded-lg bg-amber-100 border border-amber-200 flex items-center justify-center shrink-0">
+              <Flame className="w-4 h-4 text-amber-600 fill-amber-500" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-slate-400 truncate">Current Streak</div>
-              <div className="text-base font-black text-white leading-tight">
-                {streakData.streak} <span className="text-[10px] font-normal text-slate-400">Days</span>
+              <div className="text-[11px] font-semibold text-slate-600 whitespace-nowrap">Current Streak</div>
+              <div className="text-base font-extrabold text-[#16325C] leading-tight">
+                {streakData.streak} <span className="text-[11px] font-semibold text-slate-500">Day{streakData.streak === 1 ? '' : 's'}</span>
               </div>
             </div>
           </div>
 
           {/* Longest Streak */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-2.5 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-yellow-500/20 to-amber-500/20 border border-yellow-500/30 flex items-center justify-center shrink-0">
-              <Trophy className="w-4 h-4 text-yellow-400" />
+          <div className="bg-white border border-[#C9DAE6] rounded-xl px-3.5 py-2.5 flex items-center gap-3 shadow-2xs">
+            <div className="w-9 h-9 rounded-lg bg-[#EAF1F6] border border-[#C9DAE6] flex items-center justify-center shrink-0">
+              <Trophy className="w-4 h-4 text-[#16325C]" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-slate-400 truncate">Longest Record</div>
-              <div className="text-base font-black text-white leading-tight">
-                {displayLongestStreak} <span className="text-[10px] font-normal text-slate-400">Days</span>
+              <div className="text-[11px] font-semibold text-slate-600 whitespace-nowrap">Longest Record</div>
+              <div className="text-base font-extrabold text-[#16325C] leading-tight">
+                {displayLongestStreak} <span className="text-[11px] font-semibold text-slate-500">Day{displayLongestStreak === 1 ? '' : 's'}</span>
               </div>
             </div>
           </div>
 
           {/* Total Solved Days */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-2.5 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          <div className="bg-white border border-[#C9DAE6] rounded-xl px-3.5 py-2.5 flex items-center gap-3 shadow-2xs">
+            <div className="w-9 h-9 rounded-lg bg-emerald-100 border border-emerald-200 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-4 h-4 text-emerald-700" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-slate-400 truncate">Total Active</div>
-              <div className="text-base font-black text-white leading-tight">
-                {totalActiveDays} <span className="text-[10px] font-normal text-slate-400">Days</span>
+              <div className="text-[11px] font-semibold text-slate-600 whitespace-nowrap">Total Active</div>
+              <div className="text-base font-extrabold text-[#16325C] leading-tight">
+                {totalActiveDays} <span className="text-[11px] font-semibold text-slate-500">Day{totalActiveDays === 1 ? '' : 's'}</span>
               </div>
             </div>
           </div>
 
           {/* Streak XP */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-2.5 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-purple-500/20 to-indigo-500/20 border border-purple-500/30 flex items-center justify-center shrink-0">
-              <Sparkles className="w-4 h-4 text-purple-400" />
+          <div className="bg-white border border-[#C9DAE6] rounded-xl px-3.5 py-2.5 flex items-center gap-3 shadow-2xs">
+            <div className="w-9 h-9 rounded-lg bg-[#EAF1F6] border border-[#C9DAE6] flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4 text-[#4A7B9D]" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-slate-400 truncate">Habit XP</div>
-              <div className="text-base font-black text-white leading-tight">
-                +{totalXp} <span className="text-[10px] font-normal text-slate-400">XP</span>
+              <div className="text-[11px] font-semibold text-slate-600 whitespace-nowrap">Habit XP</div>
+              <div className="text-base font-extrabold text-[#16325C] leading-tight">
+                +{totalXp} <span className="text-[11px] font-semibold text-slate-500">XP</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* 3. Middle Scrollable Content (Calendar Grid & Selected Date Details) */}
-        <div className="relative z-10 flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4 [scrollbar-width:thin] [scrollbar-color:rgba(99,102,241,0.3)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-700/60 [&::-webkit-scrollbar-thumb:hover]:bg-slate-600 [&::-webkit-scrollbar-track]:bg-transparent">
-          
-          {/* Month Header Navigation */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <h4 className="text-base sm:text-lg font-black text-white">
-                {MONTH_NAMES[currentMonth]} {currentYear}
-              </h4>
-              {/* Only show "Jump to Today" when user has navigated to a different month! */}
-              {!isViewingCurrentMonth && (
-                <button
-                  onClick={handleJumpToToday}
-                  type="button"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 transition-all cursor-pointer shadow-xs active:scale-95 animate-in fade-in"
-                  title="Jump back to current month and today's date"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  Jump to Today ({new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })})
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1 bg-white/5 rounded-xl p-1 border border-white/10">
-              <button
-                onClick={handlePrevMonth}
-                className="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer"
-                title="Previous Month"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                onClick={handleNextMonth}
-                className="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer"
-                title="Next Month"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Calendar Grid Container */}
-          <div className="bg-slate-950/70 rounded-2xl p-3 sm:p-4 border border-indigo-950/90 shadow-inner">
-            {/* Weekday Labels */}
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 mb-2 text-center">
-              {WEEKDAY_NAMES.map((d) => (
-                <div key={d} className="text-[10px] sm:text-[11px] font-extrabold text-slate-400 uppercase tracking-wider py-0.5">
-                  {d}
+        {/* 3. Middle Content: Side-by-Side Calendar + Inspector on Desktop (Zero Clipping) */}
+        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 bg-white">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+            
+            {/* Left Column: Month Header + Calendar Matrix */}
+            <div className="md:col-span-7 flex flex-col gap-3">
+              {/* Month Header Navigation */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h4 className="text-base sm:text-lg font-extrabold text-[#16325C]">
+                    {MONTH_NAMES[currentMonth]} {currentYear}
+                  </h4>
+                  {!isViewingCurrentMonth && (
+                    <button
+                      onClick={handleJumpToToday}
+                      type="button"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EAF1F6] hover:bg-[#DCE9F1] text-[#16325C] border border-[#C9DAE6] transition-colors cursor-pointer"
+                      title="Jump back to current month and today's date"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Today
+                    </button>
+                  )}
                 </div>
-              ))}
-            </div>
 
-            {/* Days Matrix */}
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-              {/* Blank filler cells */}
-              {blanksArray.map((_, i) => (
-                <div key={`blank-${i}`} className="h-9 sm:h-10 rounded-xl" />
-              ))}
-
-              {/* Real month days */}
-              {daysArray.map((day) => {
-                const dayMonthStr = String(currentMonth + 1).padStart(2, '0');
-                const dayStr = String(day).padStart(2, '0');
-                const cellDateStr = `${currentYear}-${dayMonthStr}-${dayStr}`;
-                
-                const isToday = cellDateStr === todayStr;
-                const isSelected = cellDateStr === selectedDateStr;
-                const isSolved = !!streakData.activityHistory?.[cellDateStr] || (streakData.solvedToday && isToday);
-                const isFuture = cellDateStr > todayStr;
-                const isPastMissed = !isSolved && cellDateStr < todayStr;
-
-                let cellClass = 'bg-slate-800/40 text-slate-300 border border-slate-700/50 hover:bg-slate-700/60 hover:text-white';
-
-                if (isSolved) {
-                  cellClass = 'bg-gradient-to-br from-amber-500 via-orange-500 to-orange-600 text-white font-black shadow-md shadow-orange-500/25 border border-amber-300/60 hover:scale-105 active:scale-95';
-                } else if (isToday) {
-                  cellClass = 'bg-amber-500/20 border-2 border-amber-400 text-amber-300 font-extrabold shadow-md shadow-amber-500/20 ring-2 ring-amber-400/25 animate-pulse hover:bg-amber-500/30';
-                } else if (isPastMissed) {
-                  cellClass = 'bg-slate-900/60 text-slate-400 border border-slate-800/80 hover:bg-slate-800/60 hover:text-slate-200';
-                } else if (isFuture) {
-                  cellClass = 'bg-slate-950/40 text-slate-600 border border-slate-900/40 cursor-default opacity-40';
-                }
-
-                if (isSelected) {
-                  cellClass += ' ring-2 ring-indigo-400 ring-offset-2 ring-offset-slate-950 scale-105 z-10';
-                }
-
-                const cellRecord = streakData.activityHistory?.[cellDateStr];
-                const cellXp = cellRecord?.xpEarned || 50;
-
-                return (
+                <div className="flex items-center gap-1 bg-[#F4F7FA] rounded-xl p-1 border border-[#C9DAE6]">
                   <button
-                    key={cellDateStr}
-                    type="button"
-                    onClick={() => setSelectedDateStr(cellDateStr)}
-                    className={`h-9 sm:h-10 rounded-xl flex items-center justify-center text-xs sm:text-sm font-semibold transition-all relative cursor-pointer ${cellClass}`}
-                    title={`${cellDateStr}: ${isSolved ? `Solved (+${cellXp} XP) 🔥` : isToday ? "Today's Pending Challenge" : isPastMissed ? 'Missed' : 'Upcoming'}`}
+                    onClick={handlePrevMonth}
+                    className="w-7 h-7 rounded-lg hover:bg-white flex items-center justify-center text-[#16325C] transition-colors cursor-pointer"
+                    title="Previous Month"
                   >
-                    <span>{day}</span>
-                    {isSolved && (
-                      <Flame className="w-2.5 h-2.5 text-yellow-200 fill-yellow-200 absolute bottom-1 right-1" />
-                    )}
-                    {isToday && !isSolved && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 absolute top-1 right-1" />
-                    )}
+                    <ChevronLeft className="w-4 h-4" />
                   </button>
-                );
-              })}
-            </div>
-
-            {/* Clean Legend Bar */}
-            <div className="flex flex-wrap items-center justify-center gap-4 pt-3 mt-3 border-t border-white/5 text-[10px] text-slate-400">
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-md bg-gradient-to-tr from-amber-500 to-orange-500 border border-amber-300/50 inline-flex items-center justify-center">
-                  <Flame className="w-2 h-2 text-white fill-white" />
-                </span>
-                Solved & Streak Saved
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-md bg-amber-500/20 border border-amber-400 inline-block" />
-                Today (Pending)
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-md bg-slate-900/80 border border-slate-800 inline-block" />
-                Past Missed
-              </span>
-              <span className="flex items-center gap-1.5 opacity-60">
-                <span className="w-3 h-3 rounded-md bg-slate-950/40 border border-slate-900 inline-block" />
-                Upcoming
-              </span>
-            </div>
-          </div>
-
-          {/* Selected Date Inspector Card (Compact & Interactive) */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <CalendarIcon className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="text-xs sm:text-sm font-bold text-white">
-                  {new Date(selectedDateStr + 'T00:00:00').toLocaleDateString(undefined, {
-                    weekday: 'short',
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric'
-                  })}
-                </span>
-                {isSelectedDateToday && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                    TODAY
-                  </span>
-                )}
+                  <button
+                    onClick={handleNextMonth}
+                    className="w-7 h-7 rounded-lg hover:bg-white flex items-center justify-center text-[#16325C] transition-colors cursor-pointer"
+                    title="Next Month"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
-              {/* Status Badge */}
-              {isSelectedDateSolved ? (
-                selectedRecord?.xpEarned === 25 ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/30">
-                    <CheckCircle2 className="w-3 h-3 text-amber-400" />
-                    Streak Saved (+25 XP)
+              {/* Calendar Grid Container */}
+              <div className="bg-[#F4F7FA] rounded-xl p-3 sm:p-3.5 border border-[#C9DAE6] flex-1 flex flex-col justify-between">
+                <div>
+                  {/* Weekday Labels */}
+                  <div className="grid grid-cols-7 gap-1.5 mb-2 text-center">
+                    {WEEKDAY_NAMES.map((d) => (
+                      <div key={d} className="text-[11px] font-bold text-[#4A7B9D] uppercase tracking-wider py-0.5">
+                        {d}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Days Matrix */}
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {/* Blank filler cells */}
+                    {blanksArray.map((_, i) => (
+                      <div key={`blank-${i}`} className="h-9 rounded-md bg-slate-200/35 border border-dashed border-slate-300/60" />
+                    ))}
+
+                    {/* Real month days */}
+                    {daysArray.map((day) => {
+                      const dayMonthStr = String(currentMonth + 1).padStart(2, '0');
+                      const dayStr = String(day).padStart(2, '0');
+                      const cellDateStr = `${currentYear}-${dayMonthStr}-${dayStr}`;
+                      
+                      const isToday = cellDateStr === todayStr;
+                      const isSelected = cellDateStr === selectedDateStr;
+                      const isSolved = !!streakData.activityHistory?.[cellDateStr] || (streakData.solvedToday && isToday);
+                      const isPastMissed = !isSolved && cellDateStr < todayStr;
+
+                      const cellClass = getDayCellClasses({
+                        isSolved,
+                        isToday,
+                        isPastMissed,
+                        isSelected,
+                      });
+
+                      const cellRecord = streakData.activityHistory?.[cellDateStr];
+                      const cellXp = cellRecord?.xpEarned || 50;
+
+                      return (
+                        <button
+                          key={cellDateStr}
+                          type="button"
+                          onClick={() => setSelectedDateStr(cellDateStr)}
+                          className={`h-9 rounded-md flex items-center justify-center text-xs sm:text-sm transition-colors relative cursor-pointer ${cellClass}`}
+                          title={`${cellDateStr}: ${isSolved ? `Solved (+${cellXp} XP)` : isToday ? "Today's Pending Challenge" : isPastMissed ? 'Missed' : 'Upcoming'}`}
+                        >
+                          <span>{day}</span>
+                          {isSolved && (
+                            <Flame className="w-2.5 h-2.5 text-amber-100 fill-amber-100 absolute bottom-1 right-1" />
+                          )}
+                          {isToday && !isSolved && (
+                            <span className={`w-1.5 h-1.5 rounded-full absolute top-1.5 right-1.5 ${isSelected ? 'bg-amber-400' : 'bg-amber-500'}`} />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Clean Legend Bar */}
+                <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 pt-2.5 mt-3 border-t border-[#DCE5EC] text-[11px] font-medium text-slate-700">
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-amber-500 border border-amber-600 inline-flex items-center justify-center">
+                      <Flame className="w-2 h-2 text-white fill-white" />
+                    </span>
+                    Solved
                   </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                    Completed (+{selectedRecord?.xpEarned || 50} XP)
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-[#16325C] border border-[#16325C] inline-flex items-center justify-center">
+                      <span className="w-1 h-1 rounded-full bg-amber-400" />
+                    </span>
+                    Today / Selected
                   </span>
-                )
-              ) : isSelectedDateToday ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/30 animate-pulse">
-                  <Zap className="w-3 h-3" />
-                  Pending Challenge
-                </span>
-              ) : isSelectedDateFuture ? (
-                <span className="text-[11px] font-semibold text-slate-500">
-                  Upcoming Challenge
-                </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-slate-200 border border-slate-300 inline-block" />
+                    Missed
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-white border border-[#C9DAE6] inline-block" />
+                    Upcoming
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Selected Date Inspector Card */}
+            <div className="md:col-span-5 bg-[#F4F7FA] border border-[#C9DAE6] rounded-xl p-4 flex flex-col justify-between gap-3">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <CalendarIcon className="w-4 h-4 text-[#16325C] shrink-0" />
+                    <span className="text-xs sm:text-sm font-extrabold text-[#16325C]">
+                      {new Date(selectedDateStr + 'T00:00:00').toLocaleDateString(undefined, {
+                        weekday: 'short',
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric'
+                      })}
+                    </span>
+                    {isSelectedDateToday && (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#16325C] text-white">
+                        TODAY
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Status Badge */}
+                  {isSelectedDateSolved ? (
+                    selectedRecord?.xpEarned === 25 ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                        <CheckCircle2 className="w-3 h-3 text-amber-700" />
+                        Streak Saved (+25 XP)
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-700" />
+                        Completed (+{selectedRecord?.xpEarned || 50} XP)
+                      </span>
+                    )
+                  ) : isSelectedDateToday ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                      <Zap className="w-3 h-3 text-amber-700" />
+                      Pending Challenge
+                    </span>
+                  ) : isSelectedDateFuture ? (
+                    <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white text-slate-600 border border-[#C9DAE6]">
+                      Upcoming Challenge
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                      Missed Day
+                    </span>
+                  )}
+                </div>
+
+                {/* Question Details for that day */}
+                <div className="bg-white rounded-lg p-3.5 border border-[#DCE5EC] space-y-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6]">
+                      {selectedQuestion.subject}
+                    </span>
+                    <span className="text-xs text-slate-700 font-semibold">
+                      {selectedQuestion.topic}
+                    </span>
+                  </div>
+                  <h5 className="text-sm font-bold text-[#16325C] leading-snug">
+                    {selectedQuestion.title}
+                  </h5>
+                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-4">
+                    {selectedQuestion.question}
+                  </p>
+                </div>
+              </div>
+
+              {/* Bottom Status / CTA inside Right Inspector */}
+              {isSelectedDateToday && !isSelectedDateSolved ? (
+                <div className="space-y-2 pt-1">
+                  <p className="text-xs text-slate-700 font-medium">
+                    Solve today's question on your dashboard to lock your streak!
+                  </p>
+                  <button
+                    onClick={handleSolveTodayAction}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#16325C] hover:bg-[#0F2445] text-white transition-colors cursor-pointer shadow-xs"
+                  >
+                    Solve Today's PYQ (+50 XP)
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               ) : (
-                <span className="text-[11px] font-semibold text-rose-400/80">
-                  Missed Day
-                </span>
+                <div className="bg-white/80 rounded-lg px-3 py-2 border border-[#DCE5EC] flex items-center justify-between text-xs text-slate-600">
+                  <span>Daily PYQ Status</span>
+                  <span className="font-bold text-[#16325C]">
+                    {isSelectedDateSolved
+                      ? `+${selectedRecord?.xpEarned || 50} XP Earned`
+                      : isSelectedDateFuture
+                        ? 'Unlocks at 12:00 AM'
+                        : 'Practice Anytime'}
+                  </span>
+                </div>
               )}
             </div>
 
-            {/* Question Details for that day */}
-            <div className="bg-slate-950/50 rounded-xl p-3 border border-white/5 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-400/20">
-                  {selectedQuestion.subject}
-                </span>
-                <span className="text-xs text-slate-400 font-medium">
-                  {selectedQuestion.topic}
-                </span>
-                {selectedRecord?.xpEarned && (
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    selectedRecord.xpEarned === 50
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
-                      : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
-                  }`}>
-                    +{selectedRecord.xpEarned} XP
-                  </span>
-                )}
-              </div>
-              <h5 className="text-xs sm:text-sm font-bold text-slate-200">
-                {selectedQuestion.title}
-              </h5>
-              <p className="text-xs text-slate-400 line-clamp-2">
-                {selectedQuestion.question}
-              </p>
-            </div>
-
-            {/* Action Button if today is pending */}
-            {isSelectedDateToday && !isSelectedDateSolved && (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
-                <p className="text-xs text-amber-300/90 font-medium">
-                  Solve today's question on your dashboard to save your streak!
-                </p>
-                <button
-                  onClick={handleSolveTodayAction}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-md shadow-orange-500/25 transition-all cursor-pointer shrink-0 active:scale-95"
-                >
-                  Solve Today's PYQ (+50 XP)
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
           </div>
-
         </div>
 
-        {/* 4. Modal Footer / Bottom Bar (Fixed Footer) */}
-        <div className="relative z-10 shrink-0 px-5 sm:px-6 py-3 bg-slate-950/90 border-t border-indigo-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-          <div className="flex items-center gap-2 text-slate-400 min-w-0">
-            <Award className="w-4 h-4 text-amber-400 shrink-0" />
-            <span className="truncate">
-              <strong className="text-slate-200">Daily Habit:</strong> 1 question daily compounds into 365 CBSE PYQs mastered per year.
+        {/* 4. Modal Footer / Bottom Bar */}
+        <div className="shrink-0 px-5 sm:px-6 py-3 bg-[#EAF1F6]/70 border-t border-[#C9DAE6] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+          <div className="flex items-center gap-2 text-slate-700 min-w-0">
+            <Award className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>
+              <strong className="text-[#16325C]">Daily Habit:</strong> 1 PYQ a day builds to 365 mastered in a year.
             </span>
           </div>
 
           <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
             <button
               onClick={handleShareStreak}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 text-slate-200 border border-white/15 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-[#F4F7FA] text-[#16325C] border border-[#C9DAE6] transition-colors cursor-pointer"
             >
-              <Share2 className="w-3.5 h-3.5 text-amber-400" />
+              <Share2 className="w-3.5 h-3.5 text-[#4A7B9D]" />
               {shareCopied ? 'Stats Copied!' : 'Share Streak'}
             </button>
             <button
               onClick={onClose}
-              className="px-4 py-1.5 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors cursor-pointer"
+              className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-[#16325C] hover:bg-[#0F2445] text-white transition-colors cursor-pointer"
             >
               Close
             </button>

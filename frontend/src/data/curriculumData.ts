@@ -6,6 +6,7 @@ import { JEE_MAINS_CURRICULUM, JEE_ADVANCED_CURRICULUM, NEET_UG_CURRICULUM } fro
 export interface Topic {
   id: string;
   title: string;
+  durationSeconds?: number | null;
 }
 
 export interface Chapter {

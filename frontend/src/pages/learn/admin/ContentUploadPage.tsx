@@ -43,6 +43,7 @@ export interface ContentItem {
   contentUrl: string; 
   isFree?: boolean;
   orderIndex?: number;
+  durationSeconds?: number | null;
 }
 
 export function getYoutubeId(url: string): string | null {
@@ -178,10 +179,28 @@ export function ContentUploadPage() {
   const [videoUrl, setVideoUrl] = useState('');
   const [startTimestamp, setStartTimestamp] = useState('');
   const [endTimestamp, setEndTimestamp] = useState('');
+  const [videoDurationInput, setVideoDurationInput] = useState('');
+  const [syncingDurations, setSyncingDurations] = useState(false);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [isVideoFree, setIsVideoFree] = useState<boolean>(true);
   const [isPdfFree, setIsPdfFree] = useState<boolean>(false);
   const [fetchingTitle, setFetchingTitle] = useState<boolean>(false);
+
+  const probeMediaDuration = (url: string) => {
+    if (!url || getYoutubeId(url)) return;
+    if (!/\.(mp4|webm|mov|m4v)(\?|$)/i.test(url) && !url.includes('supabase.co/storage')) return;
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.onloadedmetadata = () => {
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        const secs = Math.round(video.duration);
+        setVideoDurationInput(prev => prev || formatTimestamp(secs));
+      }
+      video.remove();
+    };
+    video.onerror = () => video.remove();
+    video.src = url;
+  };
 
   const handleVideoUrlChange = (newUrl: string) => {
     setVideoUrl(newUrl);
@@ -193,6 +212,7 @@ export function ContentUploadPage() {
     if (extractedEnd > 0 && !endTimestamp) {
       setEndTimestamp(formatTimestamp(extractedEnd));
     }
+    probeMediaDuration(newUrl.trim());
   };
 
   const handleFetchYoutubeTitle = async () => {
@@ -230,6 +250,7 @@ export function ContentUploadPage() {
 
   // Edit State
   const [editingItem, setEditingItem] = useState<ContentItem | null>(null);
+  const [editingDurationInput, setEditingDurationInput] = useState('');
 
   // Preview Modal State
   const [previewItem, setPreviewItem] = useState<ContentItem | null>(null);
@@ -667,20 +688,27 @@ export function ContentUploadPage() {
       const finalVideoUrl = (parsedStart > 0 || parsedEnd > 0)
         ? buildTimestampedUrl(videoUrl.trim(), parsedStart, parsedEnd) 
         : videoUrl.trim();
+      const segmentDuration = parsedEnd > parsedStart ? (parsedEnd - parsedStart) : 0;
+      const manualDuration = parseTimestampToSeconds(videoDurationInput);
+      const resolvedDurationSecs = segmentDuration > 0 ? segmentDuration : manualDuration;
 
       const formData = new URLSearchParams();
       formData.append('title', title.trim());
       formData.append('videoUrl', finalVideoUrl);
       formData.append('isFree', isVideoFree.toString());
+      if (resolvedDurationSecs > 0) {
+        formData.append('durationSeconds', String(resolvedDurationSecs));
+      }
       
-      await api.post(`/learn/admin/content/video/${selectedTopic}`, formData, {
+      const postRes = await api.post(`/learn/admin/content/video/${selectedTopic}`, formData, {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
       });
 
+      const returnedSecs = postRes.data?.durationSeconds;
       const segmentMsg = parsedStart > 0 && parsedEnd > parsedStart
         ? `Video linked for segment ${formatTimestamp(parsedStart)} ➔ ${formatTimestamp(parsedEnd)}!`
-        : parsedStart > 0
-          ? `Video linked with concept start at ${formatTimestamp(parsedStart)}!`
+        : returnedSecs > 0
+          ? `Video lecture linked (${formatTimestamp(returnedSecs)})!`
           : 'Video lecture successfully linked!';
 
       toast.success(segmentMsg);
@@ -689,6 +717,7 @@ export function ContentUploadPage() {
       setVideoUrl('');
       setStartTimestamp('');
       setEndTimestamp('');
+      setVideoDurationInput('');
       setIsVideoFree(true);
       loadExistingItems();
     } catch (err: any) {
@@ -756,19 +785,37 @@ export function ContentUploadPage() {
     if (!editingItem) return;
     
     try {
+      const parsedDur = parseTimestampToSeconds(editingDurationInput);
       await api.put(`/learn/admin/content/${editingItem.id}`, {
         title: editingItem.title,
         videoUrl: editingItem.contentUrl,
-        isFree: editingItem.isFree
+        isFree: editingItem.isFree,
+        durationSeconds: parsedDur > 0 ? parsedDur : null
       });
       toast.success('Content updated successfully');
       setMessage({ type: 'success', text: 'Content updated successfully.' });
       setEditingItem(null);
+      setEditingDurationInput('');
       loadExistingItems();
     } catch (err: any) {
       const errMsg = err.response?.data?.error || err.response?.data?.message || 'Failed to update content';
       toast.error(errMsg);
       setMessage({ type: 'error', text: errMsg });
+    }
+  };
+
+  const handleSyncTopicDurations = async () => {
+    if (!selectedTopic) return;
+    setSyncingDurations(true);
+    try {
+      const res = await api.post(`/learn/admin/content/sync-durations?topicId=${selectedTopic}`);
+      const count = res.data?.updatedCount ?? 0;
+      toast.success(count > 0 ? `Synced exact duration for ${count} video(s)!` : 'All video durations are already up to date.');
+      loadExistingItems();
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || 'Failed to sync video durations');
+    } finally {
+      setSyncingDurations(false);
     }
   };
 
@@ -1247,6 +1294,28 @@ export function ContentUploadPage() {
                     </div>
                   )}
 
+                  {/* Lesson Duration (Auto-detected for YouTube / MP4 or Manual Override) */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-slate-500" />
+                        <span>Lesson Duration (Auto-fetched for YouTube if blank):</span>
+                      </label>
+                      <span className="text-[10px] text-slate-400 font-mono">e.g. 14:30 or 15m</span>
+                    </div>
+                    <input
+                      type="text"
+                      placeholder={
+                        parseTimestampToSeconds(endTimestamp) > parseTimestampToSeconds(startTimestamp)
+                          ? `Auto segment: ${formatTimestamp(parseTimestampToSeconds(endTimestamp) - parseTimestampToSeconds(startTimestamp))}`
+                          : 'Leave blank to auto-detect from YouTube / video file'
+                      }
+                      className="w-full text-xs p-2.5 bg-slate-50 border border-slate-300 rounded-xl outline-none focus:border-indigo-500 focus:bg-white font-mono text-slate-800 transition-all"
+                      value={videoDurationInput}
+                      onChange={(e) => setVideoDurationInput(e.target.value)}
+                    />
+                  </div>
+
                   {/* Access Level Toggle (Free vs Premium) */}
                   <div className="p-3 bg-slate-50/80 border border-slate-200 rounded-xl flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
@@ -1440,13 +1509,27 @@ export function ContentUploadPage() {
                 </h3>
                 <p className="text-xs text-slate-500">Live materials visible to students enrolled in this topic.</p>
               </div>
-              <button 
-                onClick={loadExistingItems} 
-                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-all"
-                title="Refresh materials"
-              >
-                <RefreshCw className={`w-4 h-4 ${itemsLoading || reordering ? 'animate-spin text-indigo-600' : ''}`} />
-              </button>
+              <div className="flex items-center gap-2">
+                {existingItems.some(i => i.type === 'VIDEO' && (!i.durationSeconds || i.durationSeconds <= 0)) && (
+                  <button
+                    type="button"
+                    onClick={handleSyncTopicDurations}
+                    disabled={syncingDurations}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-all cursor-pointer disabled:opacity-50"
+                    title="Auto-detect exact video durations from YouTube / timestamps"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-slate-600" />
+                    <span>{syncingDurations ? 'Syncing...' : 'Sync Video Durations'}</span>
+                  </button>
+                )}
+                <button 
+                  onClick={loadExistingItems} 
+                  className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-all"
+                  title="Refresh materials"
+                >
+                  <RefreshCw className={`w-4 h-4 ${itemsLoading || reordering ? 'animate-spin text-indigo-600' : ''}`} />
+                </button>
+              </div>
             </div>
 
             {/* Search and Filters Bar */}
@@ -1585,16 +1668,28 @@ export function ContentUploadPage() {
                             />
                           </div>
                           {item.type === 'VIDEO' && (
-                            <div>
-                              <label className="block text-[11px] font-bold text-slate-700 mb-1">Video URL:</label>
-                              <input
-                                type="url"
-                                required
-                                value={editingItem.contentUrl}
-                                onChange={(e) => setEditingItem({ ...editingItem, contentUrl: e.target.value })}
-                                className="w-full rounded-lg border border-slate-300 p-2 text-xs font-mono text-slate-800 outline-none focus:border-indigo-500 bg-white"
-                                placeholder="Video URL"
-                              />
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                              <div className="sm:col-span-2">
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">Video URL:</label>
+                                <input
+                                  type="url"
+                                  required
+                                  value={editingItem.contentUrl}
+                                  onChange={(e) => setEditingItem({ ...editingItem, contentUrl: e.target.value })}
+                                  className="w-full rounded-lg border border-slate-300 p-2 text-xs font-mono text-slate-800 outline-none focus:border-indigo-500 bg-white"
+                                  placeholder="Video URL"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">Duration (mm:ss):</label>
+                                <input
+                                  type="text"
+                                  value={editingDurationInput}
+                                  onChange={(e) => setEditingDurationInput(e.target.value)}
+                                  className="w-full rounded-lg border border-slate-300 p-2 text-xs font-mono text-slate-800 outline-none focus:border-indigo-500 bg-white"
+                                  placeholder="Auto if blank"
+                                />
+                              </div>
                             </div>
                           )}
                           <div className="flex items-center gap-2 pt-0.5">
@@ -1672,6 +1767,12 @@ export function ContentUploadPage() {
                                 }`}>
                                   {item.isFree ? 'FREE PREVIEW' : 'PREMIUM'}
                                 </span>
+                                {item.durationSeconds != null && item.durationSeconds > 0 && (
+                                  <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1">
+                                    <Clock className="w-2.5 h-2.5 text-slate-500" />
+                                    <span>{formatTimestamp(item.durationSeconds)}</span>
+                                  </span>
+                                )}
                                 {item.type === 'VIDEO' && getYoutubeStartTime(item.contentUrl) > 0 && (
                                   <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1">
                                     <Clock className="w-2.5 h-2.5 text-rose-600" />
@@ -1706,7 +1807,14 @@ export function ContentUploadPage() {
                             </button>
                             <button 
                               type="button"
-                              onClick={() => setEditingItem(item)}
+                              onClick={() => {
+                                setEditingItem(item);
+                                setEditingDurationInput(
+                                  item.durationSeconds && item.durationSeconds > 0
+                                    ? formatTimestamp(item.durationSeconds)
+                                    : ''
+                                );
+                              }}
                               className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
                               title="Edit Title / URL / Access Level"
                             >

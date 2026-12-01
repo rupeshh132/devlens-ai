@@ -175,6 +175,9 @@ public class AdminCurriculumService {
         topic.setDescription(dto.getDescription());
         topic.setOrderIndex(dto.getOrderIndex() != null ? dto.getOrderIndex() : 0);
         topic.setActive(dto.getIsActive() != null ? dto.getIsActive() : true);
+        if (dto.getDurationSeconds() != null && dto.getDurationSeconds() > 0) {
+            topic.setDurationSeconds(dto.getDurationSeconds());
+        }
 
         LearnTopic saved = topicRepository.save(topic);
         log.info("Admin created Topic: [{}] for Chapter [{}]", saved.getTitle(), saved.getChapterId());
@@ -191,6 +194,9 @@ public class AdminCurriculumService {
         if (dto.getOrderIndex() != null) topic.setOrderIndex(dto.getOrderIndex());
         if (dto.getIsActive() != null) topic.setActive(dto.getIsActive());
         if (dto.getChapterId() != null) topic.setChapterId(dto.getChapterId());
+        if (dto.getDurationSeconds() != null) {
+            topic.setDurationSeconds(dto.getDurationSeconds() > 0 ? dto.getDurationSeconds() : null);
+        }
 
         return topicRepository.save(topic);
     }

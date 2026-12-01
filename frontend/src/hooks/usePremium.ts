@@ -1,5 +1,11 @@
 import { useState, useEffect } from 'react';
-import { fetchLearnProfileCached } from '../lib/learn-api';
+import {
+  fetchLearnProfileCached,
+  getLearnAuthToken,
+  readLocalLearnSubscriptionStatus,
+  resolveLearnSubscriptionStatus,
+  syncLearnSubscriptionStorage,
+} from '../lib/learn-api';
 
 interface PremiumStatus {
   isPremium: boolean;
@@ -9,22 +15,21 @@ interface PremiumStatus {
 }
 
 export function usePremium(): PremiumStatus {
-  const cachedPlan = typeof window !== 'undefined' ? localStorage.getItem('learn_subscription_plan') : null;
-  const cachedUntil = typeof window !== 'undefined' ? localStorage.getItem('learn_subscribed_until') : null;
-  const cachedNotExpired = !cachedUntil || new Date(cachedUntil).getTime() > Date.now();
-  const initialIsPremium = Boolean(cachedPlan && cachedPlan.toUpperCase() !== 'FREE' && cachedNotExpired);
+  const initialLocal = readLocalLearnSubscriptionStatus();
+  const hasCachedPlan =
+    typeof window !== 'undefined' && localStorage.getItem('learn_subscription_plan') !== null;
 
   const [status, setStatus] = useState<PremiumStatus>({
-    isPremium: initialIsPremium,
-    plan: initialIsPremium ? (cachedPlan || 'FREE') : 'FREE',
-    subscribedUntil: cachedUntil,
+    isPremium: initialLocal.isPaid,
+    plan: initialLocal.planName,
+    subscribedUntil: initialLocal.subscribedUntil,
     // If plan is already cached locally, don't block UI behind a loading spinner while refreshing in background
-    loading: cachedPlan === null,
+    loading: !hasCachedPlan,
   });
 
   useEffect(() => {
     let active = true;
-    const token = localStorage.getItem('learn_token') || localStorage.getItem('token');
+    const token = getLearnAuthToken();
     if (!token) {
       setStatus({ isPremium: false, plan: 'FREE', subscribedUntil: null, loading: false });
       return;
@@ -33,36 +38,24 @@ export function usePremium(): PremiumStatus {
     fetchLearnProfileCached()
       .then((data) => {
         if (!active) return;
-        const safeData = data || {};
-        const plan: string = safeData.subscriptionPlan || 'FREE';
-        const subscribedUntil: string | null = safeData.subscribedUntil || null;
-
-        // 1. Check isPaidUser or paidUser boolean flags
-        const isPaidFlag = Boolean(safeData.paidUser ?? safeData.isPaidUser);
-
-        // 2. Check if subscriptionPlan is not FREE and subscribedUntil is in the future
-        const hasActivePlanName = typeof plan === 'string' && plan.trim().toUpperCase() !== 'FREE';
-        const isNotExpired = !subscribedUntil || new Date(subscribedUntil).getTime() > Date.now();
-        const hasValidPlan = hasActivePlanName && isNotExpired;
-
-        const isPremium = isPaidFlag || hasValidPlan;
-
-        localStorage.setItem('learn_subscription_plan', isPremium ? plan : 'FREE');
-        if (subscribedUntil) {
-          localStorage.setItem('learn_subscribed_until', subscribedUntil);
-        } else {
-          localStorage.removeItem('learn_subscribed_until');
-        }
-
-        setStatus({ isPremium, plan: isPremium ? plan : 'FREE', subscribedUntil, loading: false });
+        const resolved = resolveLearnSubscriptionStatus(data);
+        syncLearnSubscriptionStorage(resolved);
+        setStatus({
+          isPremium: resolved.isPaid,
+          plan: resolved.planName,
+          subscribedUntil: resolved.subscribedUntil,
+          loading: false,
+        });
       })
       .catch(() => {
         if (!active) return;
-        const latestCached = localStorage.getItem('learn_subscription_plan');
-        const latestUntil = localStorage.getItem('learn_subscribed_until');
-        const notExp = !latestUntil || new Date(latestUntil).getTime() > Date.now();
-        const hasCached = Boolean(latestCached && latestCached.toUpperCase() !== 'FREE' && notExp);
-        setStatus({ isPremium: hasCached, plan: hasCached ? (latestCached || 'FREE') : 'FREE', subscribedUntil: latestUntil, loading: false });
+        const fallback = readLocalLearnSubscriptionStatus();
+        setStatus({
+          isPremium: fallback.isPaid,
+          plan: fallback.planName,
+          subscribedUntil: fallback.subscribedUntil,
+          loading: false,
+        });
       });
 
     return () => {

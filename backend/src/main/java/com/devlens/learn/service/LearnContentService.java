@@ -1,5 +1,7 @@
 package com.devlens.learn.service;
 
+import com.devlens.learn.dto.SyllabusDurationRequest;
+import com.devlens.learn.dto.SyllabusTopicDurationDto;
 import com.devlens.learn.entity.*;
 import com.devlens.learn.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ public class LearnContentService {
     private final LearnContentItemRepository contentItemRepository;
     private final LearnQuestionRepository questionRepository;
     private final LearnContentRatingRepository contentRatingRepository;
+    private final VideoDurationService videoDurationService;
 
     private static final Set<String> STOP_WORDS = Set.of(
             "the", "of", "and", "in", "a", "an", "to", "for", "with", "on", "part", "unit", "chapter"
@@ -37,14 +40,281 @@ public class LearnContentService {
         return chapterRepository.findBySubjectIdOrderByOrderIndexAsc(subjectId);
     }
 
+    /**
+     * Returns ordered subject -> chapter IDs and chapter -> topic IDs for an entire exam track
+     * in 3 batched queries so Syllabus progress bars track DB topics accurately in real time.
+     */
+    public Map<String, Object> getExamCurriculumIndex(UUID examTypeId) {
+        Map<String, List<String>> subjectChapters = new LinkedHashMap<>();
+        Map<String, List<String>> chapterTopics = new LinkedHashMap<>();
+        if (examTypeId == null) {
+            return Map.of("subjectChapters", subjectChapters, "chapterTopics", chapterTopics);
+        }
+
+        List<LearnSubject> subjects = subjectRepository.findByExamTypeIdOrderByOrderIndexAsc(examTypeId);
+        if (subjects == null || subjects.isEmpty()) {
+            return Map.of("subjectChapters", subjectChapters, "chapterTopics", chapterTopics);
+        }
+
+        List<UUID> subjectIds = new ArrayList<>();
+        for (LearnSubject s : subjects) {
+            subjectChapters.put(s.getId().toString(), new ArrayList<>());
+            subjectIds.add(s.getId());
+        }
+
+        List<LearnChapter> rawChapters = chapterRepository.findBySubjectIdInOrderByOrderIndexAsc(subjectIds);
+        if (rawChapters == null || rawChapters.isEmpty()) {
+            return Map.of("subjectChapters", subjectChapters, "chapterTopics", chapterTopics);
+        }
+
+        List<LearnChapter> chapters = new ArrayList<>(rawChapters);
+        chapters.sort(Comparator.comparingInt(c -> c.getOrderIndex() != null ? c.getOrderIndex() : 0));
+        List<UUID> chapterIds = new ArrayList<>();
+        for (LearnChapter c : chapters) {
+            String chId = c.getId().toString();
+            chapterTopics.put(chId, new ArrayList<>());
+            chapterIds.add(c.getId());
+            if (c.getSubjectId() != null) {
+                subjectChapters.computeIfAbsent(c.getSubjectId().toString(), k -> new ArrayList<>()).add(chId);
+            }
+        }
+
+        List<LearnTopic> rawTopics = topicRepository.findByChapterIdInOrderByOrderIndexAsc(chapterIds);
+        if (rawTopics != null && !rawTopics.isEmpty()) {
+            List<LearnTopic> topics = new ArrayList<>(rawTopics);
+            topics.sort(Comparator.comparingInt(t -> t.getOrderIndex() != null ? t.getOrderIndex() : 0));
+            for (LearnTopic t : topics) {
+                if (t.getChapterId() != null) {
+                    chapterTopics
+                            .computeIfAbsent(t.getChapterId().toString(), k -> new ArrayList<>())
+                            .add(t.getId().toString());
+                }
+            }
+        }
+
+        return Map.of("subjectChapters", subjectChapters, "chapterTopics", chapterTopics);
+    }
+
     public List<LearnTopic> getTopicsByChapter(UUID chapterId) {
-        return topicRepository.findByChapterIdOrderByOrderIndexAsc(chapterId);
+        return hydrateTopicDurations(topicRepository.findByChapterIdOrderByOrderIndexAsc(chapterId));
     }
 
     public List<LearnTopic> getTopicsByChapter(String rawChapterId, String chapterTitle, String subjectName, String classLevel) {
         return resolveChapterEntity(rawChapterId, chapterTitle, subjectName, classLevel)
-                .map(ch -> topicRepository.findByChapterIdOrderByOrderIndexAsc(ch.getId()))
+                .map(ch -> hydrateTopicDurations(topicRepository.findByChapterIdOrderByOrderIndexAsc(ch.getId())))
                 .orElse(Collections.emptyList());
+    }
+
+    private List<LearnTopic> hydrateTopicDurations(List<LearnTopic> topics) {
+        if (topics == null || topics.isEmpty()) return Collections.emptyList();
+        List<UUID> missingDurationTopicIds = topics.stream()
+                .filter(t -> t.getDurationSeconds() == null || t.getDurationSeconds() <= 0)
+                .map(LearnTopic::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (missingDurationTopicIds.isEmpty()) return topics;
+
+        List<LearnContentItem> batchItems = contentItemRepository.findByTopicIdInOrderByOrderIndexAsc(missingDurationTopicIds);
+        if (batchItems == null || batchItems.isEmpty()) return topics;
+
+        if (videoDurationService != null) {
+            videoDurationService.syncMissingVideoDurations(batchItems, 8);
+        }
+        Map<UUID, Integer> sumByTopic = new HashMap<>();
+        for (LearnContentItem item : batchItems) {
+            if (!"VIDEO".equalsIgnoreCase(item.getType()) || item.getTopicId() == null) continue;
+            Integer secs = item.getDurationSeconds();
+            if ((secs == null || secs <= 0) && videoDurationService != null) {
+                secs = videoDurationService.extractUrlSegmentDurationSeconds(item.getContentUrl());
+            }
+            if (secs != null && secs > 0) {
+                sumByTopic.merge(item.getTopicId(), secs, Integer::sum);
+            }
+        }
+        for (LearnTopic t : topics) {
+            if (t.getDurationSeconds() == null || t.getDurationSeconds() <= 0) {
+                Integer computed = sumByTopic.get(t.getId());
+                if (computed != null && computed > 0) {
+                    t.setDurationSeconds(computed);
+                }
+            }
+        }
+        return topics;
+    }
+
+    /**
+     * Resolves real exact durations (VIDEO -> LESSON -> NOTES_READ -> NONE) for a batch of syllabus
+     * chapters & topics (both DB UUIDs and static curriculum IDs) in minimal queries.
+     */
+    public Map<String, SyllabusTopicDurationDto> getSyllabusTopicDurations(SyllabusDurationRequest request) {
+        Map<String, SyllabusTopicDurationDto> result = new LinkedHashMap<>();
+        if (request == null || request.getChapters() == null || request.getChapters().isEmpty()) {
+            return result;
+        }
+
+        List<LearnSubject> candidateSubjects = findCandidateSubjects(request.getClassLevel(), request.getSubjectName());
+        Map<UUID, LearnChapter> chapterMap = new LinkedHashMap<>();
+        for (LearnSubject sub : candidateSubjects) {
+            for (LearnChapter ch : chapterRepository.findBySubjectIdOrderByOrderIndexAsc(sub.getId())) {
+                chapterMap.put(ch.getId(), ch);
+            }
+        }
+        for (SyllabusDurationRequest.ChapterQuery cq : request.getChapters()) {
+            UUID chUuid = parseUuidOrNull(cq.getChapterId());
+            if (chUuid != null && !chapterMap.containsKey(chUuid)) {
+                chapterRepository.findById(chUuid).ifPresent(ch -> chapterMap.put(ch.getId(), ch));
+            }
+        }
+
+        Map<UUID, List<LearnTopic>> topicsByChapter = new LinkedHashMap<>();
+        Map<UUID, LearnTopic> topicsById = new LinkedHashMap<>();
+        for (UUID chId : chapterMap.keySet()) {
+            List<LearnTopic> chTopics = topicRepository.findByChapterIdOrderByOrderIndexAsc(chId);
+            topicsByChapter.put(chId, chTopics);
+            for (LearnTopic t : chTopics) {
+                topicsById.put(t.getId(), t);
+            }
+        }
+        for (SyllabusDurationRequest.ChapterQuery cq : request.getChapters()) {
+            if (cq.getTopics() == null) continue;
+            for (SyllabusDurationRequest.TopicQuery tq : cq.getTopics()) {
+                UUID tUuid = parseUuidOrNull(tq.getTopicId());
+                if (tUuid != null && !topicsById.containsKey(tUuid)) {
+                    topicRepository.findById(tUuid).ifPresent(t -> topicsById.put(t.getId(), t));
+                }
+            }
+        }
+
+        Map<UUID, List<LearnContentItem>> itemsByTopic = new HashMap<>();
+        if (!topicsById.isEmpty()) {
+            List<LearnContentItem> allItems = contentItemRepository.findByTopicIdInOrderByOrderIndexAsc(topicsById.keySet());
+            if (allItems != null) {
+                if (videoDurationService != null) {
+                    videoDurationService.syncMissingVideoDurations(allItems, 12);
+                }
+                for (LearnContentItem item : allItems) {
+                    if (item.getTopicId() != null) {
+                        itemsByTopic.computeIfAbsent(item.getTopicId(), k -> new ArrayList<>()).add(item);
+                    }
+                }
+            }
+        }
+
+        List<LearnChapter> allCandidateChapters = new ArrayList<>(chapterMap.values());
+        for (SyllabusDurationRequest.ChapterQuery cq : request.getChapters()) {
+            if (cq.getTopics() == null) continue;
+            List<LearnChapter> orderedChapters = orderChaptersForQuery(allCandidateChapters, cq);
+
+            for (SyllabusDurationRequest.TopicQuery tq : cq.getTopics()) {
+                if (tq.getTopicId() == null) continue;
+                LearnTopic matched = resolveTopicForDurationQuery(tq, cq, orderedChapters, topicsByChapter, topicsById);
+                result.put(tq.getTopicId(), computeTopicDurationDto(tq.getTopicId(), matched, itemsByTopic));
+            }
+        }
+
+        return result;
+    }
+
+    private UUID parseUuidOrNull(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return UUID.fromString(raw.trim());
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    private List<LearnChapter> orderChaptersForQuery(List<LearnChapter> candidates, SyllabusDurationRequest.ChapterQuery cq) {
+        UUID chUuid = parseUuidOrNull(cq.getChapterId());
+        if (chUuid != null) {
+            for (LearnChapter ch : candidates) {
+                if (ch.getId().equals(chUuid)) {
+                    return List.of(ch);
+                }
+            }
+        }
+        Set<String> chTokens = tokenize(cq.getChapterTitle());
+        if (chTokens.isEmpty() || candidates.isEmpty()) return candidates;
+        List<LearnChapter> sorted = new ArrayList<>(candidates);
+        sorted.sort((a, b) -> Integer.compare(
+                scoreOverlap(chTokens, tokenize(b.getTitle()), cq.getChapterTitle(), b.getTitle()),
+                scoreOverlap(chTokens, tokenize(a.getTitle()), cq.getChapterTitle(), a.getTitle())
+        ));
+        return sorted.subList(0, Math.min(3, sorted.size()));
+    }
+
+    private LearnTopic resolveTopicForDurationQuery(
+            SyllabusDurationRequest.TopicQuery tq,
+            SyllabusDurationRequest.ChapterQuery cq,
+            List<LearnChapter> topChapters,
+            Map<UUID, List<LearnTopic>> topicsByChapter,
+            Map<UUID, LearnTopic> topicsById
+    ) {
+        UUID tUuid = parseUuidOrNull(tq.getTopicId());
+        if (tUuid != null && topicsById.containsKey(tUuid)) {
+            return topicsById.get(tUuid);
+        }
+        Set<String> chTokens = tokenize(cq.getChapterTitle());
+        Set<String> topicTokens = tokenize(tq.getTopicTitle());
+        LearnTopic bestTopic = null;
+        int bestScore = -1;
+        for (LearnChapter ch : topChapters) {
+            int chBonus = scoreOverlap(chTokens, tokenize(ch.getTitle()), cq.getChapterTitle(), ch.getTitle()) * 2;
+            for (LearnTopic t : topicsByChapter.getOrDefault(ch.getId(), Collections.emptyList())) {
+                int tScore = scoreOverlap(topicTokens, tokenize(t.getTitle()), tq.getTopicTitle(), t.getTitle()) * 3 + chBonus;
+                if (tScore > bestScore) {
+                    bestScore = tScore;
+                    bestTopic = t;
+                }
+            }
+        }
+        return bestScore >= 2 ? bestTopic : null;
+    }
+
+    private SyllabusTopicDurationDto computeTopicDurationDto(
+            String requestedTopicId,
+            LearnTopic topic,
+            Map<UUID, List<LearnContentItem>> itemsByTopic
+    ) {
+        if (topic == null) {
+            return new SyllabusTopicDurationDto(requestedTopicId, null, "NONE");
+        }
+        List<LearnContentItem> directItems = itemsByTopic.getOrDefault(topic.getId(), Collections.emptyList());
+
+        int videoSeconds = 0;
+        int notesSeconds = 0;
+        for (LearnContentItem item : directItems) {
+            Integer secs = item.getDurationSeconds();
+            if ("VIDEO".equalsIgnoreCase(item.getType())) {
+                if ((secs == null || secs <= 0) && videoDurationService != null) {
+                    secs = videoDurationService.extractUrlSegmentDurationSeconds(item.getContentUrl());
+                }
+                if (secs != null && secs > 0) {
+                    videoSeconds += secs;
+                }
+            } else if (("NOTES_PDF".equalsIgnoreCase(item.getType()) || "PDF".equalsIgnoreCase(item.getType()) || "ARTICLE".equalsIgnoreCase(item.getType()))
+                    && secs != null && secs > 0) {
+                notesSeconds += secs;
+            }
+        }
+
+        if (videoSeconds > 0) {
+            return new SyllabusTopicDurationDto(requestedTopicId, videoSeconds, "VIDEO");
+        }
+        if (topic.getDurationSeconds() != null && topic.getDurationSeconds() > 0) {
+            return new SyllabusTopicDurationDto(requestedTopicId, topic.getDurationSeconds(), "LESSON");
+        }
+        if (notesSeconds > 0) {
+            return new SyllabusTopicDurationDto(requestedTopicId, notesSeconds, "NOTES_READ");
+        }
+        if (topic.getDescription() != null && !topic.getDescription().isBlank()) {
+            int words = topic.getDescription().trim().split("\\s+").length;
+            if (words >= 25) {
+                int readMins = Math.max(1, (int) Math.ceil(words / 180.0));
+                return new SyllabusTopicDurationDto(requestedTopicId, readMins * 60, "NOTES_READ");
+            }
+        }
+        return new SyllabusTopicDurationDto(requestedTopicId, null, "NONE");
     }
 
     public List<LearnContentItem> getContentItemsByTopic(UUID topicId) {

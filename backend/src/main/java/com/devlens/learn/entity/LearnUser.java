@@ -96,8 +96,12 @@ public class LearnUser {
     private Integer paywallHitCount = 0;
 
     public boolean isPaidUser() {
-        return this.subscriptionPlan != null &&
-               !this.subscriptionPlan.equalsIgnoreCase("FREE") &&
-               (this.subscribedUntil == null || this.subscribedUntil.isAfter(java.time.LocalDateTime.now()));
+        if (this.subscriptionPlan == null || this.subscriptionPlan.trim().equalsIgnoreCase("FREE")) {
+            return false;
+        }
+        if (this.subscribedUntil == null) {
+            return this.subscriptionPlan.trim().equalsIgnoreCase("LIFETIME");
+        }
+        return this.subscribedUntil.isAfter(java.time.LocalDateTime.now());
     }
 }

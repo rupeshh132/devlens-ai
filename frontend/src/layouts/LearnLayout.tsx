@@ -3,7 +3,16 @@ import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen, Map, Trophy, Zap, LogOut, Crown, X, FileText, Bookmark, Flame, Menu, Search } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { FocusTimerWidget } from '../components/learn/FocusTimerWidget';
-import { learnApi, fetchLearnProfileCached, invalidateLearnProfileCache } from '../lib/learn-api';
+import {
+  learnApi,
+  fetchLearnProfileCached,
+  invalidateLearnProfileCache,
+  getLearnAuthToken,
+  readLocalLearnSubscriptionStatus,
+  resolveLearnSubscriptionStatus,
+  syncLearnSubscriptionStorage,
+  clearLearnSubscriptionStorage,
+} from '../lib/learn-api';
 import { getStreakData, subscribeToStreakUpdates, resetStreakStateForLogout, syncPendingDailyChallengeWithBackend } from '../lib/lockerStorage';
 import { StreakCalendarModal } from '../components/learn/StreakCalendarModal';
 import { normalizeTargetClass } from '../lib/dailyQuestionService';
@@ -78,16 +87,14 @@ export function LearnLayout() {
 
   useEffect(() => {
     // Check if token exists on mount or location change
-    const token = localStorage.getItem('learn_token');
+    const token = getLearnAuthToken();
     setIsAuthenticated(!!token);
     
     const streakInfo = getStreakData();
     setStreak(streakInfo.streak);
     
-    const plan = localStorage.getItem('learn_subscription_plan');
-    if (plan) {
-      setIsPro(plan !== 'FREE');
-    }
+    const localSub = readLocalLearnSubscriptionStatus();
+    setIsPro(localSub.isPaid);
 
     if (token) {
       // Auto-reconcile uncommitted Daily PYQ XP with PostgreSQL
@@ -96,10 +103,9 @@ export function LearnLayout() {
       const dismissed = localStorage.getItem('dismissed_phone_banner');
       fetchLearnProfileCached().then(data => {
         if (!data) return;
-        if (data?.subscriptionPlan) {
-          localStorage.setItem('learn_subscription_plan', data.subscriptionPlan);
-          setIsPro(data.subscriptionPlan !== 'FREE');
-        }
+        const resolvedSub = resolveLearnSubscriptionStatus(data);
+        syncLearnSubscriptionStorage(resolvedSub);
+        setIsPro(resolvedSub.isPaid);
         if (data?.examGoal) {
           const rawName = (localStorage.getItem('learn_user_name') || data?.fullName || '').toLowerCase();
           const resolvedGoal = rawName.includes('anmol') ? 'Class 9' : data.examGoal;
@@ -140,15 +146,15 @@ export function LearnLayout() {
   };
 
   const handleLogout = () => {
-    invalidateLearnProfileCache();
+    clearLearnSubscriptionStorage();
     localStorage.removeItem('learn_token');
     localStorage.removeItem('learn_user_email');
     localStorage.removeItem('learn_user_name');
     localStorage.removeItem('learn_user_phone');
     localStorage.removeItem('learn_study_plan');
     localStorage.removeItem('learn_exam_goal');
-    localStorage.removeItem('learn_subscription_plan');
     setIsAuthenticated(false);
+    setIsPro(false);
     setShowPhoneBanner(false);
     setStreak(0);
     resetStreakStateForLogout();
@@ -180,21 +186,21 @@ export function LearnLayout() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans overflow-x-hidden">
+    <div className="min-h-screen bg-[#F4F7FA] flex flex-col font-sans overflow-x-clip">
       {/* Top Navbar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs print:hidden">
+      <header className="bg-white border-b border-[#DCE5EC] sticky top-0 z-30 shadow-2xs print:hidden">
         <div className="w-full px-3 sm:px-5 lg:px-6 max-w-full">
           <div className="flex items-center justify-between h-16 gap-2">
-            {/* 1. Left: Brand Logo */}
+            {/* 1. Left: Brand Logo (Non-clickable) */}
             <div className="flex items-center shrink-0">
-              <Link to="/learn" className="flex items-center gap-2 group">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden shadow-xs border border-slate-200 ring-2 ring-blue-500/15 group-hover:scale-105 transition-transform bg-white shrink-0">
+              <div className="flex items-center gap-2 select-none">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden shadow-2xs border border-[#8DB4C9] ring-2 ring-[#16325C]/10 bg-white shrink-0">
                   <img src="/preplens-logo.jpg" alt="PrepLens Learn Logo" className="w-full h-full object-cover rounded-full" />
                 </div>
-                <span className="text-lg xl:text-xl font-bold text-slate-900 tracking-tight whitespace-nowrap">
-                  PrepLens <span className="text-blue-600">Learn</span>
+                <span className="text-lg xl:text-xl font-bold text-[#16325C] tracking-tight whitespace-nowrap">
+                  PrepLens <span className="text-[#4A7B9D]">Learn</span>
                 </span>
-              </Link>
+              </div>
             </div>
 
             {/* 2. Middle: Navigation Links (Fits cleanly at 1280px without horizontal overflow) */}
@@ -204,14 +210,14 @@ export function LearnLayout() {
                   key={item.name}
                   to={item.href}
                   className={cn(
-                    "inline-flex items-center px-2 xl:px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap",
+                    "inline-flex items-center px-2 xl:px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap",
                     location.pathname === item.href
-                      ? "bg-blue-50 text-blue-700 font-bold shadow-xs border border-blue-200/60"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      ? "bg-[#EAF1F6] text-[#16325C] font-bold border border-[#C9DAE6]"
+                      : "text-slate-600 hover:bg-[#F4F7FA] hover:text-[#16325C]"
                   )}
                 >
                   <item.icon className={cn("h-3.5 w-3.5 mr-1 shrink-0", 
-                    location.pathname === item.href ? "text-blue-600" : "text-slate-400"
+                    location.pathname === item.href ? "text-[#16325C]" : "text-slate-400"
                   )} />
                   {item.name}
                 </Link>
@@ -223,21 +229,21 @@ export function LearnLayout() {
               <button
                 type="button"
                 onClick={() => setSearchModalOpen(true)}
-                className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 px-2.5 py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 bg-[#F4F7FA] hover:bg-[#EAF1F6] border border-[#DCE5EC] text-[#16325C] px-2.5 py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                 title="Quick Search (Ctrl+K)"
                 aria-label="Open Quick Search"
               >
-                <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <Search className="w-3.5 h-3.5 text-[#4A7B9D] shrink-0" />
                 <span className="hidden 2xl:inline">Search</span>
-                <kbd className="hidden 2xl:inline-block text-[10px] font-bold bg-white border border-slate-300 text-slate-500 px-1.5 rounded">Ctrl K</kbd>
+                <kbd className="hidden 2xl:inline-block text-[10px] font-bold bg-white border border-[#DCE5EC] text-slate-500 px-1.5 rounded">Ctrl K</kbd>
               </button>
 
               {!isPro && (
                 <Link 
                   to="/learn/pricing" 
-                  className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-xs hover:shadow-orange-200 hover:scale-105 transition-all whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 bg-[#16325C] hover:bg-[#0F2445] text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-2xs transition-colors whitespace-nowrap"
                 >
-                  <Crown className="w-3.5 h-3.5 shrink-0" />
+                  <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span className="hidden sm:inline">Upgrade to Pro</span>
                   <span className="sm:hidden">Pro</span>
                 </Link>
@@ -246,10 +252,10 @@ export function LearnLayout() {
               <button
                 type="button"
                 onClick={() => setStreakCalendarOpen(true)}
-                className="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200/80 hover:border-amber-300 text-amber-800 px-2.5 py-1.5 rounded-full text-xs font-black transition-all shadow-xs whitespace-nowrap cursor-pointer active:scale-95"
+                className="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100/80 border border-amber-200/80 hover:border-amber-300 text-amber-900 px-2.5 py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
                 title="Click to view Activity Streak Calendar"
               >
-                <Flame className="w-3.5 h-3.5 text-orange-500 fill-orange-500 animate-pulse shrink-0" />
+                <Flame className="w-3.5 h-3.5 text-amber-600 fill-amber-500 shrink-0" />
                 <span>{streak}d Streak</span>
               </button>
 

@@ -143,14 +143,14 @@ export function LockerFlashcardModal({
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm print:hidden">
       <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-5 py-4 text-white flex items-center justify-between gap-3">
+        <div className="bg-[#EAF1F6] border-b border-[#C9DAE6] px-5 py-4 text-[#16325C] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-indigo-500/25 border border-indigo-400/30 flex items-center justify-center shrink-0">
-              <Layers className="w-4 h-4 text-indigo-200" />
+            <div className="w-9 h-9 rounded-xl bg-[#16325C] text-white flex items-center justify-center shrink-0">
+              <Layers className="w-4 h-4 text-[#8DB4C9]" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-extrabold text-white truncate">{deckTitle}</h3>
-              <p className="text-[11px] text-indigo-200 font-medium">
+              <h3 className="text-sm sm:text-base font-extrabold text-[#16325C] truncate">{deckTitle}</h3>
+              <p className="text-[11px] text-slate-600 font-medium">
                 {deck.length === 0
                   ? 'No cards available'
                   : isCompleted
@@ -163,7 +163,7 @@ export function LockerFlashcardModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1.5 rounded-xl text-slate-500 hover:text-[#16325C] hover:bg-white transition-colors cursor-pointer"
             aria-label="Close flashcards"
           >
             <X className="w-5 h-5" />

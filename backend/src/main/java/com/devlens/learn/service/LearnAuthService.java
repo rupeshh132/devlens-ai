@@ -89,7 +89,9 @@ public class LearnAuthService {
                 .token(token)
                 .email(user.getEmail())
                 .fullName(user.getFullName())
-                .subscriptionPlan(user.getSubscriptionPlan())
+                .subscriptionPlan(user.isPaidUser() ? user.getSubscriptionPlan() : "FREE")
+                .isPaidUser(user.isPaidUser())
+                .subscribedUntil(user.getSubscribedUntil())
                 .examGoal(user.getExamGoal())
                 .build();
     }

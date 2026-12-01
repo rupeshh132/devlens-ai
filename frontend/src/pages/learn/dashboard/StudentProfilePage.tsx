@@ -81,15 +81,14 @@ function AdvancedAnalyticsWidget({ isPremium, testsTaken, examGoal }: { isPremiu
 
   if (isPremium && testsTaken === 0) {
     return (
-      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-8 text-center relative overflow-hidden group">
-        <div className="absolute inset-0 bg-gradient-to-br from-indigo-50/50 to-purple-50/50 opacity-0 group-hover:opacity-100 transition-opacity" />
-        <div className="relative z-10 flex flex-col items-center justify-center">
-          <div className="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mb-4">
-            <BrainCircuit className="w-8 h-8" />
+      <div className="bg-white rounded-2xl border border-[#DCE5EC] shadow-xs p-8 text-center">
+        <div className="flex flex-col items-center justify-center">
+          <div className="w-14 h-14 bg-[#EAF1F6] border border-[#C9DAE6] text-[#16325C] rounded-2xl flex items-center justify-center mb-3.5">
+            <BrainCircuit className="w-7 h-7 text-[#4A7B9D]" />
           </div>
-          <h3 className="text-xl font-bold text-slate-900 mb-2">Deep Weakness Analytics</h3>
-          <p className="text-slate-500 max-w-sm mx-auto font-medium">
-            Take your first Mock Test to allow our AI engine to analyze your strengths and weaknesses!
+          <h3 className="text-lg font-extrabold text-[#16325C] mb-1.5">Deep Weakness Analytics</h3>
+          <p className="text-slate-600 text-sm max-w-md mx-auto">
+            Take your first Mock Test to unlock your topic-level accuracy heatmap and custom remedial practice sets.
           </p>
         </div>
       </div>
@@ -97,78 +96,99 @@ function AdvancedAnalyticsWidget({ isPremium, testsTaken, examGoal }: { isPremiu
   }
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden relative">
-      <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 bg-purple-100 rounded-xl flex items-center justify-center">
-            <BrainCircuit className="w-5 h-5 text-purple-600" />
+    <div className="bg-white rounded-2xl border border-[#DCE5EC] shadow-xs overflow-hidden">
+      <div className="px-5 sm:px-6 py-4 border-b border-[#C9DAE6] flex flex-wrap items-center justify-between gap-3 bg-[#EAF1F6]/70">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-white border border-[#C9DAE6] rounded-xl flex items-center justify-center shrink-0">
+            <BrainCircuit className="w-5 h-5 text-[#16325C]" />
           </div>
           <div>
-            <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <h3 className="text-base sm:text-lg font-extrabold text-[#16325C] flex items-center gap-2">
               Deep Weakness Analytics
-              <span className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[10px] px-2 py-0.5 rounded-full font-bold uppercase">Pro</span>
+              <span className="bg-[#16325C] text-amber-300 text-[10px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider">Pro</span>
             </h3>
-            <p className="text-xs text-slate-500 font-medium">AI-driven analysis of your test attempts</p>
+            <p className="text-xs text-slate-600 font-medium">Topic accuracy heatmap & targeted remedial drills</p>
           </div>
         </div>
       </div>
 
-      <div className="p-6 relative">
-        {!isPremium && (
-          <div className="absolute inset-0 bg-white/60 backdrop-blur-md z-10 flex flex-col items-center justify-center p-6 text-center">
-            <div className="bg-white p-6 rounded-2xl shadow-xl border border-slate-200 max-w-sm">
-              <Trophy className="w-12 h-12 text-amber-500 mx-auto mb-3" />
-              <h4 className="text-lg font-bold text-slate-900 mb-2">Unlock Pro Analytics</h4>
-              <p className="text-sm text-slate-500 mb-4">Upgrade to Premium to see your real skill heatmap and generate custom AI practice sets for your weak topics.</p>
-              <a href="/learn/pricing" className="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-6 py-2.5 rounded-xl font-bold w-full block shadow-lg hover:scale-105 transition-transform">
-                Upgrade to Pro
+      <div className="p-5 sm:p-6">
+        {!isPremium ? (
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+            {/* Clean Structured Capability Highlights (No Blurry Placeholder Slabs) */}
+            <div className="md:col-span-7 space-y-2.5">
+              <div className="flex items-start gap-3 p-3.5 rounded-xl bg-[#F4F7FA] border border-[#DCE5EC]">
+                <div className="w-8 h-8 rounded-lg bg-white border border-[#C9DAE6] flex items-center justify-center shrink-0">
+                  <Target className="w-4 h-4 text-[#16325C]" />
+                </div>
+                <div>
+                  <p className="text-xs sm:text-sm font-bold text-[#16325C]">Chapter & Topic Accuracy Heatmap</p>
+                  <p className="text-xs text-slate-600 mt-0.5">Pinpoints exact weak and critical concepts across your mock test attempts.</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-3.5 rounded-xl bg-[#F4F7FA] border border-[#DCE5EC]">
+                <div className="w-8 h-8 rounded-lg bg-white border border-[#C9DAE6] flex items-center justify-center shrink-0">
+                  <BrainCircuit className="w-4 h-4 text-[#4A7B9D]" />
+                </div>
+                <div>
+                  <p className="text-xs sm:text-sm font-bold text-[#16325C]">Custom AI Remedial Drills</p>
+                  <p className="text-xs text-slate-600 mt-0.5">Generate instant targeted practice questions specifically for your lowest-scoring chapters.</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-3.5 rounded-xl bg-[#F4F7FA] border border-[#DCE5EC]">
+                <div className="w-8 h-8 rounded-lg bg-white border border-[#C9DAE6] flex items-center justify-center shrink-0">
+                  <Zap className="w-4 h-4 text-amber-600" />
+                </div>
+                <div>
+                  <p className="text-xs sm:text-sm font-bold text-[#16325C]">Exam-Calibrated Improvement Plan</p>
+                  <p className="text-xs text-slate-600 mt-0.5">Prioritize high-weightage {examGoal || 'exam'} topics where accuracy gains lift scores fastest.</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Clean Executive Upgrade Box */}
+            <div className="md:col-span-5 bg-[#F4F7FA] border border-[#C9DAE6] rounded-2xl p-5 text-center space-y-3">
+              <div className="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+                <Trophy className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-base font-extrabold text-[#16325C]">Unlock Pro Analytics</h4>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  See your live topic heatmap and generate unlimited custom AI weakness drills.
+                </p>
+              </div>
+              <a
+                href="/learn/pricing"
+                className="inline-flex items-center justify-center gap-2 bg-[#16325C] hover:bg-[#0F2445] text-white px-5 py-2.5 rounded-xl text-xs font-bold w-full transition-colors shadow-xs"
+              >
+                <span>Upgrade to Pro</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </a>
             </div>
           </div>
-        )}
-
-        {loading ? (
+        ) : loading ? (
           <div className="py-8 flex flex-col items-center justify-center gap-3 text-slate-500">
-            <Loader2 className="w-8 h-8 animate-spin text-purple-600" />
+            <Loader2 className="w-7 h-7 animate-spin text-[#16325C]" />
             <p className="text-sm font-medium">Analyzing your test performance across topics...</p>
           </div>
-        ) : isPremium && heatmap.length === 0 ? (
+        ) : heatmap.length === 0 ? (
           <div className="text-center py-8 text-slate-500 font-medium">
-            <BrainCircuit className="w-10 h-10 text-indigo-400 mx-auto mb-2 opacity-60" />
+            <BrainCircuit className="w-10 h-10 text-[#4A7B9D] mx-auto mb-2 opacity-70" />
             <p className="text-sm">Complete your submitted mock tests to generate topic-level analytics.</p>
           </div>
         ) : (
-          <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${!isPremium ? 'opacity-30 pointer-events-none filter blur-[2px]' : ''}`}>
-            {(isPremium ? heatmap : (
-              /neet|bio/i.test(examGoal || '')
-                ? [
-                    { topic: "Human Physiology", accuracy: 86, status: "STRONG", color: "#10b981", totalQuestions: 22, correctQuestions: 19 },
-                    { topic: "Genetics & Evolution", accuracy: 35, status: "CRITICAL", color: "#e11d48", totalQuestions: 14, correctQuestions: 5 },
-                    { topic: "Organic Mechanisms", accuracy: 52, status: "WEAK", color: "#f43f5e", totalQuestions: 15, correctQuestions: 8 },
-                    { topic: "Electrostatics", accuracy: 74, status: "GOOD", color: "#3b82f6", totalQuestions: 12, correctQuestions: 9 }
-                  ]
-                : /jee/i.test(examGoal || '')
-                ? [
-                    { topic: "Electrostatics & Gauss Law", accuracy: 85, status: "STRONG", color: "#10b981", totalQuestions: 20, correctQuestions: 17 },
-                    { topic: "Rotational Motion", accuracy: 30, status: "CRITICAL", color: "#e11d48", totalQuestions: 10, correctQuestions: 3 },
-                    { topic: "Definite Integration", accuracy: 55, status: "WEAK", color: "#f43f5e", totalQuestions: 12, correctQuestions: 6 },
-                    { topic: "Chemical Bonding", accuracy: 75, status: "GOOD", color: "#3b82f6", totalQuestions: 12, correctQuestions: 9 }
-                  ]
-                : [
-                    { topic: "Algebra & Quadratics", accuracy: 85, status: "STRONG", color: "#10b981", totalQuestions: 20, correctQuestions: 17 },
-                    { topic: "Trigonometry", accuracy: 30, status: "CRITICAL", color: "#e11d48", totalQuestions: 10, correctQuestions: 3 },
-                    { topic: "Light & Optics", accuracy: 55, status: "WEAK", color: "#f43f5e", totalQuestions: 12, correctQuestions: 6 },
-                    { topic: "Chemical Reactions", accuracy: 75, status: "GOOD", color: "#3b82f6", totalQuestions: 8, correctQuestions: 6 }
-                  ]
-            )).map((item, idx) => (
-              <div key={idx} className="border border-slate-200 rounded-2xl p-4 flex flex-col justify-between bg-slate-50/60 hover:bg-slate-50 transition-colors">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {heatmap.map((item, idx) => (
+              <div key={idx} className="border border-[#DCE5EC] rounded-xl p-4 flex flex-col justify-between bg-[#F4F7FA]/60 hover:bg-[#F4F7FA] transition-colors">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex flex-col">
-                    <span className="font-bold text-slate-800 text-sm">{item.topic}</span>
+                    <span className="font-bold text-[#16325C] text-sm">{item.topic}</span>
                     <div className="flex items-center gap-2 mt-0.5">
                       <span className="text-xs font-semibold" style={{color: item.color}}>{item.status} ({item.accuracy}%)</span>
                       {item.totalQuestions > 0 && (
-                        <span className="text-[11px] text-slate-400 font-medium">
+                        <span className="text-[11px] text-slate-500 font-medium">
                           • {item.correctQuestions}/{item.totalQuestions} correct
                         </span>
                       )}
@@ -178,7 +198,7 @@ function AdvancedAnalyticsWidget({ isPremium, testsTaken, examGoal }: { isPremiu
                     <button
                       onClick={() => generatePractice(item.topic)}
                       disabled={generatingTopic === item.topic}
-                      className="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-slate-800 disabled:opacity-50 flex items-center gap-1.5 shadow-sm"
+                      className="bg-[#16325C] hover:bg-[#0F2445] text-white text-xs font-bold px-3 py-1.5 rounded-lg disabled:opacity-50 flex items-center gap-1.5 shadow-2xs cursor-pointer"
                     >
                       {generatingTopic === item.topic ? (
                         <>
@@ -210,20 +230,20 @@ function AdvancedAnalyticsWidget({ isPremium, testsTaken, examGoal }: { isPremiu
         )}
 
         {showPractice && (
-          <div className="mt-6 p-5 bg-indigo-50 border border-indigo-100 rounded-2xl animate-in fade-in">
+          <div className="mt-5 p-5 bg-[#EAF1F6] border border-[#C9DAE6] rounded-2xl animate-in fade-in">
             <div className="flex justify-between items-center mb-3">
-              <h4 className="font-bold text-indigo-950 flex items-center gap-2">
-                <BrainCircuit className="w-4 h-4 text-indigo-600" />
+              <h4 className="font-bold text-[#16325C] flex items-center gap-2">
+                <BrainCircuit className="w-4 h-4 text-[#4A7B9D]" />
                 Custom AI Practice Set: {showPractice.topic}
               </h4>
               <button
                 onClick={() => setShowPractice(null)}
-                className="text-indigo-400 hover:text-indigo-700 p-1 rounded-lg"
+                className="text-slate-500 hover:text-[#16325C] p-1 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-sm text-indigo-900/90 whitespace-pre-wrap font-mono bg-white/70 p-4 rounded-xl border border-indigo-100/60 max-h-80 overflow-y-auto">
+            <div className="text-sm text-slate-800 whitespace-pre-wrap font-mono bg-white p-4 rounded-xl border border-[#DCE5EC] max-h-80 overflow-y-auto">
               {showPractice.q}
             </div>
           </div>
@@ -284,23 +304,23 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
   };
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-      <div className="p-6 border-b border-slate-100 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="bg-white rounded-2xl border border-[#DCE5EC] shadow-xs overflow-hidden">
+      <div className="p-5 sm:p-6 border-b border-[#C9DAE6] bg-[#EAF1F6] text-[#16325C] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 mb-1.5">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-white text-[#16325C] border border-[#C9DAE6] mb-1.5">
             {examGoal} Analytics Engine
           </span>
-          <h3 className="text-lg font-extrabold tracking-tight text-white">Rank Predictor, Subject Split & Mistake Auto-Heal</h3>
+          <h3 className="text-lg font-extrabold tracking-tight text-[#16325C]">Rank Predictor, Subject Split & Mistake Recovery</h3>
         </div>
         {summary?.completedTests > 0 && pred && (
           <div className="flex items-center gap-2 shrink-0">
-            <div className="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-right">
-              <div className="text-[10px] uppercase tracking-wider text-indigo-200 font-bold">Projected Score</div>
-              <div className="text-sm font-black text-white">{pred.scaledScore} / {pred.officialMaxMarks}</div>
+            <div className="px-3 py-1.5 rounded-xl bg-white border border-[#DCE5EC] text-right">
+              <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Projected Score</div>
+              <div className="text-sm font-extrabold text-[#16325C]">{pred.scaledScore} / {pred.officialMaxMarks}</div>
             </div>
-            <div className="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-right">
-              <div className="text-[10px] uppercase tracking-wider text-emerald-200 font-bold">Est. Percentile</div>
-              <div className="text-sm font-black text-emerald-300">{pred.predictedPercentile}</div>
+            <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-right">
+              <div className="text-[10px] uppercase tracking-wider text-emerald-700 font-bold">Est. Percentile</div>
+              <div className="text-sm font-extrabold text-emerald-800">{pred.predictedPercentile}</div>
             </div>
           </div>
         )}
@@ -309,7 +329,7 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
       <div className="p-6 space-y-6">
         {loading ? (
           <div className="py-6 flex items-center justify-center gap-2 text-sm text-slate-500">
-            <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+            <Loader2 className="w-5 h-5 animate-spin text-[#16325C]" />
             <span>Computing percentile projection & mistake patterns...</span>
           </div>
         ) : !summary || summary.completedTests === 0 ? (
@@ -320,7 +340,7 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
             <button
               type="button"
               onClick={() => navigate('/learn/tests')}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#16325C] hover:bg-[#0F2445] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
             >
               Launch First {examGoal} Mock <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -329,8 +349,8 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
           <>
             {pred && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/80">
-                  <div className="text-[11px] font-bold uppercase text-indigo-700">Avg Predicted AIR Band</div>
+                <div className="p-4 rounded-2xl bg-[#EAF1F6]/70 border border-[#C9DAE6]">
+                  <div className="text-[11px] font-bold uppercase text-[#16325C]">Avg Predicted AIR Band</div>
                   <div className="text-lg font-black text-slate-900 mt-1">{pred.predictedRankBand}</div>
                   <div className="text-xs text-slate-600 mt-0.5">{pred.targetZone}</div>
                 </div>
@@ -362,14 +382,14 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">Subject-Wise Score & Accuracy Split</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {subjects.map((st: any) => (
-                    <div key={st.subject} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div key={st.subject} className="p-3.5 rounded-2xl bg-[#F4F7FA] border border-[#DCE5EC] space-y-2">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-extrabold text-slate-900">{st.subject}</span>
-                        <span className="font-bold text-indigo-700">{st.netScore}/{st.maxMarks} Marks</span>
+                        <span className="font-extrabold text-[#16325C]">{st.subject}</span>
+                        <span className="font-bold text-[#4A7B9D]">{st.netScore}/{st.maxMarks} Marks</span>
                       </div>
                       <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-indigo-600 rounded-full transition-all"
+                          className="h-full bg-[#16325C] rounded-full transition-all"
                           style={{ width: `${Math.min(100, Math.max(0, st.accuracy || 0))}%` }}
                         />
                       </div>
@@ -384,10 +404,10 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
             )}
 
             {summary?.timeAutopsy && (Number(summary.timeAutopsy.totalNegativeMarksLost || 0) > 0 || Number(summary.timeAutopsy.fastWrongCount || 0) > 0) && (
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-50/80 via-slate-50 to-rose-50/70 border border-indigo-200/80 space-y-2.5">
+              <div className="p-4 rounded-2xl bg-[#EAF1F6]/70 border border-[#C9DAE6] space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-indigo-900">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#16325C]">
                       What-If Score Simulator & Time-Trap Autopsy
                     </h4>
                     <p className="text-xs text-slate-600 mt-0.5">
@@ -421,17 +441,17 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                    <History className="w-3.5 h-3.5 text-indigo-600" /> Recent Attempt History
+                    <History className="w-3.5 h-3.5 text-[#4A7B9D]" /> Recent Attempt History
                   </h4>
                   <button
                     type="button"
                     onClick={() => navigate('/learn/tests')}
-                    className="text-xs font-bold text-indigo-600 hover:text-indigo-800"
+                    className="text-xs font-bold text-[#16325C] hover:text-[#4A7B9D] cursor-pointer"
                   >
                     All Tests →
                   </button>
                 </div>
-                <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-slate-50/50 overflow-hidden">
+                <div className="divide-y divide-slate-100 rounded-2xl border border-[#DCE5EC] bg-[#F4F7FA]/50 overflow-hidden">
                   {history.slice(0, 5).map((h: any, idx: number) => {
                     const maxMarks = h.maxMarks ?? h.totalMarks ?? 0;
                     const pct = typeof h.percentage === 'number'
@@ -443,7 +463,7 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <p className="font-bold text-slate-900 truncate">{h.testTitle || h.title || 'Mock Assessment'}</p>
                           {(h.attemptNumber || 1) > 1 && (
-                            <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+                            <span className="px-1.5 py-0.5 rounded bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6] text-[10px] font-bold">
                               Attempt #{h.attemptNumber}
                             </span>
                           )}
@@ -468,7 +488,7 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
                         <button
                           type="button"
                           onClick={() => navigate(`/learn/test/${h.testId}`)}
-                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-indigo-600 hover:bg-indigo-50 font-bold transition-colors"
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#C9DAE6] text-[#16325C] hover:bg-[#EAF1F6] font-bold transition-colors cursor-pointer"
                         >
                           Retake / Open <ExternalLink className="w-3 h-3" />
                         </button>
@@ -731,8 +751,8 @@ export function StudentProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
+      <div className="flex justify-center items-center min-h-[60vh]">
+        <Loader2 className="w-8 h-8 animate-spin text-[#16325C]" />
       </div>
     );
   }
@@ -751,19 +771,19 @@ export function StudentProfilePage() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-900 font-sans">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 text-slate-900 font-sans">
       <WeeklyDigestModal isOpen={weeklyDigestOpen} onClose={() => setWeeklyDigestOpen(false)} />
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Student Profile</h1>
-          <p className="text-slate-500 text-sm mt-1">Manage your personal details, academic progress, and subscription history.</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#16325C] tracking-tight">Student Profile</h1>
+          <p className="text-slate-600 text-sm mt-0.5">Manage your personal details, academic progress, and subscription history.</p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap shrink-0">
           <button
             type="button"
             onClick={() => setWeeklyDigestOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#16325C] hover:bg-[#0F2445] text-white shadow-xs transition-colors whitespace-nowrap cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>Weekly Digest Report</span>
@@ -772,9 +792,9 @@ export function StudentProfilePage() {
             type="button"
             onClick={() => fetchProfile(true)}
             disabled={isSyncing}
-            className="inline-flex items-center gap-2 self-start sm:self-auto px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-60 shadow-xs transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 self-start sm:self-auto px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-[#C9DAE6] text-[#16325C] hover:bg-[#EAF1F6] disabled:opacity-60 shadow-2xs transition-colors whitespace-nowrap cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-indigo-600' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-[#4A7B9D]' : 'text-[#4A7B9D]'}`} />
             <span>{isSyncing ? 'Syncing...' : 'Refresh Profile'}</span>
           </button>
         </div>
@@ -808,31 +828,31 @@ export function StudentProfilePage() {
         
         {/* Left Column - Personal Details & Plan */}
         <div className="lg:col-span-1 space-y-6">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+          <div className="bg-white rounded-2xl border border-[#DCE5EC] shadow-xs p-6">
             <div className="flex flex-col items-center">
-              <div className="w-24 h-24 bg-gradient-to-br from-indigo-600 to-violet-700 border-2 border-indigo-200/80 rounded-full flex items-center justify-center mb-4 shadow-md text-white text-2xl font-black tracking-tight select-none">
+              <div className="w-20 h-20 bg-[#16325C] border-4 border-[#EAF1F6] rounded-full flex items-center justify-center mb-3.5 shadow-xs text-white text-xl font-extrabold tracking-tight select-none">
                 {(() => {
                   const raw = (profile?.fullName || 'S').trim();
                   const parts = raw.split(/\s+/).filter(Boolean);
                   if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-                  return raw.slice(0, 2).toUpperCase() || <User className="w-10 h-10" />;
+                  return raw.slice(0, 2).toUpperCase() || <User className="w-9 h-9" />;
                 })()}
               </div>
               {isEditingProfile ? (
-                <div className="w-full mt-1 flex items-center gap-1.5 bg-indigo-50/70 p-2 rounded-xl border border-indigo-200/80">
+                <div className="w-full mt-1 flex items-center gap-1.5 bg-[#EAF1F6]/70 p-2 rounded-xl border border-[#C9DAE6]">
                   <input
                     type="text"
                     maxLength={60}
                     value={nameInput}
                     onChange={e => setNameInput(e.target.value)}
                     placeholder="Your full name"
-                    className="flex-1 min-w-0 text-sm bg-white border border-slate-200 px-2.5 py-1 rounded-lg outline-none focus:border-indigo-500 font-medium"
+                    className="flex-1 min-w-0 text-sm bg-white border border-[#C9DAE6] px-2.5 py-1 rounded-lg outline-none focus:border-[#16325C] font-medium"
                   />
                   <button
                     type="button"
                     onClick={handleSaveProfileDetails}
                     disabled={isSavingProfile}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white p-1.5 rounded-lg disabled:opacity-50"
+                    className="bg-[#16325C] hover:bg-[#0F2445] text-white p-1.5 rounded-lg disabled:opacity-50 cursor-pointer"
                     title="Save Name"
                   >
                     {isSavingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
@@ -840,7 +860,7 @@ export function StudentProfilePage() {
                   <button
                     type="button"
                     onClick={() => { setIsEditingProfile(false); setNameInput(profile?.fullName || ''); }}
-                    className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg"
+                    className="text-slate-500 hover:text-[#16325C] p-1.5 rounded-lg cursor-pointer"
                     title="Cancel"
                   >
                     <X className="w-4 h-4" />
@@ -848,14 +868,14 @@ export function StudentProfilePage() {
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5 justify-center">
-                  <h2 className="text-xl font-extrabold text-slate-900">{profile?.fullName}</h2>
+                  <h2 className="text-xl font-extrabold text-[#16325C]">{profile?.fullName?.trim() || 'Student'}</h2>
                   <button
                     type="button"
                     onClick={() => {
                       setNameInput(profile?.fullName || '');
                       setIsEditingProfile(true);
                     }}
-                    className="p-1 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                    className="p-1 text-slate-400 hover:text-[#16325C] hover:bg-[#EAF1F6] rounded-lg transition-colors cursor-pointer"
                     title="Edit name"
                   >
                     <Pencil className="w-3.5 h-3.5" />
@@ -863,55 +883,60 @@ export function StudentProfilePage() {
                 </div>
               )}
               
-              <div className="flex items-center gap-2 mt-2 flex-wrap justify-center">
-                <span className={`px-3 py-1 text-xs font-extrabold rounded-full ${
+              <div className="flex items-center gap-2 mt-2.5 flex-wrap justify-center">
+                <span className={`px-3 py-1 text-xs font-bold rounded-full inline-flex items-center gap-1.5 ${
                   isPremium
-                    ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                    ? 'bg-amber-100 text-amber-900 border border-amber-300'
                     : isPlanExpired
                     ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                    : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                    : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                 }`}>
-                  {isPremium ? '👑 Premium Member' : isPlanExpired ? '⏱️ Plan Expired · Free' : '🟢 Active Student'}
+                  <span className={`w-1.5 h-1.5 rounded-full ${isPremium ? 'bg-amber-600' : isPlanExpired ? 'bg-rose-600' : 'bg-emerald-600'}`} />
+                  {isPremium ? 'Premium Member' : isPlanExpired ? 'Plan Expired · Free' : 'Active Student'}
                 </span>
-                <span className="px-3 py-1 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-full border border-indigo-200/80 flex items-center gap-1">
+                <span className="px-3 py-1 bg-[#EAF1F6] text-[#16325C] text-xs font-bold rounded-full border border-[#C9DAE6] flex items-center gap-1">
                   <Zap className="w-3 h-3 text-amber-500 fill-amber-500" />
                   {profile?.xpPoints ?? 0} XP
                 </span>
               </div>
             </div>
 
-            <div className="mt-8 space-y-4 border-t border-slate-100 pt-6">
+            <div className="mt-6 space-y-3 border-t border-[#E2ECF3] pt-5">
               <div className="flex items-center text-sm">
-                <Mail className="w-5 h-5 text-slate-400 mr-3 flex-shrink-0" />
-                <span className="text-slate-700 font-medium truncate">{profile?.email}</span>
+                <div className="w-8 h-8 rounded-lg bg-[#F4F7FA] border border-[#DCE5EC] flex items-center justify-center mr-3 shrink-0">
+                  <Mail className="w-4 h-4 text-[#4A7B9D]" />
+                </div>
+                <span className="text-slate-700 font-medium truncate">
+                  {profile?.email || <span className="text-slate-400 italic">Not signed in</span>}
+                </span>
               </div>
 
               {/* Phone / WhatsApp */}
               <div className="text-sm">
                 {isEditingPhone ? (
-                  <div className="space-y-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                    <label className="text-xs font-semibold text-slate-600 block">WhatsApp / Mobile Number</label>
+                  <div className="space-y-2 bg-[#F4F7FA] p-2.5 rounded-xl border border-[#DCE5EC]">
+                    <label className="text-xs font-semibold text-[#16325C] block">WhatsApp / Mobile Number</label>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-medium text-slate-500 bg-white border border-slate-200 px-2 py-1.5 rounded-lg">+91</span>
+                      <span className="text-xs font-medium text-slate-600 bg-white border border-[#DCE5EC] px-2 py-1.5 rounded-lg">+91</span>
                       <input
                         type="tel"
                         maxLength={10}
                         placeholder="10-digit number"
                         value={phoneInput}
                         onChange={e => setPhoneInput(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                        className="flex-1 text-sm bg-white border border-slate-200 px-2 py-1 rounded-lg outline-none focus:border-indigo-500"
+                        className="flex-1 text-sm bg-white border border-[#C9DAE6] px-2 py-1 rounded-lg outline-none focus:border-[#16325C]"
                       />
                       <button
                         onClick={handleSavePhone}
                         disabled={isSavingPhone}
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white p-1.5 rounded-lg disabled:opacity-50"
+                        className="bg-[#16325C] hover:bg-[#0F2445] text-white p-1.5 rounded-lg disabled:opacity-50 cursor-pointer"
                         title="Save"
                       >
                         <Check className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => { setIsEditingPhone(false); setPhoneInput(profile?.phone || ''); }}
-                        className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg"
+                        className="text-slate-500 hover:text-[#16325C] p-1.5 rounded-lg cursor-pointer"
                         title="Cancel"
                       >
                         <X className="w-4 h-4" />
@@ -919,16 +944,18 @@ export function StudentProfilePage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center">
-                      <Phone className="w-5 h-5 text-slate-400 mr-3 flex-shrink-0" />
-                      <span className="text-slate-700 font-medium">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-[#F4F7FA] border border-[#DCE5EC] flex items-center justify-center mr-3 shrink-0">
+                        <Phone className="w-4 h-4 text-[#4A7B9D]" />
+                      </div>
+                      <span className="text-slate-700 font-medium truncate">
                         {profile?.phone ? `+91 ${profile.phone}` : <span className="text-slate-400 italic">No phone added</span>}
                       </span>
                     </div>
                     <button
                       onClick={() => setIsEditingPhone(true)}
-                      className="text-xs text-indigo-600 hover:text-indigo-800 font-semibold px-2 py-1 hover:bg-indigo-50 rounded-lg transition-colors"
+                      className="text-xs text-[#16325C] hover:bg-[#EAF1F6] border border-transparent hover:border-[#C9DAE6] font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
                     >
                       {profile?.phone ? 'Edit' : '+ Add'}
                     </button>
@@ -937,56 +964,56 @@ export function StudentProfilePage() {
               </div>
 
               <div className="flex items-center text-sm">
-                <Target className="w-5 h-5 text-slate-400 mr-3 flex-shrink-0" />
-                <span className="text-slate-700 font-medium">{profile?.examGoal} Aspirant</span>
+                <div className="w-8 h-8 rounded-lg bg-[#F4F7FA] border border-[#DCE5EC] flex items-center justify-center mr-3 shrink-0">
+                  <Target className="w-4 h-4 text-[#4A7B9D]" />
+                </div>
+                <span className="text-slate-700 font-medium">{profile?.examGoal?.trim() || 'Exam'} Aspirant</span>
               </div>
               <div className="flex items-center text-sm">
-                <Calendar className="w-5 h-5 text-slate-400 mr-3 flex-shrink-0" />
+                <div className="w-8 h-8 rounded-lg bg-[#F4F7FA] border border-[#DCE5EC] flex items-center justify-center mr-3 shrink-0">
+                  <Calendar className="w-4 h-4 text-[#4A7B9D]" />
+                </div>
                 <span className="text-slate-700 font-medium">Joined {new Date(profile?.joinedDate || Date.now()).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
               </div>
             </div>
           </div>
 
           {/* Current Plan Card */}
-          <div className={`rounded-3xl shadow-md p-6 text-white relative overflow-hidden ${
+          <div className={`rounded-2xl border shadow-xs p-6 relative overflow-hidden ${
             isPlanExpired
-              ? 'bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900'
-              : 'bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800'
+              ? 'bg-white border-amber-300 text-slate-900'
+              : 'bg-[#16325C] border-[#16325C] text-white'
           }`}>
-            <div className="absolute -right-4 -bottom-4 opacity-10">
-              <Award className="w-36 h-36" />
-            </div>
-
             <div className="relative z-10">
               <div className="flex items-center justify-between mb-3 gap-2">
-                <span className={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border backdrop-blur-sm ${
+                <span className={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-lg border ${
                   isPlanExpired
-                    ? 'bg-rose-500/20 text-rose-200 border-rose-400/40'
-                    : 'bg-white/20 border-white/30'
+                    ? 'bg-amber-50 text-amber-900 border-amber-200'
+                    : 'bg-[#4A7B9D]/30 text-[#EAF1F6] border-[#8DB4C9]/40'
                 }`}>
                   {isPlanExpired
                     ? `${profile?.subscriptionPlan} · EXPIRED`
                     : `${profile?.subscriptionPlan || 'FREE'} PLAN`}
                 </span>
-                <ShieldCheck className={`w-5 h-5 shrink-0 ${isPlanExpired ? 'text-rose-300' : 'text-emerald-300'}`} />
+                <ShieldCheck className={`w-5 h-5 shrink-0 ${isPlanExpired ? 'text-amber-600' : 'text-emerald-300'}`} />
               </div>
 
-              <h3 className="font-extrabold text-xl mb-1 flex items-center text-white">
-                <Award className="w-5 h-5 mr-2 text-amber-300" />
+              <h3 className={`font-extrabold text-xl mb-1 flex items-center ${isPlanExpired ? 'text-[#16325C]' : 'text-white'}`}>
+                <Award className={`w-5 h-5 mr-2 ${isPlanExpired ? 'text-amber-600' : 'text-amber-300'}`} />
                 Current Plan
               </h3>
-              <p className="text-indigo-100 text-sm mb-6">
+              <p className={`text-sm mb-6 ${isPlanExpired ? 'text-slate-600' : 'text-[#DCE9F1]'}`}>
                 {isPremium
-                  ? 'Full access to AI Roadmaps & Mock Tests'
+                  ? 'Full access to study roadmaps & mock tests'
                   : isPlanExpired
                   ? 'Your subscription has expired. You are currently on the Free tier.'
                   : 'You are currently on the FREE plan.'}
               </p>
 
-              <div className="flex justify-between items-end border-t border-white/20 pt-4">
+              <div className={`flex justify-between items-end border-t pt-4 ${isPlanExpired ? 'border-slate-200' : 'border-white/15'}`}>
                 <div>
                   <p className={`text-[11px] uppercase tracking-wider font-semibold ${
-                    isPlanExpired ? 'text-rose-200' : 'text-indigo-200'
+                    isPlanExpired ? 'text-amber-700' : 'text-[#8DB4C9]'
                   }`}>
                     {isPlanExpired ? 'Expired On' : isPremium ? 'Next Billing' : 'Status'}
                   </p>
@@ -1000,7 +1027,11 @@ export function StudentProfilePage() {
                 </div>
                 <button
                   onClick={() => navigate('/learn/pricing')}
-                  className="px-4 py-2 bg-white text-indigo-700 rounded-xl text-xs font-extrabold hover:bg-indigo-50 transition-all shadow-sm hover:scale-105 flex items-center gap-1.5"
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                    isPlanExpired
+                      ? 'bg-[#16325C] hover:bg-[#0F2445] text-white'
+                      : 'bg-white hover:bg-[#EAF1F6] text-[#16325C]'
+                  }`}
                 >
                   <span>{isPremium ? 'Manage Plan' : isPlanExpired ? 'Renew Plan' : 'Upgrade to Pro'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -1024,61 +1055,70 @@ export function StudentProfilePage() {
             onActivateCrashMode={() => navigate('/learn/syllabus')}
           />
 
-          {/* Real-Time Academic Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm text-center">
-              <div className="w-10 h-10 mx-auto bg-indigo-50 rounded-xl flex items-center justify-center mb-2 border border-indigo-100">
-                <CheckCircle className="w-5 h-5 text-indigo-600" />
-              </div>
-              <p className="text-2xl font-extrabold text-slate-900">{profile?.totalTestsTaken ?? 0}</p>
-              <p className="text-xs text-slate-500 font-semibold mt-0.5">Tests Taken</p>
-            </div>
-
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm text-center">
-              <div className="w-10 h-10 mx-auto bg-emerald-50 rounded-xl flex items-center justify-center mb-2 border border-emerald-100">
-                <Target className="w-5 h-5 text-emerald-600" />
-              </div>
-              <p className="text-2xl font-extrabold text-slate-900">{(profile?.averageAccuracy ?? 0).toFixed(1)}%</p>
-              <p className="text-xs text-slate-500 font-semibold mt-0.5">Avg Accuracy</p>
-            </div>
-
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm text-center">
-              <div className="w-10 h-10 mx-auto bg-purple-50 rounded-xl flex items-center justify-center mb-2 border border-purple-100">
-                <Clock className="w-5 h-5 text-purple-600" />
-              </div>
-              <p className="text-2xl font-extrabold text-slate-900">
-                {profile?.studyTimeFormatted || (profile?.studyMinutes ? `${profile.studyMinutes}m` : `${profile?.studyHours ?? 0}h`)}
-              </p>
-              <p className="text-xs text-slate-500 font-semibold mt-0.5">Study Time</p>
-            </div>
-
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm text-center flex flex-col justify-between">
-              <div>
-                <div className="w-10 h-10 mx-auto bg-amber-50 rounded-xl flex items-center justify-center mb-2 border border-amber-100">
-                  <Award className="w-5 h-5 text-amber-600" />
+          {/* Real-Time Academic Stats (Editorial Left-Aligned KPI Cards) */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4">
+            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#DCE5EC] shadow-2xs flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="text-xs font-bold text-slate-600">Tests Taken</span>
+                <div className="w-8 h-8 bg-[#EAF1F6] rounded-lg flex items-center justify-center border border-[#C9DAE6] shrink-0">
+                  <CheckCircle className="w-4 h-4 text-[#16325C]" />
                 </div>
-                <div className="flex items-center justify-center gap-1.5">
-                  <p className="text-2xl font-extrabold text-slate-900">
+              </div>
+              <div>
+                <p className="text-2xl font-extrabold text-[#16325C] tabular-nums">{profile?.totalTestsTaken ?? 0}</p>
+                <p className="text-[11px] text-slate-500 font-medium mt-0.5">Mock assessments</p>
+              </div>
+            </div>
+
+            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#DCE5EC] shadow-2xs flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="text-xs font-bold text-slate-600">Avg Accuracy</span>
+                <div className="w-8 h-8 bg-emerald-50 rounded-lg flex items-center justify-center border border-emerald-200 shrink-0">
+                  <Target className="w-4 h-4 text-emerald-600" />
+                </div>
+              </div>
+              <div>
+                <p className="text-2xl font-extrabold text-[#16325C] tabular-nums">{(profile?.averageAccuracy ?? 0).toFixed(1)}%</p>
+                <p className="text-[11px] text-slate-500 font-medium mt-0.5">Overall precision</p>
+              </div>
+            </div>
+
+            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#DCE5EC] shadow-2xs flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="text-xs font-bold text-slate-600">Study Time</span>
+                <div className="w-8 h-8 bg-[#EAF1F6] rounded-lg flex items-center justify-center border border-[#C9DAE6] shrink-0">
+                  <Clock className="w-4 h-4 text-[#4A7B9D]" />
+                </div>
+              </div>
+              <div>
+                <p className="text-2xl font-extrabold text-[#16325C] tabular-nums">
+                  {profile?.studyTimeFormatted || (profile?.studyMinutes ? `${profile.studyMinutes}m` : `${profile?.studyHours ?? 0}h`)}
+                </p>
+                <p className="text-[11px] text-slate-500 font-medium mt-0.5">Logged focus time</p>
+              </div>
+            </div>
+
+            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#DCE5EC] shadow-2xs flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="text-xs font-bold text-slate-600 whitespace-nowrap">Global Rank</span>
+                <div className="w-8 h-8 bg-amber-50 rounded-lg flex items-center justify-center border border-amber-200 shrink-0">
+                  <Award className="w-4 h-4 text-amber-600" />
+                </div>
+              </div>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-2xl font-extrabold text-[#16325C] tabular-nums">
                     {profile?.globalRank ?? 'Unranked'}
                   </p>
                   {isPremium && profile?.globalRank && profile.globalRank !== 'Unranked' && (
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-500/20 text-amber-700 border border-amber-400/40">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">
                       PRO
                     </span>
                   )}
                 </div>
-              </div>
-              <div>
-                <p className="text-xs text-slate-500 font-semibold mt-0.5">Leaderboard Rank</p>
-                {!profile?.globalRank || profile.globalRank === 'Unranked' ? (
-                  <span className="inline-block mt-1 text-[10px] font-medium text-slate-400">
-                    Earn XP to qualify
-                  </span>
-                ) : (
-                  <span className="inline-block mt-1 text-[10px] font-bold text-emerald-600">
-                    Monthly XP Standing
-                  </span>
-                )}
+                <p className={`text-[11px] font-semibold mt-0.5 ${!profile?.globalRank || profile.globalRank === 'Unranked' ? 'text-slate-500' : 'text-emerald-600'}`}>
+                  {!profile?.globalRank || profile.globalRank === 'Unranked' ? 'Earn XP to qualify' : 'Monthly XP standing'}
+                </p>
               </div>
             </div>
           </div>
@@ -1088,21 +1128,21 @@ export function StudentProfilePage() {
           <AdvancedAnalyticsWidget isPremium={isPremium} testsTaken={profile?.totalTestsTaken || 0} examGoal={profile?.examGoal || ''} />
 
             {/* Payment & Transaction History Table */}
-          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 bg-slate-100 rounded-xl flex items-center justify-center">
-                  <CreditCard className="w-5 h-5 text-slate-600" />
+          <div className="bg-white rounded-2xl border border-[#DCE5EC] shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-[#DCE5EC] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-[#EAF1F6] border border-[#C9DAE6] rounded-xl flex items-center justify-center shrink-0">
+                  <CreditCard className="w-4 h-4 text-[#16325C]" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-extrabold text-slate-900">Transaction History</h3>
-                  <p className="text-xs text-slate-500 font-medium">Real-time payment records & Razorpay receipts</p>
+                  <h3 className="text-base sm:text-lg font-extrabold text-[#16325C]">Transaction History</h3>
+                  <p className="text-xs text-slate-600 font-medium">Real-time payment records & Razorpay receipts</p>
                 </div>
               </div>
 
               <button
                 onClick={() => navigate('/learn/pricing')}
-                className="text-xs font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200/80 transition-colors"
+                className="text-xs font-bold text-[#16325C] hover:bg-[#DCE9F1] bg-[#EAF1F6] px-3.5 py-2 rounded-xl border border-[#C9DAE6] transition-colors cursor-pointer"
               >
                 Upgrade / View Plans
               </button>
@@ -1111,7 +1151,7 @@ export function StudentProfilePage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50/80 border-b border-slate-200/80 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <tr className="bg-[#F4F7FA] border-b border-[#DCE5EC] text-xs font-bold uppercase tracking-wider text-slate-500">
                     <th className="py-3.5 px-6">Transaction ID</th>
                     <th className="py-3.5 px-6">Date</th>
                     <th className="py-3.5 px-6">Plan</th>

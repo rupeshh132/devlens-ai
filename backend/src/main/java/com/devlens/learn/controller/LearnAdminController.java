@@ -5,6 +5,7 @@ import com.devlens.learn.dto.ReorderRequestDto;
 import com.devlens.learn.entity.LearnContentItem;
 import com.devlens.learn.repository.LearnContentItemRepository;
 import com.devlens.learn.service.AdminImportService;
+import com.devlens.learn.service.VideoDurationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,6 +25,7 @@ public class LearnAdminController {
     private final AdminImportService adminImportService;
     private final StorageService storageService;
     private final LearnContentItemRepository contentRepository;
+    private final VideoDurationService videoDurationService;
     private final JdbcTemplate jdbcTemplate;
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -221,7 +223,8 @@ public class LearnAdminController {
             @PathVariable UUID topicId,
             @RequestParam("title") String title,
             @RequestParam("file") MultipartFile file,
-            @RequestParam(value = "isFree", defaultValue = "false") boolean isFree) {
+            @RequestParam(value = "isFree", defaultValue = "false") boolean isFree,
+            @RequestParam(value = "durationSeconds", required = false) Integer durationSeconds) {
         
         try {
             String path = "study-materials/" + topicId + "/" + file.getOriginalFilename();
@@ -237,6 +240,9 @@ public class LearnAdminController {
             item.setContentUrl(url);
             item.setFree(isFree);
             item.setOrderIndex(nextOrder);
+            if (durationSeconds != null && durationSeconds > 0) {
+                item.setDurationSeconds(durationSeconds);
+            }
             
             contentRepository.save(item);
             
@@ -252,10 +258,13 @@ public class LearnAdminController {
             @PathVariable UUID topicId,
             @RequestParam("title") String title,
             @RequestParam("videoUrl") String videoUrl,
-            @RequestParam(value = "isFree", defaultValue = "true") boolean isFree) {
+            @RequestParam(value = "isFree", defaultValue = "true") boolean isFree,
+            @RequestParam(value = "durationSeconds", required = false) Integer durationSeconds) {
         
         List<LearnContentItem> existing = contentRepository.findByTopicIdOrderByOrderIndexAsc(topicId);
         int nextOrder = existing.isEmpty() ? 1 : existing.get(existing.size() - 1).getOrderIndex() + 1;
+
+        Integer resolvedDuration = videoDurationService.resolveVideoDurationSeconds(videoUrl, durationSeconds);
 
         LearnContentItem item = new LearnContentItem();
         item.setTopicId(topicId);
@@ -264,10 +273,15 @@ public class LearnAdminController {
         item.setContentUrl(videoUrl);
         item.setFree(isFree);
         item.setOrderIndex(nextOrder);
+        item.setDurationSeconds(resolvedDuration);
         
         contentRepository.save(item);
-        
-        return ResponseEntity.ok(Map.of("message", "Video added successfully"));
+        videoDurationService.syncTopicDuration(topicId);
+
+        java.util.HashMap<String, Object> body = new java.util.HashMap<>();
+        body.put("message", "Video added successfully");
+        body.put("durationSeconds", resolvedDuration);
+        return ResponseEntity.ok(body);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -278,12 +292,15 @@ public class LearnAdminController {
         
         LearnContentItem item = contentRepository.findById(itemId)
             .orElseThrow(() -> new RuntimeException("Content not found: " + itemId));
-            
+
+        boolean videoUrlChanged = false;
         if(payload.containsKey("title") && payload.get("title") != null) {
             item.setTitle(payload.get("title").toString());
         }
         if(payload.containsKey("videoUrl") && payload.get("videoUrl") != null && "VIDEO".equals(item.getType())) {
-            item.setContentUrl(payload.get("videoUrl").toString());
+            String nextUrl = payload.get("videoUrl").toString();
+            videoUrlChanged = !nextUrl.equals(item.getContentUrl());
+            item.setContentUrl(nextUrl);
         }
         if(payload.containsKey("isFree") && payload.get("isFree") != null) {
             item.setFree(Boolean.parseBoolean(payload.get("isFree").toString()));
@@ -291,9 +308,43 @@ public class LearnAdminController {
         if(payload.containsKey("orderIndex") && payload.get("orderIndex") != null) {
             item.setOrderIndex(Integer.parseInt(payload.get("orderIndex").toString()));
         }
+
+        Integer explicitDuration = null;
+        boolean hasExplicitDurationKey = payload.containsKey("durationSeconds");
+        if (hasExplicitDurationKey && payload.get("durationSeconds") != null) {
+            int parsed = Integer.parseInt(payload.get("durationSeconds").toString());
+            if (parsed > 0) explicitDuration = parsed;
+        }
+
+        if ("VIDEO".equalsIgnoreCase(item.getType())) {
+            if (videoUrlChanged || hasExplicitDurationKey || item.getDurationSeconds() == null) {
+                Integer resolved = videoDurationService.resolveVideoDurationSeconds(item.getContentUrl(), explicitDuration);
+                if (resolved != null || hasExplicitDurationKey) {
+                    item.setDurationSeconds(resolved);
+                }
+            }
+        } else if (hasExplicitDurationKey) {
+            item.setDurationSeconds(explicitDuration);
+        }
         
         contentRepository.save(item);
+        videoDurationService.syncTopicDuration(item.getTopicId());
         return ResponseEntity.ok(Map.of("message", "Content updated successfully"));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/content/sync-durations")
+    public ResponseEntity<?> syncMissingVideoDurations(
+            @RequestParam(value = "topicId", required = false) UUID topicId
+    ) {
+        List<LearnContentItem> candidates = topicId != null
+                ? contentRepository.findByTopicIdOrderByOrderIndexAsc(topicId)
+                : contentRepository.findByTypeIgnoreCaseAndDurationSecondsIsNull("VIDEO");
+        int updated = videoDurationService.syncMissingVideoDurations(candidates, 25);
+        return ResponseEntity.ok(Map.of(
+                "updatedCount", updated,
+                "scannedCount", candidates.size()
+        ));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -327,14 +378,18 @@ public class LearnAdminController {
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/content/{itemId}/soft")
     public ResponseEntity<?> softDeleteContent(@PathVariable UUID itemId) {
+        UUID topicId = contentRepository.findById(itemId).map(LearnContentItem::getTopicId).orElse(null);
         contentRepository.deleteById(itemId);
+        videoDurationService.syncTopicDuration(topicId);
         return ResponseEntity.ok(Map.of("message", "Content soft deleted successfully (mocked)"));
     }
     
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/content/{itemId}/hard")
     public ResponseEntity<?> hardDeleteContent(@PathVariable UUID itemId) {
+        UUID topicId = contentRepository.findById(itemId).map(LearnContentItem::getTopicId).orElse(null);
         contentRepository.deleteById(itemId);
+        videoDurationService.syncTopicDuration(topicId);
         return ResponseEntity.ok(Map.of("message", "Content permanently deleted"));
     }
 }

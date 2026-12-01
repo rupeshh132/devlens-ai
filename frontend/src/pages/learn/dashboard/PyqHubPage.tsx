@@ -383,91 +383,89 @@ export function PyqHubPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 font-sans">
       
-      {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-blue-950 text-white p-6 sm:p-10 shadow-xl border border-indigo-900/60">
-        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-80 h-80 rounded-full bg-blue-600/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-16 w-80 h-80 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
-        
-        <div className="relative z-10 max-w-3xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-400/30">
-            <GraduationCap className="w-3.5 h-3.5 text-amber-300" />
+      {/* Hero Header (PrepLens Brand Theme) */}
+      <div className="rounded-2xl bg-white border border-[#DCE5EC] shadow-xs overflow-hidden">
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#16325C] via-[#4A7B9D] to-[#8DB4C9]" />
+        <div className="p-6 sm:p-8 max-w-4xl space-y-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-bold bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6]">
+            <GraduationCap className="w-3.5 h-3.5 text-[#4A7B9D]" />
             {enrolledClass === 'JEE Mains' || enrolledClass === 'JEE Advanced' || enrolledClass === 'NEET UG'
               ? `${enrolledClass} Official PYQ Vault`
               : `CBSE ${enrolledClass || (selectedClass === 'ALL' ? 'Exam' : selectedClass)} Vault`}
           </div>
           
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#16325C] leading-tight">
             {enrolledClass === 'JEE Mains' || enrolledClass === 'JEE Advanced' || enrolledClass === 'NEET UG'
               ? `${enrolledClass} Official Question Papers`
               : enrolledClass
               ? `Original CBSE ${enrolledClass} Question Papers`
-              : "Previous Years' Papers"} & <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-200 to-amber-300">Model Solutions</span>
+              : "Previous Years' Papers"} & <span className="text-[#4A7B9D]">Model Solutions</span>
           </h1>
           
-          <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+          <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
             {enrolledClass === 'JEE Mains' || enrolledClass === 'JEE Advanced' || enrolledClass === 'NEET UG'
               ? `Practice ${enrolledClass} papers and synchronized Class 11–12 PCM/PCB board archives with step-by-step solutions and official marking schemes.`
               : `Practice actual CBSE ${enrolledClass || ''} Exam Papers with `}
             {!(enrolledClass === 'JEE Mains' || enrolledClass === 'JEE Advanced' || enrolledClass === 'NEET UG') && (
               <>
-                <strong>official step-by-step marking schemes</strong>, examiner tips, and common pitfalls so you know exactly where every half-mark is won or lost.
+                <strong className="text-[#16325C]">official step-by-step marking schemes</strong>, examiner tips, and common pitfalls so you know exactly where every half-mark is won or lost.
               </>
             )}
           </p>
 
           {/* Quick Metrics */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3">
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-              <div className="text-xl sm:text-2xl font-black text-amber-400">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+            <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
+              <div className="text-lg sm:text-xl font-extrabold text-[#16325C]">
                 {enrolledClass === 'JEE Mains' ? '75 Qs' : enrolledClass === 'NEET UG' ? '180 Qs' : enrolledClass === 'JEE Advanced' ? '54 Qs' : '100%'}
               </div>
-              <div className="text-xs text-slate-300 font-medium">
+              <div className="text-xs text-slate-600 font-medium">
                 {enrolledClass === 'JEE Mains' ? 'Real NTA Shift Pattern' : enrolledClass === 'NEET UG' ? 'Full NMC PCB Pattern' : enrolledClass === 'JEE Advanced' ? 'Real IIT Paper 1 & 2' : 'CBSE Step Marking'}
               </div>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-              <div className="text-xl sm:text-2xl font-black text-blue-400">2021–2026</div>
-              <div className="text-xs text-slate-300 font-medium">
+            <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
+              <div className="text-lg sm:text-xl font-extrabold text-[#16325C]">2021–2026</div>
+              <div className="text-xs text-slate-600 font-medium">
                 {enrolledClass === 'JEE Mains' || enrolledClass === 'NEET UG' || enrolledClass === 'JEE Advanced'
                   ? 'PYQs + Official Samples'
                   : 'Board Exam Archive'}
               </div>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-              <div className="text-xl sm:text-2xl font-black text-emerald-400">
+            <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
+              <div className="text-lg sm:text-xl font-extrabold text-emerald-700">
                 {enrolledClass === 'JEE Mains' ? '300 M' : enrolledClass === 'NEET UG' ? '720 M' : enrolledClass === 'JEE Advanced' ? '180 M' : '80/80'}
               </div>
-              <div className="text-xs text-slate-300 font-medium">Full Standard Format</div>
+              <div className="text-xs text-slate-600 font-medium">Full Standard Format</div>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-              <div className="text-xl sm:text-2xl font-black text-purple-400">1-Click</div>
-              <div className="text-xs text-slate-300 font-medium">Print & PDF Download</div>
+            <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
+              <div className="text-lg sm:text-xl font-extrabold text-[#4A7B9D]">1-Click</div>
+              <div className="text-xs text-slate-600 font-medium">Print & PDF Download</div>
             </div>
           </div>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#DCE5EC] shadow-xs space-y-4">
         
         {/* Class Filter Tabs */}
         {enrolledClass ? (
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-                <GraduationCap className="w-4 h-4 text-blue-600" /> Enrolled Grade:
+                <GraduationCap className="w-4 h-4 text-[#4A7B9D]" /> Enrolled Grade:
               </span>
-              <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 border border-blue-200 text-blue-700 font-bold text-xs rounded-xl shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
+              <span className="inline-flex items-center gap-2 px-3 py-1 bg-[#EAF1F6] border border-[#C9DAE6] text-[#16325C] font-bold text-xs rounded-xl">
+                <span className="w-2 h-2 rounded-full bg-[#16325C]"></span>
                 {enrolledClass === 'JEE Mains' || enrolledClass === 'JEE Advanced' || enrolledClass === 'NEET UG'
                   ? `${enrolledClass} (Official Synced)`
                   : `${enrolledClass} (CBSE Curriculum)`}
               </span>
-              <span className="text-xs text-slate-400 font-medium hidden sm:inline">
-                Showing question papers strictly tailored to your grade.
+              <span className="text-xs text-slate-500 font-medium hidden sm:inline">
+                Showing question papers tailored to your grade.
               </span>
             </div>
-            <div className="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-100 px-3 py-1 rounded-lg">
+            <div className="text-xs font-bold text-[#16325C] bg-[#EAF1F6] border border-[#C9DAE6] px-3 py-1 rounded-lg">
               {filteredPapers.length} Papers Available
             </div>
           </div>
@@ -632,7 +630,7 @@ export function PyqHubPage() {
 
         {loadingPapers ? (
           <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-slate-200 gap-3">
-            <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+            <Loader2 className="w-8 h-8 animate-spin text-[#16325C]" />
             <p className="text-xs font-semibold text-slate-500">Loading verified question papers...</p>
           </div>
         ) : filteredPapers.length === 0 ? (

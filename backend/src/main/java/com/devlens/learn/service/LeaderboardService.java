@@ -340,8 +340,10 @@ public class LeaderboardService {
             }
         }
         
+        int safeNonReferralXp = Math.max(0, nonReferralXp);
+
         // Max allowable referral XP is 25% of Non-Referral XP (making it 20% of total)
-        int maxAllowableReferralXp = (int) (nonReferralXp * 0.25);
+        int maxAllowableReferralXp = (int) (safeNonReferralXp * 0.25);
         int acceptedReferralXp = Math.min(referralXp, maxAllowableReferralXp);
         boolean isReferralCapped = referralXp > maxAllowableReferralXp;
 
@@ -370,8 +372,8 @@ public class LeaderboardService {
         }
         
         Map<String, Object> stats = new HashMap<>();
-        stats.put("effectiveXp", nonReferralXp + acceptedReferralXp);
-        stats.put("earnedXp", nonReferralXp);
+        stats.put("effectiveXp", Math.max(0, safeNonReferralXp + acceptedReferralXp));
+        stats.put("earnedXp", safeNonReferralXp);
         stats.put("referralXp", referralXp);
         stats.put("acceptedReferralXp", acceptedReferralXp);
         stats.put("isReferralCapped", isReferralCapped);

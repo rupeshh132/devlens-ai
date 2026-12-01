@@ -147,7 +147,7 @@ export function WeeklyDigestModal({ isOpen, onClose }: WeeklyDigestModalProps) {
         <div className="p-6 sm:p-8 space-y-6 text-slate-900">
           {loading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-500">
-              <Loader2 className="w-7 h-7 animate-spin text-indigo-600" />
+              <Loader2 className="w-7 h-7 animate-spin text-[#16325C]" />
               <p className="text-xs font-semibold">Generating 7-day study & test digest...</p>
             </div>
           ) : error ? (

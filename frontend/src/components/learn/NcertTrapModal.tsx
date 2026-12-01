@@ -76,19 +76,19 @@ export function NcertTrapModal({ isOpen, onClose, examGoal, subjectLabel }: Ncer
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="px-6 py-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-start justify-between gap-4">
+        <div className="px-6 py-5 bg-[#EAF1F6] border-b border-[#C9DAE6] text-[#16325C] flex items-start justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 mb-1.5">
-              <ShieldAlert className="w-3 h-3" /> NCERT Line-by-Line Trap Drill
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 mb-1.5">
+              <ShieldAlert className="w-3 h-3 text-amber-700" /> NCERT Line-by-Line Trap Drill
             </span>
-            <h2 className="text-lg font-extrabold text-white tracking-tight">
+            <h2 className="text-lg font-extrabold text-[#16325C] tracking-tight">
               Spot Exact Fact vs Twisted Exception
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+            className="p-2 rounded-xl bg-white hover:bg-[#F4F7FA] text-slate-600 hover:text-[#16325C] border border-[#DCE5EC] transition-colors cursor-pointer"
             aria-label="Close NCERT trap trainer"
           >
             <X className="w-4 h-4" />

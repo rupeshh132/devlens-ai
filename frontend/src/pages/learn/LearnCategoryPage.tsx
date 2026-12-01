@@ -9,7 +9,7 @@ const CATEGORY_DETAILS: Record<string, any> = {
     title: 'School Education (Class 9, 10, 11, 12)',
     description: 'Comprehensive curriculum for CBSE, ICSE & State Boards with AI doubt clearing, chapter-wise quizzes, and board exam mock tests.',
     students: '350K+ Students',
-    topics: ['Class 9 (Maths & Science)', 'Class 10 (Board Exam Special)', 'Class 11 (PCM/PCB/Commerce)', 'Class 12 (Board & CUET Prep)'],
+    topics: ['Class 9 (Maths & Science)', 'Class 10 (Board Exam Special)', 'Class 11 (PCM / PCB Science)', 'Class 12 (Board & Entrance Prep)'],
     features: ['NCERT Line-by-Line AI Explanations', 'Subject-Wise Chapter Tests', 'Previous 10 Years Board Papers', 'Principal & Teacher Progress Report']
   },
   '2': {
@@ -65,7 +65,7 @@ export function LearnCategoryPage() {
         
         <div className="relative z-10 max-w-3xl">
           <div className="flex items-center text-blue-200 text-sm font-medium mb-4 space-x-2">
-            <Link to="/learn" className="hover:text-white transition-colors">Home</Link>
+            <Link to="/learn/syllabus" className="hover:text-white transition-colors">Syllabus</Link>
             <ChevronRight className="h-4 w-4" />
             <span>Categories</span>
             <ChevronRight className="h-4 w-4" />

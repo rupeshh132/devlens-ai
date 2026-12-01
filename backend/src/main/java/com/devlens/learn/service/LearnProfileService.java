@@ -360,9 +360,7 @@ public class LearnProfileService {
         LearnUser user = userRepository.findById(userId)
                 .orElseThrow(() -> new com.devlens.api.exception.ResourceNotFoundException("User not found"));
         
-        boolean isPaidUser = user.getSubscriptionPlan() != null &&
-                !user.getSubscriptionPlan().equalsIgnoreCase("FREE") &&
-                (user.getSubscribedUntil() == null || user.getSubscribedUntil().isAfter(java.time.LocalDateTime.now()));
+        boolean isPaidUser = user.isPaidUser();
                 
         if (!isPaidUser) {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Study Plan is available on Pro");

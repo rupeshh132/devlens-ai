@@ -24,6 +24,63 @@ import {
   type Subject 
 } from '../../../data/curriculumData';
 
+interface ExamCurriculumIndex {
+  subjectChapters: Record<string, string[]>;
+  chapterTopics: Record<string, string[]>;
+}
+
+function resolveSubjectMetadata(sub: { id: string; name: string }) {
+  const idKey = (sub.id || '').toLowerCase();
+  if (SUBJECT_METADATA[idKey]) return SUBJECT_METADATA[idKey];
+  const combined = `${idKey} ${(sub.name || '').toLowerCase()}`;
+  if (combined.includes('quant') || combined.includes('aptitude')) return SUBJECT_METADATA.quant;
+  if (combined.includes('reas') || combined.includes('logic') || combined.includes('intel')) return SUBJECT_METADATA.reasoning;
+  if (combined.includes('ga') || combined.includes('aware') || combined.includes('gs')) return SUBJECT_METADATA.ga;
+  if (combined.includes('bot')) return SUBJECT_METADATA.bot;
+  if (combined.includes('zoo')) return SUBJECT_METADATA.zoo;
+  if (combined.includes('phy')) return SUBJECT_METADATA.phy;
+  if (combined.includes('chem')) return SUBJECT_METADATA.chem;
+  if (combined.includes('bio')) return SUBJECT_METADATA.bio;
+  if (combined.includes('math')) return SUBJECT_METADATA.math;
+  if (combined.includes('sst') || combined.includes('social')) return SUBJECT_METADATA.sst;
+  if (combined.includes('eng') || combined.includes('hindi') || combined.includes('lit')) return SUBJECT_METADATA.eng;
+  return SUBJECT_METADATA.sci;
+}
+
+function countCompletedInTopicList(
+  topicIds: string[],
+  completedSet: Set<string>,
+  isPremium: boolean
+): { total: number; completed: number } {
+  let completed = 0;
+  topicIds.forEach((id, idx) => {
+    const isLocked = !isPremium && idx >= 2;
+    if (!isLocked && completedSet.has(id)) {
+      completed++;
+    }
+  });
+  return { total: topicIds.length, completed };
+}
+
+function formatTopicDuration(durationSeconds?: number | null, source?: string): string | null {
+  if (durationSeconds == null || durationSeconds <= 0) return null;
+  if (source === 'NOTES_READ') {
+    const mins = Math.max(1, Math.round(durationSeconds / 60));
+    return `${mins}m Read`;
+  }
+  if (durationSeconds < 60) {
+    return `${durationSeconds}s`;
+  }
+  const totalMins = Math.floor(durationSeconds / 60);
+  const secs = durationSeconds % 60;
+  if (totalMins >= 60) {
+    const hrs = Math.floor(totalMins / 60);
+    const remMins = totalMins % 60;
+    return remMins > 0 ? `${hrs}h ${remMins}m` : `${hrs}h`;
+  }
+  return secs > 0 ? `${totalMins}m ${secs}s` : `${totalMins} Mins`;
+}
+
 function getCompletedTopicsStorageKey(): string {
   try {
     const email = localStorage.getItem('learn_user_email');
@@ -120,19 +177,27 @@ export function SyllabusPage() {
     }
   };
 
+  const [curriculumIndex, setCurriculumIndex] = useState<ExamCurriculumIndex | null>(null);
+
+  const completedTopicSet = useMemo(() => new Set(completedTopics), [completedTopics]);
+
+  const getSubjectTopicLists = (subjectId: string): string[][] => {
+    const dbChapterIds = curriculumIndex?.subjectChapters?.[subjectId];
+    if (dbChapterIds && dbChapterIds.length > 0) {
+      return dbChapterIds.map((chId) => curriculumIndex?.chapterTopics?.[chId] || []);
+    }
+    const subChapters = getCurriculumForClass(examGoal, subjectId);
+    return subChapters.map((ch) => (ch.topics || []).map((t) => t.id));
+  };
+
   // Helper to calculate total topics and completion for any subject
   const getSubjectProgress = (subjectId: string) => {
-    const subChapters = getCurriculumForClass(examGoal, subjectId);
     let totalTopics = 0;
     let completedCount = 0;
-    subChapters.forEach(ch => {
-      (ch.topics || []).forEach((top, idx) => {
-        totalTopics++;
-        const isLocked = !isPremium && idx >= 2;
-        if (!isLocked && completedTopics.includes(top.id)) {
-          completedCount++;
-        }
-      });
+    getSubjectTopicLists(subjectId).forEach((topicIds) => {
+      const counts = countCompletedInTopicList(topicIds, completedTopicSet, isPremium);
+      totalTopics += counts.total;
+      completedCount += counts.completed;
     });
     return {
       totalTopics,
@@ -141,22 +206,17 @@ export function SyllabusPage() {
     };
   };
 
-  // Count only valid completed topics for the hero stat
+  // Count only valid completed topics for the hero stat across subjects
   const validCompletedCount = useMemo(() => {
     if (isPremium) return completedTopics.length;
     let count = 0;
-    subjects.forEach(sub => {
-      const subChapters = getCurriculumForClass(examGoal, sub.id);
-      subChapters.forEach(ch => {
-        (ch.topics || []).forEach((top, idx) => {
-          if (idx < 2 && completedTopics.includes(top.id)) {
-            count++;
-          }
-        });
+    subjects.forEach((sub) => {
+      getSubjectTopicLists(sub.id).forEach((topicIds) => {
+        count += countCompletedInTopicList(topicIds, completedTopicSet, false).completed;
       });
     });
     return count;
-  }, [isPremium, completedTopics, subjects, examGoal]);
+  }, [isPremium, completedTopics, completedTopicSet, subjects, examGoal, curriculumIndex]);
 
   const [userName, setUserName] = useState<string>(() => localStorage.getItem('learn_user_name') || 'Student');
   const [loading, setLoading] = useState(false);
@@ -241,6 +301,12 @@ export function SyllabusPage() {
             const subjectsRes = await learnApi.get(`/content/exams/${matchedExam.id}/subjects`);
             if (subjectsRes.data && subjectsRes.data.length > 0) {
               setSubjects(subjectsRes.data);
+              learnApi
+                .get(`/content/exams/${matchedExam.id}/curriculum-index`)
+                .then((idxRes) => {
+                  if (idxRes.data) setCurriculumIndex(idxRes.data);
+                })
+                .catch(() => {});
               const firstId = subjectsRes.data[0].id;
               selectSubject(firstId, subjectsRes.data[0].name);
               setLoading(false);
@@ -252,6 +318,7 @@ export function SyllabusPage() {
         // Fallback to rich curated curriculum
       }
 
+      setCurriculumIndex(null);
       setSubjects(classSubjects);
       if (classSubjects.length > 0) {
         selectSubject(classSubjects[0].id, classSubjects[0].name);
@@ -332,6 +399,54 @@ export function SyllabusPage() {
   };
 
   const activeSubjectObj = subjects.find((s) => s.id === activeSubject);
+  const [topicDurations, setTopicDurations] = useState<
+    Record<string, { durationSeconds: number | null; source: string }>
+  >({});
+
+  // Fetch exact real topic durations for the currently expanded chapter
+  useEffect(() => {
+    if (!activeChapter || topics.length === 0) return;
+
+    const currentChapter = chapters.find((c) => c.id === activeChapter);
+    if (!currentChapter) return;
+
+    // Immediately reflect any durationSeconds already present on DB LearnTopic objects
+    const prefilled: Record<string, { durationSeconds: number | null; source: string }> = {};
+    topics.forEach((t) => {
+      if (t.durationSeconds != null && t.durationSeconds > 0) {
+        prefilled[t.id] = { durationSeconds: t.durationSeconds, source: 'VIDEO' };
+      }
+    });
+    if (Object.keys(prefilled).length > 0) {
+      setTopicDurations((prev) => ({ ...prev, ...prefilled }));
+    }
+
+    let cancelled = false;
+    learnApi
+      .post('/content/syllabus-durations', {
+        classLevel: examGoal,
+        subjectName: activeSubjectObj?.name || '',
+        chapters: [
+          {
+            chapterId: currentChapter.id,
+            chapterTitle: currentChapter.title,
+            topics: topics.map((t) => ({ topicId: t.id, topicTitle: t.title })),
+          },
+        ],
+      })
+      .then((res) => {
+        if (!cancelled && res.data && typeof res.data === 'object') {
+          setTopicDurations((prev) => ({ ...prev, ...res.data }));
+        }
+      })
+      .catch(() => {
+        // Silent fallback: leave topics without known DB duration blank rather than showing fake time
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeChapter, topics, chapters, examGoal, activeSubjectObj?.name]);
 
   // Filtered and sorted chapters
   const displayedChapters = useMemo(() => {
@@ -378,22 +493,20 @@ export function SyllabusPage() {
         featureDescription="Unlock all chapters, topics, and video lectures. Free users get access to the first 2 topics per subject only."
       />
 
-      {/* ─── Hero Header & Action Bar ───────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-blue-950 text-white p-6 sm:p-9 shadow-xl border border-indigo-900/60">
-        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-80 h-80 rounded-full bg-blue-600/15 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-16 w-80 h-80 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      {/* ─── Hero Header & Action Bar (PrepLens Brand Theme) ────────────────── */}
+      <div className="rounded-2xl bg-white border border-[#DCE5EC] shadow-xs overflow-hidden">
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#16325C] via-[#4A7B9D] to-[#8DB4C9]" />
+        <div className="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                <GraduationCap className="w-3.5 h-3.5 text-blue-300" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6]">
+                <GraduationCap className="w-3.5 h-3.5 text-[#4A7B9D]" />
                 {examGoal?.toLowerCase().includes('jee') || examGoal?.toLowerCase().includes('neet') || examGoal?.toLowerCase().includes('ssc') || examGoal?.toLowerCase().includes('upsc') || examGoal?.toLowerCase().includes('govt')
                   ? `${examGoal} Official Syllabus`
                   : `${examGoal || 'Class 11'} Curriculum`}
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
-                <CheckCircle2 className="w-3 h-3" />
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 {examGoal?.toLowerCase().includes('jee') && (examGoal?.toLowerCase().includes('adv') || examGoal?.toLowerCase().includes('iit'))
                   ? 'IIT Dual-Paper Official Synced'
                   : examGoal?.toLowerCase().includes('jee')
@@ -406,86 +519,86 @@ export function SyllabusPage() {
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-              {examGoal || 'Class 11'} <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-200 to-amber-300">Syllabus & Master Hub</span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#16325C] leading-tight">
+              {examGoal || 'Class 11'} <span className="text-[#4A7B9D]">Syllabus & Study Hub</span>
             </h1>
 
-            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              Hello <strong className="text-white">{userName.split(' ')[0]}</strong>! Explore chapters below to watch targeted lectures, read 2-minute AI smart notes, practice previous years' board papers, and revise formulas.
+            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+              Hello <strong className="text-[#16325C]">{userName.split(' ')[0]}</strong>! Browse chapters below for curated lectures, structured smart notes, previous years' papers, and quick formula sheets.
             </p>
 
             {/* Quick Metrics */}
-            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium text-slate-300">
-              <span className="flex items-center gap-1.5 bg-white/5 border border-white/10 px-3 py-1.5 rounded-xl">
-                <Book className="w-4 h-4 text-blue-400" />
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-semibold text-slate-700">
+              <span className="flex items-center gap-1.5 bg-[#F4F7FA] border border-[#DCE5EC] px-3 py-1.5 rounded-xl">
+                <Book className="w-3.5 h-3.5 text-[#4A7B9D]" />
                 {subjects.length} Core Subjects
               </span>
-              <span className="flex items-center gap-1.5 bg-white/5 border border-white/10 px-3 py-1.5 rounded-xl">
-                <Sparkles className="w-4 h-4 text-amber-400" />
+              <span className="flex items-center gap-1.5 bg-[#F4F7FA] border border-[#DCE5EC] px-3 py-1.5 rounded-xl">
+                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
                 {chapters.length} Chapters Available
               </span>
               {validCompletedCount > 0 ? (
-                <span className="flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 px-3 py-1.5 rounded-xl font-bold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-xl font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                   {validCompletedCount} Topics Mastered
                 </span>
               ) : (
-                <span className="flex items-center gap-1.5 bg-white/5 border border-white/10 px-3 py-1.5 rounded-xl">
-                  <Star className="w-4 h-4 text-emerald-400 fill-emerald-400" />
-                  AI Notes & Formulas Included
+                <span className="flex items-center gap-1.5 bg-[#F4F7FA] border border-[#DCE5EC] px-3 py-1.5 rounded-xl">
+                  <Star className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600" />
+                  Notes & Formulas Included
                 </span>
               )}
             </div>
           </div>
 
           {/* Action Buttons Column */}
-          <div className="flex flex-wrap lg:flex-col gap-2.5 shrink-0">
+          <div className="flex flex-wrap lg:flex-col gap-2 shrink-0 lg:min-w-[230px]">
             {/* Smart Study Toggle */}
             <button
               onClick={() => setSmartStudyMode(!smartStudyMode)}
-              className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all shadow-md active:scale-95 ${
+              className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors border cursor-pointer ${
                 smartStudyMode
-                  ? 'bg-rose-600 text-white shadow-rose-600/30 ring-2 ring-rose-400'
-                  : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
+                  ? 'bg-amber-600 text-white border-amber-600'
+                  : 'bg-[#16325C] hover:bg-[#0F2445] text-white border-[#16325C]'
               }`}
             >
-              <Zap className={`w-4 h-4 ${smartStudyMode ? 'fill-current' : 'text-amber-400'}`} />
-              <span>{smartStudyMode ? '80/20 Smart Mode: ON' : '⚡ Smart Study (80/20)'}</span>
+              <Zap className={`w-4 h-4 ${smartStudyMode ? 'fill-current' : 'text-amber-300'}`} />
+              <span>{smartStudyMode ? '80/20 Smart Mode: ON' : 'Smart Study (80/20)'}</span>
             </button>
 
             {/* Formula Sheet Button */}
             <button
               onClick={() => setFormulaModalOpen(true)}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-900 hover:bg-slate-100 transition-all shadow-md active:scale-95"
+              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#EAF1F6] hover:bg-[#DCE9F1] text-[#16325C] border border-[#C9DAE6] transition-colors cursor-pointer"
             >
-              <span className="font-mono text-blue-600 font-black">fx</span>
+              <span className="font-mono text-[#4A7B9D] font-black">fx</span>
               <span>Formula Cheat Sheet</span>
             </button>
 
             {/* NCERT Line-Trap Drill */}
             <button
               onClick={() => setTrapModalOpen(true)}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-all shadow-md active:scale-95"
+              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 hover:bg-amber-100/80 text-amber-900 border border-amber-200 transition-colors cursor-pointer"
             >
-              <ShieldAlert className="w-4 h-4 text-slate-950" />
+              <ShieldAlert className="w-4 h-4 text-amber-700" />
               <span>NCERT Line-Trap Drill</span>
             </button>
 
             {/* Past Year Papers Shortcut */}
             <button
               onClick={() => navigate('/learn/pyq')}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600/60 hover:bg-indigo-600 text-white border border-indigo-400/30 transition-all active:scale-95"
+              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-[#F4F7FA] text-[#16325C] border border-[#DCE5EC] transition-colors cursor-pointer"
             >
-              <FileText className="w-4 h-4 text-amber-300" />
+              <FileText className="w-4 h-4 text-[#4A7B9D]" />
               <span>Past Year Papers (PYQs)</span>
             </button>
 
             {/* Personal Locker Shortcut */}
             <button
               onClick={() => navigate('/learn/locker')}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all"
+              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-[#F4F7FA] text-[#16325C] border border-[#DCE5EC] transition-colors cursor-pointer"
             >
-              <Bookmark className="w-4 h-4 text-emerald-300 fill-emerald-300" />
+              <Bookmark className="w-4 h-4 text-emerald-600" />
               <span>My Revision Locker</span>
             </button>
           </div>
@@ -530,21 +643,7 @@ export function SyllabusPage() {
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
           {subjects.map((sub) => {
-            const key = sub.id.toLowerCase();
-            const meta = SUBJECT_METADATA[key] || (
-              key.includes('quant') || key.includes('aptitude') ? SUBJECT_METADATA.quant
-              : key.includes('reas') || key.includes('logic') || key.includes('intel') ? SUBJECT_METADATA.reasoning
-              : key.includes('ga') || key.includes('aware') || key.includes('gs') ? SUBJECT_METADATA.ga
-              : key.includes('bot') ? SUBJECT_METADATA.bot
-              : key.includes('zoo') ? SUBJECT_METADATA.zoo
-              : key.includes('phy') ? SUBJECT_METADATA.phy
-              : key.includes('chem') ? SUBJECT_METADATA.chem
-              : key.includes('bio') ? SUBJECT_METADATA.bio
-              : key.includes('math') ? SUBJECT_METADATA.math
-              : key.includes('sst') || key.includes('social') ? SUBJECT_METADATA.sst
-              : key.includes('eng') ? SUBJECT_METADATA.eng
-              : SUBJECT_METADATA.sci
-            );
+            const meta = resolveSubjectMetadata(sub);
             const IconComponent = sub.icon || meta.icon;
             const isSelected = activeSubject === sub.id;
             const progress = getSubjectProgress(sub.id);
@@ -553,15 +652,15 @@ export function SyllabusPage() {
               <button
                 key={sub.id}
                 onClick={() => selectSubject(sub.id, sub.name)}
-                className={`relative p-4 sm:p-5 rounded-2xl border-2 text-left transition-all duration-200 flex flex-col justify-between overflow-hidden cursor-pointer ${
+                className={`relative p-4 sm:p-5 rounded-2xl border-2 text-left transition-colors flex flex-col justify-between overflow-hidden cursor-pointer ${
                   isSelected
-                    ? 'bg-white border-blue-600 shadow-lg shadow-blue-500/10 scale-[1.02]'
-                    : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm'
+                    ? 'bg-white border-[#16325C] shadow-sm'
+                    : 'bg-white border-[#DCE5EC] hover:border-[#8DB4C9] hover:shadow-xs'
                 }`}
               >
                 {/* Active indicator bar */}
                 {isSelected && (
-                  <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 to-indigo-600" />
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-[#16325C]" />
                 )}
 
                 <div className="flex items-center justify-between gap-2 mb-3">
@@ -570,7 +669,7 @@ export function SyllabusPage() {
                   </div>
 
                   {isSelected ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-600 text-white uppercase tracking-wider">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#16325C] text-white uppercase tracking-wider">
                       Active
                     </span>
                   ) : (
@@ -580,7 +679,7 @@ export function SyllabusPage() {
 
                 <div className="w-full">
                   <h3 className={`text-base sm:text-lg font-black transition-colors ${
-                    isSelected ? 'text-blue-600' : 'text-slate-900'
+                    isSelected ? 'text-[#16325C]' : 'text-slate-900'
                   }`}>
                     {sub.name}
                   </h3>
@@ -592,7 +691,7 @@ export function SyllabusPage() {
                   <div className="mt-3 pt-2.5 border-t border-slate-100">
                     <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-1">
                       <span>{progress.completedCount}/{progress.totalTopics} Done</span>
-                      <span className={progress.pct === 100 ? 'text-emerald-600 font-bold' : isSelected ? 'text-blue-600 font-bold' : 'text-slate-600'}>
+                      <span className={progress.pct === 100 ? 'text-emerald-600 font-bold' : isSelected ? 'text-[#16325C] font-bold' : 'text-slate-600'}>
                         {progress.pct}%
                       </span>
                     </div>
@@ -602,8 +701,8 @@ export function SyllabusPage() {
                           progress.pct === 100 
                             ? 'bg-emerald-500' 
                             : isSelected 
-                              ? 'bg-blue-600' 
-                              : 'bg-slate-400'
+                              ? 'bg-[#16325C]' 
+                              : 'bg-[#8DB4C9]'
                         }`}
                         style={{ width: `${progress.pct}%` }}
                       />
@@ -709,7 +808,7 @@ export function SyllabusPage() {
         {/* Chapters Accordion List */}
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center text-slate-400 space-y-3">
-            <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+            <Loader2 className="w-8 h-8 animate-spin text-[#16325C]" />
             <p className="text-sm font-semibold">Loading chapters...</p>
           </div>
         ) : displayedChapters.length === 0 ? (
@@ -732,13 +831,13 @@ export function SyllabusPage() {
               const weightage = getChapterWeightage(chapter.title, examGoal);
               const isOpen = activeChapter === chapter.id;
 
-              // Completion stats for this chapter
-              const chTopics = chapter.topics || [];
-              const completedInChapter = chTopics.filter((t, idx) => {
-                const isLocked = !isPremium && idx >= 2;
-                return !isLocked && completedTopics.includes(t.id);
-              }).length;
-              const totalInChapter = chTopics.length;
+              // Completion stats for this chapter (DB curriculum index -> open topics -> fallback static topics)
+              const chapterTopicIds =
+                curriculumIndex?.chapterTopics?.[chapter.id] ??
+                (isOpen ? topics.map((t) => t.id) : (chapter.topics || []).map((t) => t.id));
+              const chapterCounts = countCompletedInTopicList(chapterTopicIds, completedTopicSet, isPremium);
+              const completedInChapter = chapterCounts.completed;
+              const totalInChapter = chapterCounts.total;
               const chapterProgressPct = totalInChapter > 0 ? Math.round((completedInChapter / totalInChapter) * 100) : 0;
               const isChapterMastered = totalInChapter > 0 && completedInChapter === totalInChapter;
 
@@ -858,6 +957,9 @@ export function SyllabusPage() {
                         const isLocked = !isPremium && tIdx >= 2;
                         const isSureShot = tIdx === 0 || tIdx === 1;
                         const isDone = !isLocked && completedTopics.includes(topic.id);
+                        const durMeta = topicDurations[topic.id];
+                        const resolvedSecs = durMeta?.durationSeconds ?? topic.durationSeconds ?? null;
+                        const formattedDuration = formatTopicDuration(resolvedSecs, durMeta?.source);
 
                         return (
                           <div
@@ -937,12 +1039,25 @@ export function SyllabusPage() {
                                       Sure-Shot Concept
                                     </span>
                                   )}
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">
-                                    <Clock className="w-2.5 h-2.5 text-slate-400" />
-                                    {tIdx === 0 ? '12 Mins' : tIdx === 1 ? '15 Mins' : '10 Mins'}
-                                  </span>
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded-md">
-                                    <Sparkles className="w-2.5 h-2.5 text-indigo-500" />
+                                  {formattedDuration && (
+                                    <span
+                                      className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md border ${
+                                        durMeta?.source === 'NOTES_READ'
+                                          ? 'text-slate-600 bg-slate-100 border-[#DCE5EC]'
+                                          : 'text-[#16325C] bg-[#EAF1F6] border-[#C9DAE6]'
+                                      }`}
+                                      title={
+                                        durMeta?.source === 'NOTES_READ'
+                                          ? 'Estimated reading time'
+                                          : 'Exact video/lesson duration'
+                                      }
+                                    >
+                                      <Clock className="w-2.5 h-2.5 text-[#4A7B9D]" />
+                                      {formattedDuration}
+                                    </span>
+                                  )}
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#16325C] bg-[#EAF1F6] border border-[#C9DAE6] px-1.5 py-0.5 rounded-md">
+                                    <Sparkles className="w-2.5 h-2.5 text-[#4A7B9D]" />
                                     AI Notes
                                   </span>
                                 </div>
@@ -958,7 +1073,7 @@ export function SyllabusPage() {
                                 <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg transition-all shadow-2xs ${
                                   isDone
                                     ? 'text-emerald-700 bg-emerald-100/70 hover:bg-emerald-200 border border-emerald-200'
-                                    : 'text-blue-600 bg-blue-50 group-hover:bg-blue-600 group-hover:text-white'
+                                    : 'text-[#16325C] bg-[#EAF1F6] group-hover:bg-[#16325C] group-hover:text-white border border-[#C9DAE6]'
                                 }`}>
                                   <PlayCircle className="w-3.5 h-3.5" />
                                   <span>{isDone ? 'Review Lesson' : 'Study Lesson'}</span>

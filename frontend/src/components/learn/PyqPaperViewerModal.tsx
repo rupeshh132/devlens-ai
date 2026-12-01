@@ -762,17 +762,17 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
             <>
               {/* Post-Submit Scorecard Summary Banner (SOLVE mode) */}
               {viewMode === 'SOLVE' && solveSubmitted && solveSummary && (
-                <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg border border-indigo-900/60 space-y-4">
+                <div className="bg-[#EAF1F6] rounded-2xl p-5 sm:p-6 text-[#16325C] border border-[#C9DAE6] space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
-                        <Trophy className="w-6 h-6 text-emerald-300" />
+                      <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+                        <Trophy className="w-6 h-6 text-emerald-700" />
                       </div>
                       <div>
-                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#4A7B9D]">
                           Timed Practice Scorecard
                         </span>
-                        <h3 className="text-xl sm:text-2xl font-black text-white">
+                        <h3 className="text-xl sm:text-2xl font-extrabold text-[#16325C]">
                           Score: {solveSummary.netScore} / {solveSummary.maxMarks} Marks ({solveSummary.accuracy}% Accuracy)
                         </h3>
                       </div>

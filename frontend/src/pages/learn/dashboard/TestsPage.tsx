@@ -472,7 +472,7 @@ export function TestsPage() {
       {/* Main Grid / Status */}
       {loading && mockTests.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-slate-500">
-          <Loader2 className="w-10 h-10 animate-spin mb-4 text-indigo-600" />
+          <Loader2 className="w-10 h-10 animate-spin mb-4 text-[#16325C]" />
           <p className="font-semibold text-slate-700">Loading authentic CBSE mock tests...</p>
           <p className="text-xs text-slate-400 mt-1">Preparing blueprints, sections, and marking rubrics</p>
         </div>

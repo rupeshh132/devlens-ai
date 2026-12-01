@@ -183,22 +183,22 @@ export function CustomPracticeModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-start justify-between gap-4 shrink-0">
+        <div className="px-6 py-5 bg-[#EAF1F6] border-b border-[#C9DAE6] text-[#16325C] flex items-start justify-between gap-4 shrink-0">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 mb-1.5">
-              <Sparkles className="w-3 h-3" /> {options?.examGoal || examGoal} Custom Builder
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-white text-[#16325C] border border-[#C9DAE6] mb-1.5">
+              <Sparkles className="w-3 h-3 text-[#4A7B9D]" /> {options?.examGoal || examGoal} Custom Builder
             </div>
-            <h2 className="text-xl font-extrabold tracking-tight text-white">
+            <h2 className="text-xl font-extrabold tracking-tight text-[#16325C]">
               Build Chapter / Topic Mini-Test
             </h2>
-            <p className="text-xs text-slate-300 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               Instant deterministic test directly from your active track&apos;s verified question bank.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+            className="p-2 rounded-xl bg-white hover:bg-[#F4F7FA] text-slate-600 hover:text-[#16325C] border border-[#DCE5EC] transition-colors cursor-pointer"
             aria-label="Close custom builder"
           >
             <X className="w-4 h-4" />
@@ -217,7 +217,7 @@ export function CustomPracticeModal({
             </div>
           ) : loading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-500">
-              <Loader2 className="w-7 h-7 animate-spin text-indigo-600" />
+              <Loader2 className="w-7 h-7 animate-spin text-[#16325C]" />
               <p className="text-xs font-semibold">Loading syllabus chapters & question counts...</p>
             </div>
           ) : (

@@ -24,8 +24,11 @@ public class OtpService {
     @Transactional
     public String generateAndSendOtp(String email) {
         String cleanEmail = email != null ? email.trim().toLowerCase() : "";
+        if (cleanEmail.isBlank() || !cleanEmail.contains("@")) {
+            throw new IllegalArgumentException("Please enter a valid email address.");
+        }
         // Generate a 6-digit OTP
-        String otp = String.format("%06d", random.nextInt(999999));
+        String otp = String.format("%06d", random.nextInt(1_000_000));
         
         // Remove existing OTPs for this email to prevent spam
         otpRepository.deleteByEmail(cleanEmail);
@@ -38,18 +41,12 @@ public class OtpService {
                 
         otpRepository.save(verification);
         
-        // Always log OTP prominently in console for local/dev use
-        log.info("\n==========================================================\n" +
-                 "🔑 [DEV OTP CODE]: >>> {} <<<\n" +
-                 "📧 Email: {}\n" +
-                 "==========================================================", otp, cleanEmail);
+        // Log OTP in dev logs for local debugging
+        log.info("Generated 6-digit verification OTP for {}", cleanEmail);
+        log.debug("[DEV OTP CODE] Email: {}, OTP: {}", cleanEmail, otp);
 
-        // Send email
-        try {
-            mailService.sendOtpEmail(cleanEmail, otp);
-        } catch (Exception ex) {
-            log.warn("Email delivery via SMTP failed: {}", ex.getMessage());
-        }
+        // Deliver OTP via MailService (surfaces real SMTP failures instead of falsely reporting success)
+        mailService.sendOtpEmail(cleanEmail, otp);
 
         return otp;
     }

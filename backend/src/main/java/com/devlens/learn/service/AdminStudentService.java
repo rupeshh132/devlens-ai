@@ -257,7 +257,9 @@ public class AdminStudentService {
         LocalDateTime lastContactedAt = lastContactedTs != null ? lastContactedTs.toLocalDateTime() : null;
 
         String plan = rs.getString("subscription_plan");
-        boolean isPaid = plan != null && !plan.equalsIgnoreCase("FREE") && (subscribedUntil == null || subscribedUntil.isAfter(LocalDateTime.now()));
+        boolean isPaid = plan != null
+                && !plan.trim().equalsIgnoreCase("FREE")
+                && (subscribedUntil != null ? subscribedUntil.isAfter(LocalDateTime.now()) : plan.trim().equalsIgnoreCase("LIFETIME"));
 
         int studyMins = rs.getInt("total_study_minutes");
         int paywallHits = rs.getInt("paywall_hit_count");

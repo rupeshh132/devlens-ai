@@ -18,4 +18,5 @@ public class AdminTopicDto {
     private String description;
     private Integer orderIndex;
     private Boolean isActive;
+    private Integer durationSeconds;
 }

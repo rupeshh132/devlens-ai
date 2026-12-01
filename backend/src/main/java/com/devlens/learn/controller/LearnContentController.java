@@ -1,5 +1,6 @@
 package com.devlens.learn.controller;
 
+import com.devlens.learn.dto.SyllabusDurationRequest;
 import com.devlens.learn.service.LearnContentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +26,11 @@ public class LearnContentController {
         return ResponseEntity.ok(learnContentService.getSubjectsByExamType(examTypeId));
     }
 
+    @GetMapping("/exams/{examTypeId}/curriculum-index")
+    public ResponseEntity<?> getExamCurriculumIndex(@PathVariable UUID examTypeId) {
+        return ResponseEntity.ok(learnContentService.getExamCurriculumIndex(examTypeId));
+    }
+
     @GetMapping("/subjects/{subjectId}/chapters")
     public ResponseEntity<?> getChapters(@PathVariable UUID subjectId) {
         return ResponseEntity.ok(learnContentService.getChaptersBySubject(subjectId));
@@ -38,6 +44,11 @@ public class LearnContentController {
             @RequestParam(required = false) String classLevel
     ) {
         return ResponseEntity.ok(learnContentService.getTopicsByChapter(chapterId, chapterTitle, subjectName, classLevel));
+    }
+
+    @PostMapping("/syllabus-durations")
+    public ResponseEntity<?> getSyllabusTopicDurations(@RequestBody SyllabusDurationRequest request) {
+        return ResponseEntity.ok(learnContentService.getSyllabusTopicDurations(request));
     }
 
     @GetMapping("/topics/{topicId}/items")

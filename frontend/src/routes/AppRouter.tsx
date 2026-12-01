@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
 import { PublicRoute } from '../features/auth/components/PublicRoute';
@@ -42,7 +42,8 @@ const LeaderboardPage = lazy(() => import('../pages/lms/LeaderboardPage').then(m
 const CertificatesPage = lazy(() => import('../pages/lms/CertificatesPage').then(module => ({ default: module.CertificatesPage })));
 const CertificateViewPage = lazy(() => import('../pages/lms/CertificateViewPage').then(module => ({ default: module.CertificateViewPage })));
 const VerifyCertificatePage = lazy(() => import('../pages/public/VerifyCertificatePage').then(module => ({ default: module.VerifyCertificatePage })));
-const LearnLandingPage = lazy(() => import('../pages/learn/LearnLandingPage').then(module => ({ default: module.LearnLandingPage })));
+
+
 const LearnCategoryPage = lazy(() => import('../pages/learn/LearnCategoryPage').then(module => ({ default: module.LearnCategoryPage })));
 const LearnLogin = lazy(() => import('../pages/learn/auth/LearnLogin').then(module => ({ default: module.LearnLogin })));
 const LearnRegister = lazy(() => import('../pages/learn/auth/LearnRegister').then(module => ({ default: module.LearnRegister })));
@@ -77,6 +78,30 @@ import { FocusModeProvider } from '../features/lms/context/FocusModeContext';
 
 const SuspenseWrapper = ({ children }: { children: React.ReactNode }) => (
   <Suspense fallback={<div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+    {children}
+  </Suspense>
+);
+
+const LearnSuspenseWrapper = ({
+  children,
+  fullscreen = false,
+}: {
+  children: React.ReactNode;
+  fullscreen?: boolean;
+}) => (
+  <Suspense
+    fallback={
+      <div
+        className={
+          fullscreen
+            ? "flex min-h-screen w-full items-center justify-center bg-[#F4F7FA]"
+            : "flex min-h-[60vh] w-full items-center justify-center"
+        }
+      >
+        <Loader2 className="h-8 w-8 animate-spin text-[#16325C]" />
+      </div>
+    }
+  >
     {children}
   </Suspense>
 );
@@ -191,24 +216,24 @@ const router = createBrowserRouter([
   {
     path: '/learn',
     element: <LearnLayout />,
-    errorElement: <SuspenseWrapper><NotFound /></SuspenseWrapper>,
+    errorElement: <LearnSuspenseWrapper><NotFound /></LearnSuspenseWrapper>,
     children: [
-      { index: true, element: <SuspenseWrapper><LearnLandingPage /></SuspenseWrapper> },
-        { path: 'category/:categoryId', element: <SuspenseWrapper><LearnCategoryPage /></SuspenseWrapper> },
-      { path: 'plan', element: <SuspenseWrapper><StudyPlanDashboard /></SuspenseWrapper> },
-      { path: 'tests', element: <SuspenseWrapper><TestsPage /></SuspenseWrapper> },
-      { path: 'syllabus', element: <SuspenseWrapper><SyllabusPage /></SuspenseWrapper> },
-      { path: 'pyq', element: <SuspenseWrapper><PyqHubPage /></SuspenseWrapper> },
-      { path: 'locker', element: <SuspenseWrapper><PersonalLockerPage /></SuspenseWrapper> },
-      { path: 'topic/:topicId', element: <SuspenseWrapper><TopicStudyPage /></SuspenseWrapper> },
-      { path: 'leaderboard', element: <SuspenseWrapper><LearnLeaderboardPage /></SuspenseWrapper> },
-        { path: 'profile', element: <SuspenseWrapper><StudentProfilePage /></SuspenseWrapper> },
-        { path: 'pricing', element: <SuspenseWrapper><LearnPricingPage /></SuspenseWrapper> }
+      { index: true, element: <Navigate to="/learn/syllabus" replace /> },
+      { path: 'category/:categoryId', element: <LearnSuspenseWrapper><LearnCategoryPage /></LearnSuspenseWrapper> },
+      { path: 'plan', element: <LearnSuspenseWrapper><StudyPlanDashboard /></LearnSuspenseWrapper> },
+      { path: 'tests', element: <LearnSuspenseWrapper><TestsPage /></LearnSuspenseWrapper> },
+      { path: 'syllabus', element: <LearnSuspenseWrapper><SyllabusPage /></LearnSuspenseWrapper> },
+      { path: 'pyq', element: <LearnSuspenseWrapper><PyqHubPage /></LearnSuspenseWrapper> },
+      { path: 'locker', element: <LearnSuspenseWrapper><PersonalLockerPage /></LearnSuspenseWrapper> },
+      { path: 'topic/:topicId', element: <LearnSuspenseWrapper><TopicStudyPage /></LearnSuspenseWrapper> },
+      { path: 'leaderboard', element: <LearnSuspenseWrapper><LearnLeaderboardPage /></LearnSuspenseWrapper> },
+      { path: 'profile', element: <LearnSuspenseWrapper><StudentProfilePage /></LearnSuspenseWrapper> },
+      { path: 'pricing', element: <LearnSuspenseWrapper><LearnPricingPage /></LearnSuspenseWrapper> }
     ]
   },
-  { path: '/learn/test/:testId', element: <SuspenseWrapper><ActiveTestPage /></SuspenseWrapper> },
-  { path: '/learn/login', element: <SuspenseWrapper><LearnLogin /></SuspenseWrapper> },
-  { path: '/learn/register', element: <SuspenseWrapper><LearnRegister /></SuspenseWrapper> }
+  { path: '/learn/test/:testId', element: <LearnSuspenseWrapper fullscreen><ActiveTestPage /></LearnSuspenseWrapper> },
+  { path: '/learn/login', element: <LearnSuspenseWrapper fullscreen><LearnLogin /></LearnSuspenseWrapper> },
+  { path: '/learn/register', element: <LearnSuspenseWrapper fullscreen><LearnRegister /></LearnSuspenseWrapper> }
 ]);
 
 export function AppRouter() {

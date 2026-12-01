@@ -16,9 +16,17 @@ import {
   BookmarkCheck,
   Target,
   X,
+  AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { learnApi } from '@/lib/learn-api';
+import {
+  learnApi,
+  getLearnAuthToken,
+  invalidateLearnProfileCache,
+  fetchLearnProfileCached,
+  resolveLearnSubscriptionStatus,
+  syncLearnSubscriptionStorage,
+} from '@/lib/learn-api';
 
 declare global {
   interface Window {
@@ -30,7 +38,7 @@ interface PricingTier {
   id: string;
   label: string;
   annualPrice: number;
-  monthlyPrice: number;
+  anchorAnnualMrp: number;
   tag: string;
   validity: string;
   tagline: string;
@@ -42,7 +50,7 @@ const plans: PricingTier[] = [
     id: 'class9-10',
     label: 'Class 9 & 10',
     annualPrice: 999,
-    monthlyPrice: 149,
+    anchorAnnualMrp: 1788,
     tag: 'Boards Prep',
     validity: 'Valid till May 2027',
     tagline: 'Complete CBSE Class 9 & 10 mastery for top Board exam percentages.',
@@ -59,7 +67,7 @@ const plans: PricingTier[] = [
     id: 'class11-12',
     label: 'Class 11 & 12',
     annualPrice: 1299,
-    monthlyPrice: 199,
+    anchorAnnualMrp: 2388,
     tag: 'Senior Boards',
     validity: 'Valid till May 2027',
     tagline: 'Deep PCM/PCB conceptual mastery, derivations & Board exam drills.',
@@ -76,7 +84,7 @@ const plans: PricingTier[] = [
     id: 'competitive',
     label: 'JEE / NEET / SSC / UPSC',
     annualPrice: 1499,
-    monthlyPrice: 249,
+    anchorAnnualMrp: 2988,
     tag: 'Competitive & Govt',
     validity: 'Valid till June 2027',
     tagline: 'High-accuracy rank booster suite for National & Govt competitive exams.',
@@ -178,7 +186,6 @@ const comparisonRows: Array<[string, string, string]> = [
 ];
 
 export function LearnPricingPage() {
-  const [billingCycle, setBillingCycle] = useState<'yearly' | 'monthly'>('yearly');
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [referralCode, setReferralCode] = useState('');
   const [appliedCode, setAppliedCode] = useState<string | null>(null);
@@ -195,9 +202,11 @@ export function LearnPricingPage() {
   const [isValidatingCode, setIsValidatingCode] = useState(false);
   const [activeSubscription, setActiveSubscription] = useState<{
     isPaid: boolean;
+    isExpired: boolean;
     planName: string | null;
+    previousPlan: string | null;
     subscribedUntil: string | null;
-  }>({ isPaid: false, planName: null, subscribedUntil: null });
+  }>({ isPaid: false, isExpired: false, planName: null, previousPlan: null, subscribedUntil: null });
   const [sandboxCheckout, setSandboxCheckout] = useState<{
     plan: PricingTier;
     orderId: string;
@@ -207,36 +216,31 @@ export function LearnPricingPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const token =
-      localStorage.getItem('preplens_access_token') ||
-      localStorage.getItem('token') ||
-      localStorage.getItem('learn_token') ||
-      sessionStorage.getItem('token');
+    const token = getLearnAuthToken();
 
     if (token) {
-      learnApi
-        .get('/profile')
-        .then((res) => {
-          if (res.data?.examGoal) {
-            setUserExamGoal(res.data.examGoal);
-            localStorage.setItem('learn_exam_goal', res.data.examGoal);
+      fetchLearnProfileCached(true)
+        .then((profileData) => {
+          if (!profileData) return;
+          if (profileData?.examGoal) {
+            setUserExamGoal(profileData.examGoal);
+            localStorage.setItem('learn_exam_goal', profileData.examGoal);
           }
-          const paid = Boolean(
-            res.data?.isPaidUser ||
-              (res.data?.subscriptionPlan && String(res.data.subscriptionPlan).toUpperCase() !== 'FREE')
-          );
-          if (paid) {
-            localStorage.setItem('learn_subscription_plan', res.data.subscriptionPlan || 'PRO');
-            setActiveSubscription({
-              isPaid: true,
-              planName: res.data.subscriptionPlan || 'PRO',
-              subscribedUntil: res.data.subscribedUntil || null,
-            });
-          }
+          const resolved = resolveLearnSubscriptionStatus(profileData);
+          syncLearnSubscriptionStorage(resolved);
+          setActiveSubscription({
+            isPaid: resolved.isPaid,
+            isExpired: resolved.isExpired,
+            planName: resolved.isPaid ? resolved.planName : null,
+            previousPlan: resolved.previousPlan,
+            subscribedUntil: resolved.subscribedUntil,
+          });
         })
         .catch(() => {
-          // Silently retain localStorage value
+          // On network failure, keep default unblocked state rather than falsely locking out checkout
         });
+    } else {
+      setActiveSubscription({ isPaid: false, isExpired: false, planName: null, previousPlan: null, subscribedUntil: null });
     }
   }, []);
 
@@ -284,17 +288,39 @@ export function LearnPricingPage() {
     return Math.max(1, Math.round(basePrice * (1 - discountPct / 100)));
   };
 
+  const syncProfileAfterSuccess = async (fallbackPlanName: string) => {
+    invalidateLearnProfileCache();
+    try {
+      const freshProfile = await fetchLearnProfileCached(true);
+      const resolved = resolveLearnSubscriptionStatus(freshProfile);
+      syncLearnSubscriptionStorage(resolved);
+      setActiveSubscription({
+        isPaid: resolved.isPaid,
+        isExpired: resolved.isExpired,
+        planName: resolved.isPaid ? resolved.planName : fallbackPlanName,
+        previousPlan: resolved.previousPlan,
+        subscribedUntil: resolved.subscribedUntil,
+      });
+      return;
+    } catch {
+      localStorage.setItem('learn_subscription_plan', fallbackPlanName);
+      setActiveSubscription({
+        isPaid: true,
+        isExpired: false,
+        planName: fallbackPlanName,
+        previousPlan: null,
+        subscribedUntil: null,
+      });
+    }
+  };
+
   const handlePlanCheckout = async (plan: PricingTier) => {
     if (activeSubscription.isPaid) {
       navigate('/learn/syllabus');
       return;
     }
 
-    const token =
-      localStorage.getItem('preplens_access_token') ||
-      localStorage.getItem('token') ||
-      localStorage.getItem('learn_token') ||
-      sessionStorage.getItem('token');
+    const token = getLearnAuthToken();
 
     if (!token) {
       toast.info('Please log in to select your plan');
@@ -302,16 +328,19 @@ export function LearnPricingPage() {
       return;
     }
 
+    const fullPlanName = `${plan.tag} (${plan.label}) - Full Academic Pass`;
+
     try {
       setLoadingPlan(plan.tag);
-      const basePrice = billingCycle === 'yearly' ? plan.annualPrice : plan.monthlyPrice;
+      const basePrice = plan.annualPrice;
 
       let orderId = '';
       let authoritativeAmount = basePrice;
+      let serverRazorpayKey = '';
       try {
         const response = await learnApi.post('/payments/create-order', {
-          planName: `${plan.tag} (${plan.label}) - ${billingCycle === 'yearly' ? 'Full Academic Pass' : 'Monthly Pass'}`,
-          billingCycle,
+          planName: fullPlanName,
+          billingCycle: 'yearly',
           amount: basePrice,
           promoCode: appliedCode || '',
         });
@@ -320,6 +349,9 @@ export function LearnPricingPage() {
           orderId = response.data.orderId || response.data.id;
           if (response.data.amount) {
             authoritativeAmount = response.data.amount;
+          }
+          if (response.data.keyId) {
+            serverRazorpayKey = response.data.keyId;
           }
         } else {
           throw new Error('Invalid response from server');
@@ -345,11 +377,11 @@ export function LearnPricingPage() {
       }
 
       const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_dummy',
+        key: serverRazorpayKey || import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_dummy',
         amount: authoritativeAmount * 100,
         currency: 'INR',
         name: 'PrepLens Learn AI',
-        description: `${plan.label} - ${plan.tag} (${billingCycle === 'yearly' ? 'Full Academic Pass' : 'Monthly Pass'})`,
+        description: `${plan.label} - ${plan.tag} (Full Academic Pass)`,
         order_id: orderId,
         handler: async function (response: any) {
           try {
@@ -360,14 +392,14 @@ export function LearnPricingPage() {
             });
 
             if (verifyRes.status === 200) {
-              localStorage.setItem('learn_subscription_plan', 'PRO');
+              await syncProfileAfterSuccess(fullPlanName);
               toast.success(`Payment Successful! ${plan.label} Premium Unlocked!`);
               navigate('/learn/syllabus');
             } else {
               toast.error('Payment verification failed from server.');
             }
-          } catch {
-            toast.error('Network error during payment verification.');
+          } catch (err: any) {
+            toast.error(err?.response?.data?.error || 'Payment verification failed on server.');
           }
         },
         prefill: {
@@ -395,6 +427,7 @@ export function LearnPricingPage() {
   const handleConfirmSandboxCheckout = async () => {
     if (!sandboxCheckout) return;
     setVerifyingSandbox(true);
+    const fullPlanName = `${sandboxCheckout.plan.tag} (${sandboxCheckout.plan.label}) - Full Academic Pass`;
     try {
       const verifyRes = await learnApi.post('/payments/verify', {
         razorpay_order_id: sandboxCheckout.orderId,
@@ -402,12 +435,7 @@ export function LearnPricingPage() {
         razorpay_signature: 'dev_sandbox_signature',
       });
       if (verifyRes.status === 200) {
-        localStorage.setItem('learn_subscription_plan', 'PRO');
-        setActiveSubscription({
-          isPaid: true,
-          planName: 'PRO',
-          subscribedUntil: null,
-        });
+        await syncProfileAfterSuccess(fullPlanName);
         const label = sandboxCheckout.plan.label;
         setSandboxCheckout(null);
         toast.success(`Sandbox Checkout Successful! ${label} PRO Unlocked!`);
@@ -433,72 +461,33 @@ export function LearnPricingPage() {
   const discountPct = codeDetails?.valid && codeDetails.discountPercentage ? codeDetails.discountPercentage : 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-20">
+    <div className="min-h-screen bg-[#F4F7FA] text-slate-900 font-sans pb-20">
       {/* Hero Section */}
-      <div className="bg-gradient-to-b from-white via-slate-50 to-slate-100/70 border-b border-slate-200/80 pt-10 pb-12 px-4 text-center">
+      <div className="bg-white border-b border-[#DCE5EC] pt-10 pb-12 px-4 text-center">
         <div className="max-w-4xl mx-auto">
-          <div className="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 border border-indigo-200/80 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-4 shadow-sm">
-            <Crown className="w-4 h-4 text-indigo-600" />
+          <div className="inline-flex items-center gap-2 bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6] px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider mb-4">
+            <Crown className="w-4 h-4 text-[#4A7B9D]" />
             <span>PrepLens Learn Plans</span>
           </div>
-          <h1 className="text-3xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-3">
-            Upgrade Your{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600">
-              Learning Plan
-            </span>
+          <h1 className="text-3xl md:text-5xl font-extrabold text-[#16325C] tracking-tight mb-3">
+            Upgrade Your <span className="text-[#4A7B9D]">Learning Plan</span>
           </h1>
           <p className="text-slate-600 text-sm md:text-base max-w-2xl mx-auto leading-relaxed">
             Unlock full NCERT & Competitive syllabi, 100 daily AI Doubts, JEE/NEET/Board PYQ Vault, Mistake Locker Drills, and Self-Healing Study Roadmaps.
           </p>
 
-          {/* Billing Cycle Toggle */}
+          {/* Annual Session Pass Pill */}
           <div className="mt-6 flex flex-col items-center gap-3">
-            <div className="inline-flex items-center p-1.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
-              <button
-                type="button"
-                onClick={() => setBillingCycle('yearly')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                  billingCycle === 'yearly'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <span>Annual Exam Pass</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${
-                    billingCycle === 'yearly' ? 'bg-amber-400 text-slate-950' : 'bg-emerald-100 text-emerald-700'
-                  }`}
-                >
-                  Save up to 50%
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setBillingCycle('monthly')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                  billingCycle === 'monthly'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Monthly Plan
-              </button>
-            </div>
-
-            <div className="inline-flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-5 py-2 rounded-2xl text-xs sm:text-sm font-bold shadow-xs">
-              <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
-              <span>
-                {billingCycle === 'yearly'
-                  ? 'Full Academic Session Pass (2026 – 2027) · Complete Exam Preparation'
-                  : 'Flexible 30-Day PRO Access · Cancel or Upgrade Anytime'}
-              </span>
+            <div className="inline-flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200 px-5 py-2 rounded-xl text-xs sm:text-sm font-bold">
+              <span className="h-2 w-2 rounded-full bg-emerald-600" />
+              <span>Full Academic Session Pass (2026 – 2027) · One-Time Yearly Plan</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Active PRO Membership Banner (Prevents accidental duplicate checkout) */}
-      {activeSubscription.isPaid && (
+      {/* Active PRO Membership OR Plan Expired Renewal Banner */}
+      {activeSubscription.isPaid ? (
         <div className="max-w-4xl mx-auto px-4 mt-6">
           <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
             <div className="flex items-start gap-3.5">
@@ -525,10 +514,29 @@ export function LearnPricingPage() {
             </button>
           </div>
         </div>
-      )}
+      ) : activeSubscription.isExpired ? (
+        <div className="max-w-4xl mx-auto px-4 mt-6">
+          <div className="bg-amber-50 border border-amber-300 rounded-2xl p-5 flex items-start gap-3.5 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-sm sm:text-base font-extrabold text-amber-950">
+                Your Previous Plan Has Expired ({activeSubscription.previousPlan || 'PRO'})
+              </h2>
+              <p className="text-xs text-amber-900 mt-0.5">
+                {formattedExpiry
+                  ? `Your access ended on ${formattedExpiry}. `
+                  : 'Your subscription validity has ended. '}
+                Choose an Annual Academic Pass below to renew PRO features immediately.
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Referral & Promo Code Box */}
-      <div className={`max-w-xl mx-auto px-4 ${activeSubscription.isPaid ? 'mt-5' : '-mt-4'} mb-2`}>
+      <div className={`max-w-xl mx-auto px-4 ${activeSubscription.isPaid || activeSubscription.isExpired ? 'mt-5' : '-mt-4'} mb-2`}>
         <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm flex flex-col sm:flex-row items-center gap-3">
           <div className="flex-1 w-full">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
@@ -589,22 +597,22 @@ export function LearnPricingPage() {
           {plans.map((plan) => {
             const isLoading = loadingPlan === plan.tag;
             const isTargetPlan = matchPlanToGoal(plan.id, userExamGoal);
-            const rawPrice = billingCycle === 'yearly' ? plan.annualPrice : plan.monthlyPrice;
+            const rawPrice = plan.annualPrice;
             const finalPrice = computeEffectivePrice(rawPrice);
-            const annualAnchorMrp = plan.monthlyPrice * 12;
+            const annualAnchorMrp = plan.anchorAnnualMrp;
             const savePercent = Math.round(((annualAnchorMrp - plan.annualPrice) / annualAnchorMrp) * 100);
 
             return (
               <div
                 key={plan.label}
-                className={`bg-white rounded-3xl p-7 border transition-all duration-200 flex flex-col justify-between relative ${
+                className={`bg-white rounded-2xl p-7 border transition-colors flex flex-col justify-between relative ${
                   isTargetPlan
-                    ? 'border-indigo-500 shadow-xl ring-2 ring-indigo-500/20 shadow-indigo-100'
-                    : 'border-slate-200/90 shadow-sm hover:shadow-md hover:border-indigo-300/80'
+                    ? 'border-[#16325C] shadow-md ring-2 ring-[#8DB4C9]/40'
+                    : 'border-[#DCE5EC] shadow-xs hover:border-[#8DB4C9]'
                 }`}
               >
                 {isTargetPlan && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-600 text-white text-[11px] font-extrabold uppercase tracking-wider px-3.5 py-1 rounded-full shadow-md flex items-center gap-1.5 whitespace-nowrap ring-2 ring-white">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#16325C] text-white text-[11px] font-bold uppercase tracking-wider px-3.5 py-1 rounded-full shadow-xs flex items-center gap-1.5 whitespace-nowrap ring-2 ring-white">
                     <Sparkles className="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
                     <span>Recommended for You · {formatGoalLabel(userExamGoal)}</span>
                   </div>
@@ -615,50 +623,44 @@ export function LearnPricingPage() {
                     <span
                       className={`inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-lg ${
                         isTargetPlan
-                          ? 'bg-indigo-100 text-indigo-800 border border-indigo-300 font-extrabold'
-                          : 'bg-indigo-50 text-indigo-700 border border-indigo-200/80'
+                          ? 'bg-[#EAF1F6] text-[#16325C] border border-[#8DB4C9] font-extrabold'
+                          : 'bg-[#F4F7FA] text-[#4A7B9D] border border-[#DCE5EC]'
                       }`}
                     >
                       {plan.tag}
                     </span>
-                    {billingCycle === 'yearly' && (
-                      <span className="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                        Save {savePercent}%
-                      </span>
-                    )}
+                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">
+                      Save {savePercent}%
+                    </span>
                   </div>
 
-                  <h3 className="text-2xl font-extrabold text-slate-900 tracking-tight">{plan.label}</h3>
+                  <h3 className="text-2xl font-extrabold text-[#16325C] tracking-tight">{plan.label}</h3>
                   <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">{plan.tagline}</p>
 
                   {/* Price Block with Anchor & Live Promo Discount */}
                   <div className="mt-5 mb-6">
                     <div className="flex items-baseline gap-2 flex-wrap">
-                      <span className="text-4xl font-extrabold text-slate-900 tracking-tight">₹{finalPrice}</span>
+                      <span className="text-4xl font-extrabold text-[#16325C] tracking-tight">₹{finalPrice}</span>
                       {discountPct > 0 ? (
                         <span className="text-sm font-bold text-slate-400 line-through">₹{rawPrice}</span>
                       ) : (
-                        billingCycle === 'yearly' && (
-                          <span className="text-sm font-bold text-slate-400 line-through">₹{annualAnchorMrp}</span>
-                        )
+                        <span className="text-sm font-bold text-slate-400 line-through">₹{annualAnchorMrp}</span>
                       )}
                       <span className="text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                        / {billingCycle === 'yearly' ? 'academic year' : 'month'}
+                        / academic year
                       </span>
                     </div>
 
                     {discountPct > 0 && (
-                      <p className="text-xs font-extrabold text-indigo-600 mt-1">
+                      <p className="text-xs font-bold text-[#4A7B9D] mt-1">
                         Promo applied: {discountPct}% off (Save ₹{rawPrice - finalPrice})
                       </p>
                     )}
 
-                    <p className="text-xs text-emerald-600 font-bold mt-2 flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
+                    <p className="text-xs text-emerald-700 font-semibold mt-2 flex items-center gap-1">
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
                       <span>
-                        {billingCycle === 'yearly'
-                          ? `≈ ₹${Math.round(finalPrice / 12)}/month · ${plan.validity}`
-                          : '30-Day Instant PRO Unlock · Auto-valid for all chapters'}
+                        ≈ ₹{Math.round(finalPrice / 12)}/month · {plan.validity}
                       </span>
                     </p>
                   </div>
@@ -680,12 +682,12 @@ export function LearnPricingPage() {
                 <button
                   onClick={() => handlePlanCheckout(plan)}
                   disabled={isLoading}
-                  className={`w-full py-3.5 px-4 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 text-white shadow-sm hover:scale-[1.01] ${
+                  className={`w-full py-3.5 px-4 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 text-white cursor-pointer ${
                     activeSubscription.isPaid
-                      ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-200'
+                      ? 'bg-emerald-600 hover:bg-emerald-700'
                       : isTargetPlan || !userExamGoal
-                        ? 'bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 shadow-indigo-200'
-                        : 'bg-slate-900 hover:bg-slate-800 shadow-slate-200'
+                        ? 'bg-[#16325C] hover:bg-[#0F2445]'
+                        : 'bg-[#4A7B9D] hover:bg-[#3A6584]'
                   }`}
                 >
                   {isLoading ? (
@@ -700,7 +702,13 @@ export function LearnPricingPage() {
                     </>
                   ) : (
                     <>
-                      <span>{isTargetPlan ? `Enroll in ${plan.label}` : 'Get Started'}</span>
+                      <span>
+                        {activeSubscription.isExpired
+                          ? `Renew ${plan.label}`
+                          : isTargetPlan
+                            ? `Enroll in ${plan.label}`
+                            : 'Get Started'}
+                      </span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
@@ -767,15 +775,15 @@ export function LearnPricingPage() {
               if (e.target === e.currentTarget && !verifyingSandbox) setSandboxCheckout(null);
             }}
           >
-            <div className="bg-white rounded-3xl border border-slate-200 max-w-md w-full overflow-hidden shadow-2xl">
-              <div className="bg-gradient-to-r from-indigo-600 to-violet-600 p-6 text-white flex items-start justify-between gap-3">
+            <div className="bg-white rounded-2xl border border-[#DCE5EC] max-w-md w-full overflow-hidden shadow-2xl">
+              <div className="bg-[#EAF1F6] border-b border-[#C9DAE6] p-6 text-[#16325C] flex items-start justify-between gap-3">
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-100">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#4A7B9D]">
                     Dev Sandbox Checkout
                   </span>
-                  <h3 className="text-xl font-extrabold mt-0.5">{sandboxCheckout.plan.label}</h3>
-                  <p className="text-xs text-indigo-100 mt-0.5">
-                    {sandboxCheckout.plan.tag} · {billingCycle === 'yearly' ? 'Annual Academic Pass' : 'Monthly Pass'}
+                  <h3 className="text-xl font-extrabold mt-0.5 text-[#16325C]">{sandboxCheckout.plan.label}</h3>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    {sandboxCheckout.plan.tag} · Annual Academic Pass (2026–2027)
                   </p>
                 </div>
                 <button

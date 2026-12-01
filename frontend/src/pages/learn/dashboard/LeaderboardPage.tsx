@@ -83,8 +83,8 @@ export function LeaderboardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-[#16325C]" />
       </div>
     );
   }
@@ -122,258 +122,257 @@ export function LeaderboardPage() {
         </p>
       </div>
 
-      {/* Personalized Competitive Standing Card */}
+      {/* Personalized Competitive Standing Card (PrepLens Brand Theme) */}
       {myRankData && (
-        <div className="max-w-4xl mx-auto bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-indigo-500/20 relative overflow-hidden mb-8">
-          {/* Subtle decorative glow */}
-          <div className="absolute -top-24 -right-24 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-
-          {/* Top Header Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-6 border-b border-white/10 relative z-10">
-            <div className="flex items-center gap-2.5">
-              {!myRankData.isPaidUser ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-slate-300 border border-white/20">
-                  🔒 Unranked (Free Plan)
-                </span>
-              ) : myRankData.myRank === 1 ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-gradient-to-r from-amber-400 to-yellow-300 text-amber-950 shadow-sm">
-                  <Crown className="w-3.5 h-3.5" /> All-India Rank #1
-                </span>
-              ) : myRankData.myRank === 2 ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-slate-200 text-slate-800 shadow-sm">
-                  <Medal className="w-3.5 h-3.5" /> All-India Rank #2
-                </span>
-              ) : myRankData.myRank === 3 ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-700 text-amber-100 shadow-sm">
-                  <Award className="w-3.5 h-3.5" /> All-India Rank #3
-                </span>
-              ) : myRankData.myRank && myRankData.myRank > 3 ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/40">
-                  <Target className="w-3.5 h-3.5 text-indigo-300" /> All-India Rank #{myRankData.myRank}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-slate-300 border border-white/20">
-                  🎯 Unranked (Take 1 test to qualify)
-                </span>
-              )}
-
-              {myRankData.isPaidUser && (
-                <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/40">
-                  PRO
-                </span>
-              )}
-            </div>
-
-            {/* Countdown Badge */}
-            <div className="inline-flex items-center gap-1.5 text-xs text-slate-300 bg-white/5 border border-white/10 px-3 py-1.5 rounded-full">
-              <Clock className="w-3.5 h-3.5 text-amber-400" />
-              <span>
-                <strong className="text-white font-bold">{myRankData.daysRemaining ?? 0} Days</strong> left in prize cycle
-              </span>
-            </div>
-          </div>
-
-          {/* Body Section */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 relative z-10 items-center">
-            {/* Left 2 Cols: Stats & Motivation */}
-            <div className="md:col-span-2 space-y-4">
-              <div>
-                <span className="text-xs uppercase tracking-wider font-semibold text-slate-400">Your Monthly Study Score</span>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
-                    {myRankData.score}
-                  </span>
-                  <span className="text-lg font-bold text-indigo-300">XP</span>
-                </div>
-              </div>
-
-              {/* Dynamic Gap & Motivation text */}
-              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+        <div className="max-w-4xl mx-auto bg-white rounded-2xl border border-[#DCE5EC] shadow-xs overflow-hidden mb-8">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#16325C] via-[#4A7B9D] to-[#8DB4C9]" />
+          <div className="p-6 sm:p-7">
+            {/* Top Header Row */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
                 {!myRankData.isPaidUser ? (
-                  <p className="text-sm text-amber-200 flex items-start gap-2">
-                    <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                    <span>
-                      You are currently on the <strong>Free Plan</strong>. Upgrade to <strong>PRO</strong> to claim your verified All-India Rank, unlock the Gap-to-Podium tracker, and compete for the <strong>₹3,700 Cash Prize Pool</strong>!
-                    </span>
-                  </p>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-[#F4F7FA] text-slate-700 border border-[#DCE5EC]">
+                    Unranked (Free Plan)
+                  </span>
                 ) : myRankData.myRank === 1 ? (
-                  <p className="text-sm text-amber-200 flex items-start gap-2">
-                    <Crown className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
-                    <span>
-                      <strong>Incredible!</strong> You are currently holding <strong>All-India Rank #1</strong> with a <strong>+{myRankData.gapToPodium ?? 0} XP</strong> cushion over 2nd place. Solve today's modules to defend your <strong>₹2,100 cash prize + Trophy</strong>!
-                    </span>
-                  </p>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-950 border border-amber-300">
+                    <Crown className="w-3.5 h-3.5 text-amber-700" /> All-India Rank #1
+                  </span>
                 ) : myRankData.myRank === 2 ? (
-                  <p className="text-sm text-slate-200 flex items-start gap-2">
-                    <Flame className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                    <span>
-                      You're just <strong>{myRankData.gapToPodium ?? 0} XP</strong> away from <strong>Rank #1 (₹2,100)</strong>! Complete 1 mock test to take the lead!
-                    </span>
-                  </p>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300">
+                    <Medal className="w-3.5 h-3.5 text-slate-600" /> All-India Rank #2
+                  </span>
                 ) : myRankData.myRank === 3 ? (
-                  <p className="text-sm text-amber-100 flex items-start gap-2">
-                    <Award className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                    <span>
-                      You are in the <strong>Podium Zone (₹500 Prize)</strong>! Keep studying consistently to protect your spot from contenders behind you.
-                    </span>
-                  </p>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
+                    <Award className="w-3.5 h-3.5 text-amber-700" /> All-India Rank #3
+                  </span>
                 ) : myRankData.myRank && myRankData.myRank > 3 ? (
-                  <p className="text-sm text-indigo-100 flex items-start gap-2">
-                    <Zap className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
-                    <span>
-                      You need <strong>{myRankData.gapToPodium ?? 0} XP</strong> to break into the <strong>Top 3 Podium (Cash Prize Pool)</strong>. That's approx <strong>~{Math.ceil((myRankData.gapToPodium ?? 0) / 50)} Mock Tests or Daily PYQs</strong>!
-                    </span>
-                  </p>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6]">
+                    <Target className="w-3.5 h-3.5 text-[#4A7B9D]" /> All-India Rank #{myRankData.myRank}
+                  </span>
                 ) : (
-                  <p className="text-sm text-slate-300 flex items-start gap-2">
-                    <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                    <span>
-                      Take your first Mock Test or finish a module today to get ranked on the All-India Leaderboard!
-                    </span>
-                  </p>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-[#F4F7FA] text-slate-700 border border-[#DCE5EC]">
+                    Unranked (Take 1 test to qualify)
+                  </span>
+                )}
+
+                {myRankData.isPaidUser && (
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200">
+                    PRO
+                  </span>
                 )}
               </div>
 
-              {/* Fast Action CTA Buttons */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                {!myRankData.isPaidUser ? (
-                  <Link
-                    to="/learn/pricing"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs sm:text-sm shadow-md transition-all active:scale-95"
-                  >
-                    <Crown className="w-4 h-4" />
-                    <span>Upgrade to Pro to Qualify</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                ) : (
-                  <Link
-                    to="/learn/tests"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs sm:text-sm shadow-md transition-all active:scale-95"
-                  >
-                    <Flame className="w-4 h-4 text-amber-300" />
-                    <span>Take Mock Test (+50 XP)</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                )}
-                <Link
-                  to="/learn/plan"
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-                    streakData.solvedToday
-                      ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 shadow-xs'
-                      : 'bg-white/10 hover:bg-white/15 text-white border border-white/20'
-                  }`}
-                  title={
-                    streakData.solvedToday
-                      ? "Today's PYQ challenge completed! Click to view question or streak calendar."
-                      : "Solve today's question to earn +50 XP and maintain your streak."
-                  }
-                >
-                  {streakData.solvedToday ? (
-                    <>
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                      <span>Today's PYQ Completed</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-4 h-4 text-yellow-300" />
-                      <span>Daily PYQ Challenge (+50 XP)</span>
-                    </>
-                  )}
-                </Link>
+              {/* Countdown Badge */}
+              <div className="inline-flex items-center gap-1.5 text-xs text-slate-600 bg-[#F4F7FA] border border-[#DCE5EC] px-3 py-1.5 rounded-lg">
+                <Clock className="w-3.5 h-3.5 text-amber-600" />
+                <span>
+                  <strong className="text-[#16325C] font-bold">{myRankData.daysRemaining ?? 0} Days</strong> left in prize cycle
+                </span>
               </div>
             </div>
 
-            {/* Right Col: Podium Target Benchmarks & Referral Boost */}
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Podium Targets This Month</h4>
-              
-              <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                  <span className="flex items-center gap-1.5 text-yellow-300 font-semibold">
-                    <Crown className="w-3.5 h-3.5" /> #1 Rank
-                  </span>
-                  <span className="font-mono font-bold text-white">
-                    {top3[0]?.score ?? top3[0]?.effectiveXp ?? myRankData.rank1Xp ?? 0} XP
-                  </span>
-                </div>
-                <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                  <span className="flex items-center gap-1.5 text-slate-300 font-semibold">
-                    <Medal className="w-3.5 h-3.5" /> #2 Rank
-                  </span>
-                  <span className="font-mono font-bold text-white">
-                    {top3[1]?.score ?? top3[1]?.effectiveXp ?? myRankData.rank2Xp ?? 0} XP
-                  </span>
-                </div>
-                <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                  <span className="flex items-center gap-1.5 text-amber-400 font-semibold">
-                    <Award className="w-3.5 h-3.5" /> #3 Cut-off
-                  </span>
-                  <span className="font-mono font-bold text-white">
-                    {top3[2]?.score ?? top3[2]?.effectiveXp ?? myRankData.rank3Xp ?? 0} XP
-                  </span>
-                </div>
-              </div>
-
-              {/* Referral Pill & Live Reward Status */}
-              {myRankData.referralCode && (
-                <div className="pt-1 space-y-2">
-                  <div className="flex items-center justify-between text-[11px] text-slate-400">
-                    <span className="flex items-center gap-1.5">
-                      <UserPlus className="w-3.5 h-3.5 text-amber-300" />
-                      Referral Code (+200 XP):
+            {/* Body Section */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-5 items-center">
+              {/* Left 2 Cols: Stats & Motivation */}
+              <div className="md:col-span-2 space-y-4">
+                <div>
+                  <span className="text-xs uppercase tracking-wider font-semibold text-slate-500">Your Monthly Study Score</span>
+                  <div className="flex items-baseline gap-2 mt-1">
+                    <span className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#16325C]">
+                      {myRankData.score}
                     </span>
-                    <span className="text-[10px] text-indigo-300 font-semibold">
-                      {myRankData.referralCount ?? 0} Pro Active
-                    </span>
+                    <span className="text-lg font-bold text-[#4A7B9D]">XP</span>
                   </div>
+                </div>
 
-                  <div className="flex items-center justify-between bg-black/30 border border-white/10 px-3 py-2 rounded-xl">
-                    <span className="font-mono font-black tracking-widest text-amber-300 text-sm">
-                      {myRankData.referralCode}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText(myRankData.referralCode || '');
-                        setCopiedCode(true);
-                        toast.success('Referral code copied to clipboard!');
-                        setTimeout(() => setCopiedCode(false), 2000);
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white/10 hover:bg-white/20 text-white transition-all active:scale-95"
-                    >
-                      {copiedCode ? (
-                        <>
-                          <Check className="w-3 h-3 text-emerald-400" />
-                          <span className="text-emerald-300">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3 text-slate-300" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Recent Successful Referral Alert */}
-                  {myRankData.referralHistory && myRankData.referralHistory.length > 0 ? (
-                    <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-[11px] text-emerald-200">
-                      <div className="font-bold flex items-center gap-1.5 text-emerald-300">
-                        <Sparkles className="w-3.5 h-3.5 text-yellow-300 shrink-0" />
-                        <span>Referral Bonus Credited!</span>
-                      </div>
-                      <p className="mt-1 text-[11px] text-emerald-100 leading-tight">
-                        <strong>{myRankData.referralHistory[0].friendName}</strong> activated PRO using your code. <strong>+200 XP</strong> automatically added to your score!
-                      </p>
-                    </div>
+                {/* Dynamic Gap & Motivation text */}
+                <div className="p-3.5 rounded-xl bg-[#EAF1F6]/70 border border-[#C9DAE6]">
+                  {!myRankData.isPaidUser ? (
+                    <p className="text-sm text-slate-700 flex items-start gap-2">
+                      <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        You are currently on the <strong>Free Plan</strong>. Upgrade to <strong>PRO</strong> to claim your verified All-India Rank, unlock the Gap-to-Podium tracker, and compete for the <strong>₹3,700 Cash Prize Pool</strong>.
+                      </span>
+                    </p>
+                  ) : myRankData.myRank === 1 ? (
+                    <p className="text-sm text-[#16325C] flex items-start gap-2">
+                      <Crown className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Incredible!</strong> You are currently holding <strong>All-India Rank #1</strong> with a <strong>+{myRankData.gapToPodium ?? 0} XP</strong> cushion over 2nd place. Solve today's modules to defend your <strong>₹2,100 cash prize + Trophy</strong>.
+                      </span>
+                    </p>
+                  ) : myRankData.myRank === 2 ? (
+                    <p className="text-sm text-[#16325C] flex items-start gap-2">
+                      <Flame className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        You're just <strong>{myRankData.gapToPodium ?? 0} XP</strong> away from <strong>Rank #1 (₹2,100)</strong>! Complete 1 mock test to take the lead.
+                      </span>
+                    </p>
+                  ) : myRankData.myRank === 3 ? (
+                    <p className="text-sm text-[#16325C] flex items-start gap-2">
+                      <Award className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        You are in the <strong>Podium Zone (₹500 Prize)</strong>! Keep studying consistently to protect your spot from contenders behind you.
+                      </span>
+                    </p>
+                  ) : myRankData.myRank && myRankData.myRank > 3 ? (
+                    <p className="text-sm text-[#16325C] flex items-start gap-2">
+                      <Zap className="w-4 h-4 text-[#4A7B9D] shrink-0 mt-0.5" />
+                      <span>
+                        You need <strong>{myRankData.gapToPodium ?? 0} XP</strong> to break into the <strong>Top 3 Podium (Cash Prize Pool)</strong> — approx <strong>~{Math.ceil((myRankData.gapToPodium ?? 0) / 50)} Mock Tests or Daily PYQs</strong>.
+                      </span>
+                    </p>
                   ) : (
-                    <p className="text-[10px] text-slate-400 text-center">
-                      Give code to friends. Earn +200 XP instantly when they activate PRO!
+                    <p className="text-sm text-slate-700 flex items-start gap-2">
+                      <Sparkles className="w-4 h-4 text-[#4A7B9D] shrink-0 mt-0.5" />
+                      <span>
+                        Take your first Mock Test or finish a module today to get ranked on the All-India Leaderboard!
+                      </span>
                     </p>
                   )}
                 </div>
-              )}
+
+                {/* Fast Action CTA Buttons */}
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  {!myRankData.isPaidUser ? (
+                    <Link
+                      to="/learn/pricing"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#16325C] hover:bg-[#0F2445] text-white font-bold text-xs sm:text-sm transition-colors"
+                    >
+                      <Crown className="w-4 h-4 text-amber-400" />
+                      <span>Upgrade to Pro to Qualify</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/learn/tests"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#16325C] hover:bg-[#0F2445] text-white font-bold text-xs sm:text-sm transition-colors"
+                    >
+                      <Flame className="w-4 h-4 text-amber-400" />
+                      <span>Take Mock Test (+50 XP)</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  )}
+                  <Link
+                    to="/learn/plan"
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${
+                      streakData.solvedToday
+                        ? 'bg-emerald-50 hover:bg-emerald-100/80 text-emerald-800 border border-emerald-200'
+                        : 'bg-[#F4F7FA] hover:bg-[#EAF1F6] text-[#16325C] border border-[#DCE5EC]'
+                    }`}
+                    title={
+                      streakData.solvedToday
+                        ? "Today's PYQ challenge completed! Click to view question or streak calendar."
+                        : "Solve today's question to earn +50 XP and maintain your streak."
+                    }
+                  >
+                    {streakData.solvedToday ? (
+                      <>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        <span>Today's PYQ Completed</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4 text-amber-600" />
+                        <span>Daily PYQ Challenge (+50 XP)</span>
+                      </>
+                    )}
+                  </Link>
+                </div>
+              </div>
+
+              {/* Right Col: Podium Target Benchmarks & Referral Boost */}
+              <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-2xl p-4 sm:p-5 space-y-4">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Podium Targets This Month</h4>
+                
+                <div className="space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between pb-2 border-b border-[#DCE5EC]">
+                    <span className="flex items-center gap-1.5 text-amber-800 font-semibold">
+                      <Crown className="w-3.5 h-3.5 text-amber-600" /> #1 Rank
+                    </span>
+                    <span className="font-mono font-bold text-[#16325C]">
+                      {top3[0]?.score ?? top3[0]?.effectiveXp ?? myRankData.rank1Xp ?? 0} XP
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pb-2 border-b border-[#DCE5EC]">
+                    <span className="flex items-center gap-1.5 text-slate-700 font-semibold">
+                      <Medal className="w-3.5 h-3.5 text-slate-500" /> #2 Rank
+                    </span>
+                    <span className="font-mono font-bold text-[#16325C]">
+                      {top3[1]?.score ?? top3[1]?.effectiveXp ?? myRankData.rank2Xp ?? 0} XP
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pb-2 border-b border-[#DCE5EC]">
+                    <span className="flex items-center gap-1.5 text-amber-700 font-semibold">
+                      <Award className="w-3.5 h-3.5 text-amber-600" /> #3 Cut-off
+                    </span>
+                    <span className="font-mono font-bold text-[#16325C]">
+                      {top3[2]?.score ?? top3[2]?.effectiveXp ?? myRankData.rank3Xp ?? 0} XP
+                    </span>
+                  </div>
+                </div>
+
+                {/* Referral Pill & Live Reward Status */}
+                {myRankData.referralCode && (
+                  <div className="pt-1 space-y-2">
+                    <div className="flex items-center justify-between text-[11px] text-slate-600">
+                      <span className="flex items-center gap-1.5">
+                        <UserPlus className="w-3.5 h-3.5 text-[#4A7B9D]" />
+                        Referral Code (+200 XP):
+                      </span>
+                      <span className="text-[10px] text-[#16325C] font-semibold">
+                        {myRankData.referralCount ?? 0} Pro Active
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between bg-white border border-[#DCE5EC] px-3 py-2 rounded-xl">
+                      <span className="font-mono font-bold tracking-widest text-[#16325C] text-sm">
+                        {myRankData.referralCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(myRankData.referralCode || '');
+                          setCopiedCode(true);
+                          toast.success('Referral code copied to clipboard!');
+                          setTimeout(() => setCopiedCode(false), 2000);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#EAF1F6] hover:bg-[#DCE9F1] text-[#16325C] transition-colors cursor-pointer"
+                      >
+                        {copiedCode ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-600" />
+                            <span className="text-emerald-700">Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3 text-[#4A7B9D]" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Recent Successful Referral Alert */}
+                    {myRankData.referralHistory && myRankData.referralHistory.length > 0 ? (
+                      <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800">
+                        <div className="font-bold flex items-center gap-1.5 text-emerald-700">
+                          <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span>Referral Bonus Credited!</span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-emerald-800 leading-tight">
+                          <strong>{myRankData.referralHistory[0].friendName}</strong> activated PRO using your code. <strong>+200 XP</strong> automatically added to your score!
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-[10px] text-slate-500 text-center">
+                        Give code to friends. Earn +200 XP instantly when they activate PRO!
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -381,11 +380,12 @@ export function LeaderboardPage() {
 
       {/* Prize Pool Section */}
       <div className="max-w-4xl mx-auto mb-8">
-        <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 rounded-2xl p-1 shadow-md">
-          <div className="bg-white rounded-xl p-6">
+        <div className="bg-white border border-amber-200/90 rounded-2xl overflow-hidden shadow-xs">
+          <div className="h-1 w-full bg-amber-500" />
+          <div className="p-6">
             <div className="flex items-center justify-center gap-2 mb-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300">
-                👑 PRO Member Exclusive Prize Pool
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-900 border border-amber-200">
+                PRO Member Exclusive Prize Pool
               </span>
             </div>
             <h3 className="text-xl font-bold text-slate-900 mb-4 text-center flex items-center justify-center gap-2">
