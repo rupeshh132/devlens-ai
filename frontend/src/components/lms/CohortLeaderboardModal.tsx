@@ -10,6 +10,9 @@ export interface LeaderboardEntry {
   displayName: string;
   isCurrentUser?: boolean;
   totalPoints: number;
+  coursePoints?: number;
+  suitePoints?: number;
+  combinedPoints?: number;
   focusFails: number;
 }
 
@@ -179,68 +182,94 @@ export function CohortLeaderboardModal({
               </p>
             </div>
           ) : (
-            <div className="border border-slate-200 rounded-2xl overflow-hidden">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider">
-                  <tr>
-                    <th className="px-4 py-3.5 font-bold">Rank</th>
-                    <th className="px-4 py-3.5 font-bold">Developer</th>
-                    <th className="px-4 py-3.5 font-bold text-right">Academy XP</th>
-                    <th className="px-4 py-3.5 font-bold text-right">Focus Integrity</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {entries.map((entry) => (
-                    <tr
-                      key={entry.id}
-                      className={entry.isCurrentUser ? 'bg-blue-50/70 font-semibold' : 'bg-white hover:bg-slate-50/80'}
-                    >
-                      <td className="px-4 py-3.5">
-                        <span
-                          className={`inline-flex items-center justify-center w-8 h-8 rounded-full text-xs font-extrabold ${
-                            entry.rank === 1
-                              ? 'bg-amber-400 text-slate-950'
-                              : entry.rank === 2
-                                ? 'bg-slate-200 text-slate-900'
-                                : entry.rank === 3
-                                  ? 'bg-amber-700 text-white'
-                                  : 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          #{entry.rank}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-2">
-                          <span className="text-slate-900 font-semibold">{entry.displayName}</span>
-                          {entry.isCurrentUser && (
-                            <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">
-                              You
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <span className="inline-flex items-center gap-1.5 font-bold text-slate-900">
-                          <Flame className="w-4 h-4 text-orange-500" />
-                          {entry.totalPoints} XP
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        {entry.focusFails > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">
-                            <AlertTriangle className="w-3.5 h-3.5" /> {entry.focusFails} penalties
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Perfect Focus
-                          </span>
-                        )}
-                      </td>
+            <div className="space-y-4">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <strong className="text-slate-800">Academy XP:</strong> Module (+10) &bull; Practice Set (+20) &bull; Capstone (+100) &bull; Focus Break (-20)
+                </span>
+                <span>
+                  <strong className="text-slate-800">Suite XP:</strong> Mock Interview (+30) &bull; Repo Audit (+25) &bull; Resume (+20) &bull; Roadmap (+15/+5)
+                </span>
+              </div>
+              <div className="border border-slate-200 rounded-2xl overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 text-xs uppercase tracking-wider">
+                    <tr>
+                      <th className="px-4 py-3.5 font-bold">Rank</th>
+                      <th className="px-4 py-3.5 font-bold">Developer</th>
+                      <th className="px-4 py-3.5 font-bold text-right">
+                        {selectedScope === 'course' ? 'Track XP' : 'Academy XP'}
+                      </th>
+                      <th className="px-4 py-3.5 font-bold text-right">Suite XP</th>
+                      <th className="px-4 py-3.5 font-bold text-right">Total XP</th>
+                      <th className="px-4 py-3.5 font-bold text-right">Focus Integrity</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {entries.map((entry) => {
+                      const primaryXp =
+                        selectedScope === 'course' ? (entry.coursePoints ?? entry.totalPoints) : entry.totalPoints;
+                      const suiteXp = entry.suitePoints ?? 0;
+                      const combinedXp = entry.combinedPoints ?? (entry.totalPoints + suiteXp);
+                      return (
+                        <tr
+                          key={entry.id}
+                          className={entry.isCurrentUser ? 'bg-blue-50/70 font-semibold' : 'bg-white hover:bg-slate-50/80'}
+                        >
+                          <td className="px-4 py-3.5">
+                            <span
+                              className={`inline-flex items-center justify-center w-8 h-8 rounded-full text-xs font-extrabold ${
+                                entry.rank === 1
+                                  ? 'bg-amber-400 text-slate-950'
+                                  : entry.rank === 2
+                                    ? 'bg-slate-200 text-slate-900'
+                                    : entry.rank === 3
+                                      ? 'bg-amber-700 text-white'
+                                      : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              #{entry.rank}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <div className="flex items-center gap-2">
+                              <span className="text-slate-900 font-semibold">{entry.displayName}</span>
+                              {entry.isCurrentUser && (
+                                <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">
+                                  You
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 text-right">
+                            <span className="inline-flex items-center gap-1.5 font-bold text-slate-900">
+                              <Flame className="w-4 h-4 text-orange-500" />
+                              {primaryXp} XP
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-right text-xs font-semibold text-slate-600">
+                            {suiteXp} XP
+                          </td>
+                          <td className="px-4 py-3.5 text-right text-xs font-bold text-blue-700">
+                            {combinedXp} XP
+                          </td>
+                          <td className="px-4 py-3.5 text-right">
+                            {entry.focusFails > 0 ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">
+                                <AlertTriangle className="w-3.5 h-3.5" /> {entry.focusFails} penalties
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
+                                <CheckCircle2 className="w-3.5 h-3.5" /> Perfect Focus
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>

@@ -3,7 +3,7 @@ import type { PyqPaper } from '../../../../components/learn/PyqPaperViewerModal'
 export const CLASS_9_HINDI_BATCH1_PAPERS: PyqPaper[] = [
   {
     "id": "cbse-c9-hindi-2024-annual",
-    "title": "CBSE Class 9 Hindi Course 'A' Annual Examination 2024 (Official Board Blueprint Set 1)",
+    "title": "CBSE Class 9 Hindi Course'A' Annual Examination 2024 (Official Board Blueprint Set 1)",
     "subject": "Hindi",
     "targetClass": "Class 9",
     "year": 2024,
@@ -936,7 +936,7 @@ export const CLASS_9_HINDI_BATCH1_PAPERS: PyqPaper[] = [
   },
   {
     "id": "cbse-c9-hindi-2023-sqp",
-    "title": "CBSE Class 9 Hindi Course 'A' Official Sample Question Paper 2023-24 (With Full Step Markings Set 2)",
+    "title": "CBSE Class 9 Hindi Course'A' Official Sample Question Paper 2023-24 (With Full Step Markings Set 2)",
     "subject": "Hindi",
     "targetClass": "Class 9",
     "year": 2024,
@@ -1869,7 +1869,7 @@ export const CLASS_9_HINDI_BATCH1_PAPERS: PyqPaper[] = [
   },
   {
     "id": "cbse-c9-hindi-2023-delhi",
-    "title": "CBSE Class 9 Hindi Course 'A' Annual Examination 2023 (Delhi Directorate Standard Set 3)",
+    "title": "CBSE Class 9 Hindi Course'A' Annual Examination 2023 (Delhi Directorate Standard Set 3)",
     "subject": "Hindi",
     "targetClass": "Class 9",
     "year": 2023,
@@ -2802,7 +2802,7 @@ export const CLASS_9_HINDI_BATCH1_PAPERS: PyqPaper[] = [
   },
   {
     "id": "cbse-c9-hindi-2022-board",
-    "title": "CBSE Class 9 Hindi Course 'A' Annual Examination 2022 (All India Standard Set 4)",
+    "title": "CBSE Class 9 Hindi Course'A' Annual Examination 2022 (All India Standard Set 4)",
     "subject": "Hindi",
     "targetClass": "Class 9",
     "year": 2022,
@@ -3735,7 +3735,7 @@ export const CLASS_9_HINDI_BATCH1_PAPERS: PyqPaper[] = [
   },
   {
     "id": "cbse-c9-hindi-2025-sqp",
-    "title": "CBSE Class 9 Hindi Course 'A' Competency Practice Paper 2024-25 (New NEP Pattern Set 5)",
+    "title": "CBSE Class 9 Hindi Course'A' Competency Practice Paper 2024-25 (New NEP Pattern Set 5)",
     "subject": "Hindi",
     "targetClass": "Class 9",
     "year": 2025,

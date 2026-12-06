@@ -1,10 +1,23 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { Lock, Play, GraduationCap, Award, Briefcase, CheckCircle2, Code, BookOpen, ClipboardCheck, X, Clock, Search, Trophy } from 'lucide-react';
+import {
+  Play,
+  Award,
+  Briefcase,
+  CheckCircle2,
+  BookOpen,
+  ClipboardCheck,
+  X,
+  Clock,
+  Search,
+  Trophy,
+  ArrowRight,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { CohortLeaderboardModal } from '@/components/lms/CohortLeaderboardModal';
+import { CardsGridSkeleton } from '@/components/ui/PageSkeletons';
 
 type TrackCategory = 'Full Stack & Web' | 'AI & Data' | 'DSA & Systems' | 'Cloud, Security & QA';
 
@@ -17,7 +30,7 @@ interface MasterTrack {
   price: number;
   techs: string[];
   capstoneProject: string;
-  color: string;
+  accentColor: string;
 }
 
 interface SyllabusModule {
@@ -44,140 +57,160 @@ const MASTER_TRACKS: MasterTrack[] = [
     title: 'Master in Full Stack Java Development',
     subtitle: 'Career Track & Virtual Internship',
     category: 'Full Stack & Web',
-    description: 'Master Core Java 21, Spring Boot 3 microservices, React 18, and PostgreSQL. Build a production-grade E-Commerce Banking Engine and get AI-reviewed.',
+    description:
+      'Master Core Java 21, Spring Boot 3 microservices, React 18, and PostgreSQL. Build a production-grade E-Commerce Banking Engine and get AI-reviewed.',
     price: 999,
     techs: ['Core Java 21', 'Spring Boot 3', 'Microservices', 'React', 'PostgreSQL'],
     capstoneProject: 'Banking Microservice API Engine',
-    color: 'from-amber-500 to-orange-600',
+    accentColor: '#142D55',
   },
   {
     id: 'track-devops-cloud',
     title: 'Master in DevOps & Cloud Engineering',
     subtitle: 'Career Track & Virtual Internship',
     category: 'Cloud, Security & QA',
-    description: 'Learn Linux, Docker, Kubernetes, AWS, Terraform, and CI/CD. Build an automated multi-cloud deployment pipeline.',
+    description:
+      'Learn Linux, Docker, Kubernetes, AWS, Terraform, and CI/CD. Build an automated multi-cloud deployment pipeline.',
     price: 999,
     techs: ['Linux', 'Docker', 'Kubernetes', 'AWS', 'Terraform', 'CI/CD'],
     capstoneProject: 'Automated CI/CD Kubernetes Pipeline',
-    color: 'from-blue-600 to-indigo-700',
+    accentColor: '#1D4ED8',
   },
   {
     id: 'track-ai-data',
     title: 'Master in AI & Data Engineering',
     subtitle: 'Career Track & Virtual Internship',
     category: 'AI & Data',
-    description: 'Build real LLM apps with Python, FastAPI, Pandas, Groq AI API, and Vector DBs (Chroma). Create an AI Document Q&A Search Engine.',
+    description:
+      'Build real LLM apps with Python, FastAPI, Pandas, Groq AI API, and Vector DBs (Chroma). Create an AI Document Q&A Search Engine.',
     price: 999,
     techs: ['Python', 'FastAPI', 'Pandas', 'Groq AI API', 'Vector DB'],
     capstoneProject: 'RAG Document Search Engine',
-    color: 'from-purple-600 to-violet-700',
+    accentColor: '#0F766E',
   },
   {
     id: 'track-mern-fullstack',
     title: 'Master in Full Stack MERN Development',
     subtitle: 'Career Track & Virtual Internship',
     category: 'Full Stack & Web',
-    description: 'Master MongoDB, Express.js, React 18, Node.js, and Tailwind CSS. Build a real-time SaaS Collaboration tool with WebSockets.',
+    description:
+      'Master MongoDB, Express.js, React 18, Node.js, and Tailwind CSS. Build a real-time SaaS Collaboration tool with WebSockets.',
     price: 999,
     techs: ['MongoDB', 'Express', 'React 18', 'Node.js', 'Socket.io'],
     capstoneProject: 'Real-time SaaS Collaboration Tool',
-    color: 'from-emerald-600 to-teal-700',
+    accentColor: '#142D55',
   },
   {
     id: 'track-dsa-sysdesign',
     title: 'Master in DSA, System Design (LLD/HLD) & Interview Prep',
     subtitle: 'Tier 1 Career Track & Internship',
     category: 'DSA & Systems',
-    description: 'Master Core DSA patterns, OOP/SOLID Low-Level Design, and High-Scale Distributed System Design. Build a Rate Limiter & URL Shortener Visualizer.',
+    description:
+      'Master Core DSA patterns, OOP/SOLID Low-Level Design, and High-Scale Distributed System Design. Build a Rate Limiter & URL Shortener Visualizer.',
     price: 999,
     techs: ['Arrays & Graphs', 'Dynamic Programming', 'SOLID LLD', 'Caching & Sharding', 'Consistent Hashing'],
     capstoneProject: 'Distributed URL Shortener, Rate Limiter & Visualizer',
-    color: 'from-rose-600 to-pink-700',
+    accentColor: '#B45309',
   },
   {
     id: 'track-nextjs-saas',
     title: 'Master in Next.js 15, TypeScript, PostgreSQL & Full-Stack SaaS',
     subtitle: 'Tier 1 Career Track & Internship',
     category: 'Full Stack & Web',
-    description: 'Master strict TypeScript, Next.js 15 App Router & Server Actions, Prisma + PostgreSQL, Auth, and SaaS Billing. Build a Multi-Tenant SaaS Portal.',
+    description:
+      'Master strict TypeScript, Next.js 15 App Router & Server Actions, Prisma + PostgreSQL, Auth, and SaaS Billing. Build a Multi-Tenant SaaS Portal.',
     price: 999,
     techs: ['TypeScript', 'Next.js 15', 'Server Actions', 'Prisma + Postgres', 'Billing Webhooks'],
     capstoneProject: 'Multi-Tenant SaaS Subscription & Team Billing Portal',
-    color: 'from-slate-800 to-zinc-900',
+    accentColor: '#142D55',
   },
   {
     id: 'track-agentic-ai',
     title: 'Master in Agentic AI, LangGraph, MCP & AI Automation',
     subtitle: 'Tier 1 Career Track & Internship',
     category: 'AI & Data',
-    description: 'Master AI Agents, Function/Tool Calling, Stateful LangGraph Workflows, Model Context Protocol (MCP) Servers, and Guardrail Evals.',
+    description:
+      'Master AI Agents, Function/Tool Calling, Stateful LangGraph Workflows, Model Context Protocol (MCP) Servers, and Guardrail Evals.',
     price: 999,
     techs: ['Agentic Loops', 'LangGraph', 'MCP Servers', 'Pydantic Schemas', 'AI Evals'],
     capstoneProject: 'Autonomous PR Review & Support Triage Agent Console',
-    color: 'from-violet-600 to-fuchsia-700',
+    accentColor: '#0F766E',
   },
   {
     id: 'track-data-analytics',
     title: 'Master in Data Analytics, SQL, Python & Business Intelligence',
     subtitle: 'Tier 1 Career Track & Internship',
     category: 'AI & Data',
-    description: 'Master Advanced SQL (CTEs, Window Functions), Python Pandas/NumPy cleaning, Cohort/Funnel KPIs, and Executive BI Dashboards.',
+    description:
+      'Master Advanced SQL (CTEs, Window Functions), Python Pandas/NumPy cleaning, Cohort/Funnel KPIs, and Executive BI Dashboards.',
     price: 999,
     techs: ['PostgreSQL Window SQL', 'Python Pandas', 'Cohort Retention', 'A/B Math', 'BI Charts'],
     capstoneProject: 'Interactive E-Commerce Revenue & Cohort BI Dashboard',
-    color: 'from-sky-600 to-cyan-700',
+    accentColor: '#0F766E',
   },
   {
     id: 'track-cybersecurity',
     title: 'Master in Cybersecurity, Ethical Hacking & Web/API Pentesting',
     subtitle: 'Tier 2 Career Track & Internship',
     category: 'Cloud, Security & QA',
-    description: 'Master Networking/TLS, Linux security, OWASP Top 10, API/JWT pentesting, SQLi/XSS/SSRF mitigation, and DevSecOps security gates.',
+    description:
+      'Master Networking/TLS, Linux security, OWASP Top 10, API/JWT pentesting, SQLi/XSS/SSRF mitigation, and DevSecOps security gates.',
     price: 999,
     techs: ['OWASP Top 10', 'API & JWT Pentest', 'SSRF/SQLi Defense', 'Trivy & DevSecOps', 'TLS & Headers'],
     capstoneProject: 'Web Security Header, CORS & Vulnerability Audit Portal',
-    color: 'from-red-600 to-orange-700',
+    accentColor: '#1D4ED8',
   },
   {
     id: 'track-react-native',
     title: 'Master in Mobile App Development (React Native, Expo & TypeScript)',
     subtitle: 'Tier 2 Career Track & Internship',
     category: 'Full Stack & Web',
-    description: 'Master React Native primitives, Expo Router file-based navigation, SecureStore offline state, 60 FPS animations, and cross-platform builds.',
+    description:
+      'Master React Native primitives, Expo Router file-based navigation, SecureStore offline state, 60 FPS animations, and cross-platform builds.',
     price: 999,
     techs: ['React Native', 'Expo Router', 'TypeScript', 'SecureStore', 'Expo Web & EAS'],
     capstoneProject: 'FinTech Expense Split & Budget Tracker (Expo)',
-    color: 'from-teal-600 to-emerald-700',
+    accentColor: '#142D55',
   },
   {
     id: 'track-playwright-qa',
     title: 'Master in QA Automation, Playwright & SDET Engineering',
     subtitle: 'Tier 2 Career Track & Internship',
     category: 'Cloud, Security & QA',
-    description: 'Master Playwright with TypeScript, Auto-Waiting Locators, Page Object Model, API Contract Testing, CI Sharding, and Visual/A11y QA.',
+    description:
+      'Master Playwright with TypeScript, Auto-Waiting Locators, Page Object Model, API Contract Testing, CI Sharding, and Visual/A11y QA.',
     price: 999,
     techs: ['Playwright TS', 'Page Object Model', 'API Testing', 'CI Sharding', 'axe-core A11y'],
     capstoneProject: 'Automated E2E Test Suite & Live QA Telemetry Portal',
-    color: 'from-indigo-600 to-blue-700',
+    accentColor: '#1D4ED8',
   },
   {
     id: 'track-golang-grpc',
     title: 'Master in Golang, gRPC & High-Concurrency Microservices',
     subtitle: 'Tier 2 Career Track & Internship',
     category: 'DSA & Systems',
-    description: 'Master Idiomatic Go, Goroutines, Channels & Worker Pools, Context cancellation, gRPC/Protobuf services, and Postgres pgx SKIP LOCKED.',
+    description:
+      'Master Idiomatic Go, Goroutines, Channels & Worker Pools, Context cancellation, gRPC/Protobuf services, and Postgres pgx SKIP LOCKED.',
     price: 999,
     techs: ['Golang', 'Goroutines & Channels', 'gRPC & Protobuf', 'Postgres pgx', 'Distroless Docker'],
     capstoneProject: 'Distributed Job Queue & Live Worker Telemetry Monitor',
-    color: 'from-cyan-600 to-blue-800',
+    accentColor: '#B45309',
   },
 ];
 
 export function CourseLibraryPage() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const urlCategory = searchParams.get('category');
+  const urlTrackId = searchParams.get('track');
+  const handledUrlTrackRef = useRef<string | null>(null);
   const [courses, setCourses] = useState<MasterTrack[]>(MASTER_TRACKS);
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
-  const [selectedCategory, setSelectedCategory] = useState<'All' | TrackCategory>('All');
+  const [selectedCategory, setSelectedCategory] = useState<'All' | TrackCategory>(() =>
+    urlCategory && TRACK_CATEGORIES.includes(urlCategory as TrackCategory)
+      ? (urlCategory as TrackCategory)
+      : 'All'
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [processing, setProcessing] = useState<string | null>(null);
@@ -203,7 +236,7 @@ export function CourseLibraryPage() {
             .filter((c: any) => c.isPublished)
             .map((c: any) => {
               const matchedTemplate = MASTER_TRACKS.find(
-                t => t.title.toLowerCase().trim() === (c.title || '').toLowerCase().trim()
+                (t) => t.title.toLowerCase().trim() === (c.title || '').toLowerCase().trim()
               );
               return {
                 id: c.id,
@@ -214,7 +247,7 @@ export function CourseLibraryPage() {
                 price: c.price > 1000 ? Math.round(c.price / 100) : c.price,
                 techs: matchedTemplate?.techs || ['Enterprise Architecture', 'Production Ready', 'AI-Reviewed'],
                 capstoneProject: matchedTemplate?.capstoneProject || 'Production Capstone Project',
-                color: matchedTemplate?.color || 'from-blue-600 to-indigo-700'
+                accentColor: matchedTemplate?.accentColor || '#142D55',
               };
             });
           if (serverTracks.length > 0) {
@@ -240,6 +273,26 @@ export function CourseLibraryPage() {
     }
   };
 
+  useEffect(() => {
+    if (urlCategory && TRACK_CATEGORIES.includes(urlCategory as TrackCategory)) {
+      setSelectedCategory(urlCategory as TrackCategory);
+    }
+  }, [urlCategory]);
+
+  useEffect(() => {
+    if (!urlTrackId || handledUrlTrackRef.current === urlTrackId) return;
+    const templateMatch = MASTER_TRACKS.find((t) => t.id === urlTrackId);
+    const matchedCourse =
+      courses.find((c) => c.id === urlTrackId) ||
+      (templateMatch
+        ? courses.find((c) => c.title.toLowerCase().trim() === templateMatch.title.toLowerCase().trim())
+        : undefined);
+    if (matchedCourse) {
+      handledUrlTrackRef.current = urlTrackId;
+      handleOpenSyllabus(matchedCourse);
+    }
+  }, [urlTrackId, courses]);
+
   const loadRazorpay = () => {
     return new Promise((resolve) => {
       const script = document.createElement('script');
@@ -260,7 +313,6 @@ export function CourseLibraryPage() {
     try {
       setProcessing(track.id);
 
-      // 1. Create Order on Backend (handles both Razorpay live mode & dev sandbox mode)
       const orderRes = await api.post('/payments/create-order', { courseId: track.id, amount: track.price });
       const orderId: string = orderRes.data?.orderId || '';
       const mode: string = orderRes.data?.mode || (orderId.startsWith('order_mock_') ? 'demo' : 'razorpay');
@@ -284,10 +336,9 @@ export function CourseLibraryPage() {
         return;
       }
 
-      // 2. Open Razorpay Checkout Modal
       const options = {
         key: orderRes.data?.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID || '',
-        amount: orderRes.data?.amount || track.price * 100, // paise
+        amount: orderRes.data?.amount || track.price * 100,
         currency: 'INR',
         name: 'PrepLens Academy',
         description: `Unlock ${track.title}`,
@@ -297,7 +348,7 @@ export function CourseLibraryPage() {
             await api.post('/payments/verify', {
               razorpayOrderId: response.razorpay_order_id,
               razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature
+              razorpaySignature: response.razorpay_signature,
             });
             setEnrolledIds((prev) => new Set([...prev, track.id]));
             toast.success('Master Track & Virtual Internship Unlocked! 🎉');
@@ -310,12 +361,12 @@ export function CourseLibraryPage() {
           name: user?.fullName || 'Developer Student',
           email: user?.email || '',
         },
-        theme: { color: '#0f111a' },
+        theme: { color: '#142D55' },
         modal: {
           ondismiss: function () {
             setProcessing(null);
-          }
-        }
+          },
+        },
       };
 
       const rzp1 = new (window as any).Razorpay(options);
@@ -330,7 +381,11 @@ export function CourseLibraryPage() {
         toast.success('You are already enrolled!');
         navigate(`/course/${track.id}/play`);
       } else {
-        toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Unable to initiate payment checkout. Please try again later.');
+        toast.error(
+          err?.response?.data?.error ||
+            err?.response?.data?.message ||
+            'Unable to initiate payment checkout. Please try again later.'
+        );
       }
       setProcessing(null);
     }
@@ -358,7 +413,7 @@ export function CourseLibraryPage() {
   };
 
   if (loading) {
-    return <div className="p-8 text-center text-slate-500">Loading PrepLens Academy Master Tracks...</div>;
+    return <CardsGridSkeleton count={6} columns={3} />;
   }
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
@@ -373,236 +428,241 @@ export function CourseLibraryPage() {
   });
 
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto pb-32">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
+    <div className="w-full space-y-5">
+      {/* Compact Editorial Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-md">
-              <GraduationCap className="h-6 w-6" />
-            </div>
-            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">PrepLens Academy</h1>
-          </div>
-          <p className="text-slate-600 mt-2 text-base max-w-2xl">
-            Master high-demand tech stacks through hands-on capstone projects, AI code reviews, and earn dual verified credentials.
+          <h1 className="text-2xl sm:text-[28px] font-bold text-[#142D55] tracking-tight leading-tight">
+            PrepLens Academy
+          </h1>
+          <p className="text-slate-600 mt-1 text-sm max-w-2xl">
+            12 structured engineering tracks with audited GitHub capstones and dual QR-verified credentials.
           </p>
         </div>
 
-        {/* Credentials Guarantee Badge + Enrolled Cohort Leaderboard CTA */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700">
+            <Award className="w-4 h-4 text-[#B45309] shrink-0" />
+            <span>
+              <strong className="font-semibold text-[#142D55]">Dual Certs:</strong> Course + Internship (QR)
+            </span>
+          </div>
+
           {enrolledIds.size > 0 && (
             <button
               type="button"
               onClick={() => setShowAcademyLeaderboard(true)}
-              className="bg-white border border-amber-300 hover:bg-amber-50 text-amber-900 rounded-2xl px-4 py-3.5 flex items-center gap-2.5 text-xs font-extrabold shadow-2xs transition-colors"
+              className="inline-flex items-center gap-2 bg-white border border-slate-200 hover:border-[#142D55]/40 hover:bg-slate-50 text-[#142D55] rounded-xl px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer"
             >
-              <Trophy className="w-5 h-5 text-amber-500" />
-              <span>Academy Cohort Leaderboard</span>
+              <Trophy className="w-4 h-4 text-amber-500" />
+              Cohort Leaderboard
             </button>
           )}
-          <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-center gap-3">
-            <Award className="w-8 h-8 text-amber-600 flex-shrink-0" />
-            <div>
-              <p className="text-xs font-bold text-amber-900 uppercase tracking-wider">Dual Credentials Included</p>
-              <p className="text-xs text-amber-700">Course Cert + Virtual Internship Cert (with QR Verification)</p>
-            </div>
-          </div>
         </div>
       </div>
 
-      {/* Category Filter Pills & Search */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
-        <div className="flex flex-wrap gap-2">
+      {/* Streamlined Category Filter + Search Bar */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3.5 border-b border-slate-200">
+        <div className="flex flex-wrap items-center gap-1.5">
           {TRACK_CATEGORIES.map((category) => {
-            const count = category === 'All' ? courses.length : courses.filter((c) => c.category === category).length;
+            const count =
+              category === 'All'
+                ? courses.length
+                : courses.filter((c) => c.category === category).length;
             const active = selectedCategory === category;
             return (
               <button
                 key={category}
                 type="button"
                 onClick={() => setSelectedCategory(category)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    ? 'bg-[#142D55] text-white'
+                    : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300 hover:text-[#142D55]'
                 }`}
               >
-                {category} ({count})
+                {category} <span className={active ? 'text-white/75' : 'text-slate-400'}>({count})</span>
               </button>
             );
           })}
         </div>
 
-        <div className="relative w-full lg:w-72">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="relative w-full md:w-72 shrink-0">
+          <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search stack (e.g. DSA, Next.js, Go)..."
-            className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+            placeholder="Search stack (Go, DSA, Next.js)..."
+            className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#142D55]/15 focus:border-[#142D55]"
           />
         </div>
       </div>
 
       {filteredCourses.length === 0 && (
-        <div className="bg-white border border-dashed border-slate-300 rounded-3xl p-12 text-center space-y-3 mb-8">
-          <p className="text-base font-bold text-slate-800">No tracks match your filter</p>
+        <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center space-y-3">
+          <p className="text-sm font-bold text-[#142D55]">No tracks match &ldquo;{searchQuery}&rdquo;</p>
           <button
             type="button"
             onClick={() => {
               setSelectedCategory('All');
               setSearchQuery('');
             }}
-            className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
+            className="px-4 py-2 rounded-lg bg-[#142D55] text-white text-xs font-semibold hover:bg-[#1C3C6E] cursor-pointer"
           >
             Show All {courses.length} Tracks
           </button>
         </div>
       )}
 
-      {/* Master Track Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {filteredCourses.map(track => (
-          <div
-            key={track.id}
-            className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group"
-          >
-            {/* Header Gradient */}
-            <div className={`bg-gradient-to-r ${track.color || 'from-blue-600 to-indigo-600'} p-6 text-white relative`}>
-              <div className="flex justify-between items-start mb-2">
-                <span className="text-xs font-extrabold uppercase tracking-widest bg-white/20 px-3 py-1 rounded-full backdrop-blur-sm">
-                  {track.subtitle || 'Career Track'}
-                </span>
-                <span className="bg-white/20 backdrop-blur-sm text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
-                  {enrolledIds.has(track.id) ? (
-                    <><CheckCircle2 className="w-3 h-3" /> Enrolled</>
-                  ) : (
-                    <><Lock className="w-3 h-3" /> Premium</>
-                  )}
-                </span>
-              </div>
-              <h3 className="text-2xl font-black mt-2 leading-tight">{track.title}</h3>
-            </div>
+      {/* Clean Editorial Track Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {filteredCourses.map((track) => {
+          const isEnrolled = enrolledIds.has(track.id);
+          const visibleTechs = track.techs.slice(0, 4);
+          const extraTechCount = track.techs.length - visibleTechs.length;
 
-            {/* Content */}
-            <div className="p-6 flex-1 flex flex-col justify-between space-y-6">
-              <p className="text-slate-600 text-sm leading-relaxed">{track.description}</p>
+          return (
+            <article
+              key={track.id}
+              className="bg-white rounded-2xl border border-slate-200/90 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:shadow-[0_10px_28px_-8px_rgba(20,45,85,0.12)] transition-all duration-200 flex flex-col overflow-hidden"
+            >
+              {/* Crisp 3px Top Accent Bar */}
+              <div
+                className="h-1 w-full"
+                style={{ backgroundColor: isEnrolled ? '#0F766E' : track.accentColor }}
+              />
 
-              {/* Technologies Pill List */}
-              {track.techs && track.techs.length > 0 && (
-                <div>
-                  <p className="text-xs font-bold uppercase text-slate-400 tracking-wider mb-2 flex items-center gap-1">
-                    <Code className="w-3.5 h-3.5" /> Technologies Mastered
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {track.techs.map(t => (
-                      <span key={t} className="bg-slate-100 text-slate-700 text-xs font-semibold px-2.5 py-1 rounded-md">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Capstone Project Box */}
-              {track.capstoneProject && (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0">
-                    <Briefcase className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-500 font-medium">Capstone Project & AI Code Audit</p>
-                    <p className="text-xs font-bold text-slate-900">{track.capstoneProject}</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Dual Certificate Features */}
-              <div className="space-y-1.5 border-t border-slate-100 pt-4">
-                <div className="flex items-center text-xs font-semibold text-slate-700 gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                  <span>Course Completion Certificate</span>
-                </div>
-                <div className="flex items-center text-xs font-semibold text-slate-700 gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                  <span>Virtual Internship Experience Certificate</span>
-                </div>
-                <div className="flex items-center text-xs font-semibold text-slate-700 gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                  <span>QR Code & Public Employer Verification Link</span>
-                </div>
-              </div>
-
-              {/* Pricing & CTA */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 mt-auto">
-                <div>
-                  {enrolledIds.has(track.id) ? (
-                    <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
-                      <CheckCircle2 className="w-4 h-4" /> Full Access Unlocked
+              <div className="p-5 flex-1 flex flex-col gap-3.5">
+                {/* Category & Enrollment Status */}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-500 truncate">
+                    {track.category}
+                  </span>
+                  {isEnrolled ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold shrink-0">
+                      <CheckCircle2 className="w-3 h-3" /> Enrolled
                     </span>
                   ) : (
-                    <>
-                      <span className="text-3xl font-extrabold text-slate-900">₹{track.price}</span>
-                      <span className="text-slate-500 text-xs ml-1">/ lifetime access</span>
-                    </>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold shrink-0">
+                      Track + Certs
+                    </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenSyllabus(track)}
-                    className="flex items-center gap-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 px-3.5 py-2.5 rounded-xl font-semibold text-xs transition-colors"
-                  >
-                    <BookOpen className="h-3.5 w-3.5" /> View Syllabus
-                  </button>
-                  {enrolledIds.has(track.id) ? (
+
+                {/* Title & Summary */}
+                <div className="space-y-1.5">
+                  <h2 className="text-[16px] font-bold text-[#142D55] leading-snug line-clamp-2">
+                    {track.title}
+                  </h2>
+                  <p className="text-slate-600 text-xs leading-relaxed line-clamp-2">
+                    {track.description}
+                  </p>
+                </div>
+
+                {/* Compact Stack Chips */}
+                <div className="flex flex-wrap gap-1.5">
+                  {visibleTechs.map((t) => (
+                    <span
+                      key={t}
+                      className="bg-[#F5F7FA] border border-slate-200/70 text-slate-700 text-[11px] font-medium px-2 py-0.5 rounded-md"
+                    >
+                      {t}
+                    </span>
+                  ))}
+                  {extraTechCount > 0 && (
+                    <span className="text-[11px] font-medium text-slate-400 px-1 py-0.5">
+                      +{extraTechCount}
+                    </span>
+                  )}
+                </div>
+
+                {/* Compact Capstone Row */}
+                <div className="mt-auto bg-[#F8FAFC] border border-slate-200/75 rounded-lg px-3 py-2 flex items-start gap-2">
+                  <Briefcase className="w-3.5 h-3.5 text-[#142D55] shrink-0 mt-0.5" />
+                  <p className="text-[11.5px] text-slate-700 leading-snug line-clamp-1">
+                    <span className="text-slate-400 font-medium">Capstone: </span>
+                    <span className="font-semibold text-[#142D55]">{track.capstoneProject}</span>
+                  </p>
+                </div>
+
+                {/* Card Footer: Price/Status + Actions */}
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div>
+                    {isEnrolled ? (
+                      <span className="text-xs font-bold text-emerald-700">Unlocked</span>
+                    ) : (
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-lg font-extrabold text-[#142D55]">₹{track.price}</span>
+                        <span className="text-[11px] text-slate-400">lifetime</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => navigate(`/course/${track.id}/play`)}
-                      className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-md transition-all"
+                      onClick={() => handleOpenSyllabus(track)}
+                      className="inline-flex items-center gap-1 border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 px-2.5 py-1.5 rounded-lg font-semibold text-xs transition-colors cursor-pointer"
                     >
-                      Continue Learning <Play className="h-4 w-4" fill="currentColor" />
+                      <BookOpen className="h-3.5 w-3.5" />
+                      Syllabus
                     </button>
-                  ) : (
-                    <button
-                      disabled={processing === track.id}
-                      onClick={() => handleUnlock(track)}
-                      className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-md hover:scale-105 transition-all disabled:opacity-50"
-                    >
-                      {processing === track.id ? 'Processing...' : 'Unlock Track'} <Play className="h-4 w-4" fill="currentColor" />
-                    </button>
-                  )}
+
+                    {isEnrolled ? (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/course/${track.id}/play`)}
+                        className="inline-flex items-center gap-1 bg-[#142D55] hover:bg-[#1C3C6E] text-white px-3.5 py-1.5 rounded-lg font-bold text-xs transition-colors cursor-pointer"
+                      >
+                        Continue <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={processing === track.id}
+                        onClick={() => handleUnlock(track)}
+                        className="inline-flex items-center gap-1 bg-brand-coral hover:bg-[#e55d4b] text-white px-3.5 py-1.5 rounded-lg font-bold text-xs transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        {processing === track.id ? 'Opening...' : 'Unlock'}
+                        <Play className="h-3 w-3" fill="currentColor" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-        ))}
+            </article>
+          );
+        })}
       </div>
 
       {/* Syllabus Preview Modal */}
       {previewTrack && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
-            <div className={`bg-gradient-to-r ${previewTrack.color} p-6 text-white flex items-start justify-between gap-4`}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            <div className="bg-[#142D55] px-6 py-5 text-white flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-white/80">Structured Syllabus & Real-Time Capstone</p>
-                <h3 className="text-xl font-extrabold mt-1">{previewTrack.title}</h3>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  Structured Syllabus &amp; Audited Capstone
+                </p>
+                <h3 className="text-lg sm:text-xl font-bold mt-1">{previewTrack.title}</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewTrack(null)}
-                className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white"
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-3 flex-1">
+            <div className="p-5 sm:p-6 overflow-y-auto space-y-2.5 flex-1">
               {loadingSyllabus ? (
-                <p className="text-sm text-slate-500 py-8 text-center">Loading syllabus modules & topics...</p>
+                <p className="text-sm text-slate-500 py-8 text-center">Loading syllabus modules &amp; topics...</p>
               ) : syllabusItems.length === 0 ? (
-                <p className="text-sm text-slate-500 py-8 text-center">Syllabus details are available after signing in.</p>
+                <p className="text-sm text-slate-500 py-8 text-center">
+                  Syllabus details are available after signing in.
+                </p>
               ) : (
                 syllabusItems.map((mod) => {
                   let subtopicCount = 0;
@@ -613,23 +673,34 @@ export function CourseLibraryPage() {
                     subtopicCount = 0;
                   }
                   return (
-                    <div key={mod.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start justify-between gap-3">
+                    <div
+                      key={mod.id}
+                      className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start justify-between gap-3"
+                    >
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200 text-slate-700">
                             {mod.topicGroup || 'Module'}
                           </span>
-                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
-                            mod.type === 'MOCK_TEST'
-                              ? 'bg-indigo-100 text-indigo-700'
+                          <span
+                            className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
+                              mod.type === 'MOCK_TEST'
+                                ? 'bg-indigo-100 text-indigo-700'
+                                : mod.type === 'PROJECT'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-blue-100 text-blue-700'
+                            }`}
+                          >
+                            {mod.type === 'MOCK_TEST'
+                              ? 'Practice Set'
                               : mod.type === 'PROJECT'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-blue-100 text-blue-700'
-                          }`}>
-                            {mod.type === 'MOCK_TEST' ? 'Practice Set' : mod.type === 'PROJECT' ? 'Real-Time Capstone' : 'Lectures + Notes'}
+                                ? 'Real-Time Capstone'
+                                : 'Lectures + Notes'}
                           </span>
                         </div>
-                        <p className="text-sm font-bold text-slate-900">{mod.orderIndex}. {mod.title}</p>
+                        <p className="text-sm font-bold text-[#142D55]">
+                          {mod.orderIndex}. {mod.title}
+                        </p>
                         {subtopicCount > 0 && (
                           <p className="text-xs text-slate-500">{subtopicCount} subtopics covered</p>
                         )}
@@ -645,16 +716,16 @@ export function CourseLibraryPage() {
               )}
             </div>
 
-            <div className="p-4 border-t border-slate-200 flex items-center justify-between bg-slate-50">
+            <div className="px-5 py-3.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
               <span className="text-xs text-slate-600 inline-flex items-center gap-1.5">
                 <ClipboardCheck className="h-4 w-4 text-emerald-600" />
-                Includes Practice Sets + Admin-Verified Capstone + Dual Certificates
+                Practice Sets + Admin-Verified Capstone + Dual Certificates
               </span>
               {enrolledIds.has(previewTrack.id) ? (
                 <button
                   type="button"
                   onClick={() => navigate(`/course/${previewTrack.id}/play`)}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold text-xs"
+                  className="bg-[#142D55] hover:bg-[#1C3C6E] text-white px-4 py-2 rounded-lg font-bold text-xs cursor-pointer"
                 >
                   Open Course Player
                 </button>
@@ -666,7 +737,7 @@ export function CourseLibraryPage() {
                     setPreviewTrack(null);
                     handleUnlock(target);
                   }}
-                  className="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl font-bold text-xs"
+                  className="bg-brand-coral hover:bg-[#e55d4b] text-white px-4 py-2 rounded-lg font-bold text-xs cursor-pointer"
                 >
                   Unlock ₹{previewTrack.price}
                 </button>
@@ -678,36 +749,39 @@ export function CourseLibraryPage() {
 
       {/* Local / Dev Sandbox Checkout Modal */}
       {demoCheckout && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
-            <div className={`bg-gradient-to-r ${demoCheckout.track.color} p-6 text-white flex items-start justify-between gap-4`}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div className="bg-[#142D55] px-6 py-5 text-white flex items-start justify-between gap-4">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-white/80">Local Dev Sandbox Checkout</p>
-                <h3 className="text-lg font-extrabold mt-1">{demoCheckout.track.title}</h3>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  Local Dev Sandbox Checkout
+                </p>
+                <h3 className="text-lg font-bold mt-1">{demoCheckout.track.title}</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setDemoCheckout(null)}
                 disabled={verifyingDemo}
-                className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white"
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="p-6 space-y-4">
-              <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                Razorpay live keys are not configured in this local environment, so PrepLens Dev Sandbox generated test order <code className="font-mono font-bold">{demoCheckout.orderId}</code>.
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                Razorpay live keys are not configured in this local environment, so PrepLens Dev Sandbox generated test order{' '}
+                <code className="font-mono font-bold">{demoCheckout.orderId}</code>.
               </div>
               <div className="flex items-center justify-between text-sm border-y border-slate-100 py-3">
                 <span className="text-slate-600 font-medium">Master Track + Dual Certificates</span>
-                <span className="text-lg font-extrabold text-slate-900">₹{demoCheckout.track.price}</span>
+                <span className="text-lg font-extrabold text-[#142D55]">₹{demoCheckout.track.price}</span>
               </div>
               <div className="flex items-center gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => setDemoCheckout(null)}
                   disabled={verifyingDemo}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50"
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -715,7 +789,7 @@ export function CourseLibraryPage() {
                   type="button"
                   onClick={handleConfirmDemoCheckout}
                   disabled={verifyingDemo}
-                  className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow disabled:opacity-60"
+                  className="flex-1 py-2.5 rounded-xl bg-[#142D55] hover:bg-[#1C3C6E] text-white font-bold text-xs shadow disabled:opacity-60 cursor-pointer"
                 >
                   {verifyingDemo ? 'Unlocking...' : 'Confirm & Unlock Track'}
                 </button>
@@ -724,6 +798,7 @@ export function CourseLibraryPage() {
           </div>
         </div>
       )}
+
       {showAcademyLeaderboard && enrolledIds.size > 0 && (
         <CohortLeaderboardModal
           enrolledCourses={courses

@@ -5,13 +5,14 @@ import { ActivityFeed } from '@/features/dashboard/components/ActivityFeed';
 import { FolderGit2, CheckCircle, Activity, FileStack } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useDashboardSummary } from '@/features/dashboard/hooks/useDashboardSummary';
+import { DashboardWorkspaceSkeleton } from '@/components/ui/PageSkeletons';
 
 export function Dashboard() {
   const { user } = useAuth();
   const { data: summary, isLoading } = useDashboardSummary();
 
   if (isLoading) {
-    return <div className="flex h-[50vh] items-center justify-center">Loading dashboard...</div>;
+    return <DashboardWorkspaceSkeleton statCount={4} />;
   }
 
   return (

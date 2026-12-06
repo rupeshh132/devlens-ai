@@ -4,7 +4,7 @@ export interface ActivityDto {
   id: string;
   title: string;
   date: string;
-  type: 'resume' | 'analysis' | 'interview' | 'roadmap';
+  type: 'resume' | 'analysis' | 'interview' | 'roadmap' | 'course' | 'certificate';
 }
 
 export const getRecentActivities = async (): Promise<ActivityDto[]> => {

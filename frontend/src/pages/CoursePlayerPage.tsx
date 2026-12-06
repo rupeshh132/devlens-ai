@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useFocusMode } from '../features/lms/context/FocusModeContext';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { DetailStudySkeleton } from '@/components/ui/PageSkeletons';
 import {
   Play,
   PlayCircle,
@@ -301,12 +302,7 @@ export function CoursePlayerPage() {
   };
 
   if (loading) {
-    return (
-      <div className="h-screen w-full bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-600">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-        <p className="text-sm font-semibold">Loading PrepLens Academy Studio...</p>
-      </div>
-    );
+    return <DetailStudySkeleton fullscreen />;
   }
   if (!courseData) return null;
 

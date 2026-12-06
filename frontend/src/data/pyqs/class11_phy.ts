@@ -6,12 +6,12 @@ export const CLASS_11_PHY_PAPERS: PyqPaper[] = [
   // ─────────────────────────────────────────────────────────────────────────────
   {
     id: 'kvs-c11-phy-2024-annual',
-    title: 'KVS Centralized Annual Examination 2024: Class 11 Physics (Uniform Paper)',
+    title: 'CBSE Standardized Annual Examination 2024: Class 11 Physics (Uniform Paper)',
     subject: 'Physics',
     targetClass: 'Class 11',
     year: 2024,
     paperType: 'BOARD_EXAM',
-    paperCode: 'KVS/RO/PHY/24',
+    paperCode: 'CBSE/RO/PHY/24',
     totalMarks: 70,
     durationMins: 180,
     difficulty: 'MODERATE',

@@ -7,7 +7,7 @@ export const CLASS_9_SST_SET2_PAPERS: PyqPaper[] = [
   // ─────────────────────────────────────────────────────────────────────────────
   {
     id: 'cbse-c9-sst-2025-model-set2',
-    title: 'CBSE Class 9 Social Science Annual Model Paper 2025 (Set 2 - Oswal Question Bank Aligned)',
+    title: 'CBSE Class 9 Social Science Annual Model Paper 2025 (Set 2 - PrepLens Blueprint Aligned)',
     subject: 'Social Science',
     targetClass: 'Class 9',
     year: 2025,

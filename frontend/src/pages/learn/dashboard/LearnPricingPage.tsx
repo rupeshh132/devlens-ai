@@ -99,34 +99,6 @@ const plans: PricingTier[] = [
   },
 ];
 
-const matchPlanToGoal = (planId: string, goal: string | null | undefined): boolean => {
-  if (!goal) return false;
-  const g = goal.toLowerCase();
-  if (planId === 'class9-10') {
-    return g.includes('9') || g.includes('10');
-  }
-  if (planId === 'class11-12') {
-    return g.includes('11') || g.includes('12');
-  }
-  if (planId === 'competitive') {
-    return (
-      g.includes('jee') ||
-      g.includes('neet') ||
-      g.includes('ssc') ||
-      g.includes('upsc') ||
-      g.includes('nda') ||
-      g.includes('govt') ||
-      g.includes('competitive')
-    );
-  }
-  return false;
-};
-
-const formatGoalLabel = (goal: string | null | undefined): string => {
-  if (!goal) return '';
-  return goal.split('(')[0].split('/')[0].trim();
-};
-
 const features = [
   {
     icon: BrainCircuit,
@@ -189,9 +161,6 @@ export function LearnPricingPage() {
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [referralCode, setReferralCode] = useState('');
   const [appliedCode, setAppliedCode] = useState<string | null>(null);
-  const [userExamGoal, setUserExamGoal] = useState<string | null>(() => {
-    return localStorage.getItem('learn_exam_goal');
-  });
   const [codeDetails, setCodeDetails] = useState<{
     valid: boolean;
     type: string;
@@ -223,7 +192,6 @@ export function LearnPricingPage() {
         .then((profileData) => {
           if (!profileData) return;
           if (profileData?.examGoal) {
-            setUserExamGoal(profileData.examGoal);
             localStorage.setItem('learn_exam_goal', profileData.examGoal);
           }
           const resolved = resolveLearnSubscriptionStatus(profileData);
@@ -596,7 +564,6 @@ export function LearnPricingPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
           {plans.map((plan) => {
             const isLoading = loadingPlan === plan.tag;
-            const isTargetPlan = matchPlanToGoal(plan.id, userExamGoal);
             const rawPrice = plan.annualPrice;
             const finalPrice = computeEffectivePrice(rawPrice);
             const annualAnchorMrp = plan.anchorAnnualMrp;
@@ -605,28 +572,11 @@ export function LearnPricingPage() {
             return (
               <div
                 key={plan.label}
-                className={`bg-white rounded-2xl p-7 border transition-colors flex flex-col justify-between relative ${
-                  isTargetPlan
-                    ? 'border-[#16325C] shadow-md ring-2 ring-[#8DB4C9]/40'
-                    : 'border-[#DCE5EC] shadow-xs hover:border-[#8DB4C9]'
-                }`}
+                className="bg-white rounded-2xl p-7 border border-[#DCE5EC] shadow-xs hover:border-[#8DB4C9] transition-colors flex flex-col justify-between relative"
               >
-                {isTargetPlan && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#16325C] text-white text-[11px] font-bold uppercase tracking-wider px-3.5 py-1 rounded-full shadow-xs flex items-center gap-1.5 whitespace-nowrap ring-2 ring-white">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
-                    <span>Recommended for You · {formatGoalLabel(userExamGoal)}</span>
-                  </div>
-                )}
-
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <span
-                      className={`inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-lg ${
-                        isTargetPlan
-                          ? 'bg-[#EAF1F6] text-[#16325C] border border-[#8DB4C9] font-extrabold'
-                          : 'bg-[#F4F7FA] text-[#4A7B9D] border border-[#DCE5EC]'
-                      }`}
-                    >
+                    <span className="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-lg bg-[#F4F7FA] text-[#4A7B9D] border border-[#DCE5EC]">
                       {plan.tag}
                     </span>
                     <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">
@@ -685,9 +635,7 @@ export function LearnPricingPage() {
                   className={`w-full py-3.5 px-4 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2 text-white cursor-pointer ${
                     activeSubscription.isPaid
                       ? 'bg-emerald-600 hover:bg-emerald-700'
-                      : isTargetPlan || !userExamGoal
-                        ? 'bg-[#16325C] hover:bg-[#0F2445]'
-                        : 'bg-[#4A7B9D] hover:bg-[#3A6584]'
+                      : 'bg-[#16325C] hover:bg-[#0F2445]'
                   }`}
                 >
                   {isLoading ? (
@@ -705,9 +653,7 @@ export function LearnPricingPage() {
                       <span>
                         {activeSubscription.isExpired
                           ? `Renew ${plan.label}`
-                          : isTargetPlan
-                            ? `Enroll in ${plan.label}`
-                            : 'Get Started'}
+                          : `Enroll in ${plan.label}`}
                       </span>
                       <ArrowRight className="w-4 h-4" />
                     </>

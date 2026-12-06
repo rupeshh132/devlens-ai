@@ -5,7 +5,6 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -13,19 +12,21 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { AuthLayout } from '@/layouts/AuthLayout';
 
-const resetPasswordSchema = z.object({
-  password: z
-    .string()
-    .min(8, 'Password must be at least 8 characters')
-    .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-    .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-    .regex(/[0-9]/, 'Password must contain at least one number')
-    .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character'),
-  confirmPassword: z.string().min(1, 'Please confirm your password'),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ['confirmPassword'],
-});
+const resetPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(8, 'Password must be at least 8 characters')
+      .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+      .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+      .regex(/[0-9]/, 'Password must contain at least one number')
+      .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character'),
+    confirmPassword: z.string().min(1, 'Please confirm your password'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ['confirmPassword'],
+  });
 
 type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
 
@@ -56,8 +57,12 @@ export function ResetPassword() {
   const passwordValue = watch('password');
 
   useEffect(() => {
+    document.title = 'Reset Password | PrepLens';
+  }, []);
+
+  useEffect(() => {
     if (!token) {
-      setError('Invalid or missing reset token.');
+      setError('Invalid or missing reset link. Please request a fresh password reset email.');
     }
   }, [token]);
 
@@ -77,7 +82,7 @@ export function ResetPassword() {
 
   const onSubmit = async (data: ResetPasswordFormValues) => {
     if (!token) {
-      setError('Invalid reset token.');
+      setError('Invalid or missing reset link.');
       return;
     }
 
@@ -87,9 +92,13 @@ export function ResetPassword() {
     try {
       await api.post('/auth/reset-password', { token, newPassword: data.password });
       setIsSuccess(true);
-      setTimeout(() => navigate('/login'), 2000);
+      setTimeout(() => navigate('/login'), 1800);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to reset password. Token might be expired.');
+      setError(
+        err.response?.data?.message ||
+          err.response?.data?.error ||
+          'Failed to reset password. The reset link may be invalid or expired.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -97,95 +106,117 @@ export function ResetPassword() {
 
   const getStrengthColor = () => {
     if (passwordStrength <= 20) return 'bg-destructive';
-    if (passwordStrength <= 60) return 'bg-yellow-500';
+    if (passwordStrength <= 60) return 'bg-amber-500';
     if (passwordStrength <= 80) return 'bg-blue-500';
-    return 'bg-green-500';
+    return 'bg-emerald-500';
   };
 
   return (
     <AuthLayout>
-      <Card className="w-full max-w-md mx-auto bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/75 border-muted/60 shadow-xl">
-        <CardHeader className="space-y-2">
-          <CardTitle className="text-2xl font-bold tracking-tight">Reset Password</CardTitle>
-          <CardDescription className="text-muted-foreground">
-            Enter your new password below.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isSuccess ? (
-            <Alert variant="success" className="mb-4">
-              <CheckCircle2 className="h-4 w-4" />
-              <AlertTitle>Password Reset Successfully</AlertTitle>
-              <AlertDescription>
-                Your password has been updated. Redirecting to login...
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              {error && (
-                <Alert variant="error">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>Error</AlertTitle>
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
+      <div className="space-y-4">
+        <div className="text-center">
+          <h1 className="text-2xl sm:text-[26px] font-bold text-[#16325C] tracking-tight">
+            Reset password
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Create a strong new password for your Developer account.
+          </p>
+        </div>
+
+        {isSuccess ? (
+          <Alert variant="success" className="rounded-md">
+            <CheckCircle2 className="h-4 w-4" />
+            <AlertTitle>Password updated</AlertTitle>
+            <AlertDescription className="text-xs leading-5">
+              Your password has been reset successfully. Redirecting you to Developer Login...
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
+            {error && (
+              <Alert variant="error" className="rounded-md">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="text-xs font-medium leading-5">{error}</AlertDescription>
+              </Alert>
+            )}
+
+            <div className="space-y-1">
+              <Label
+                htmlFor="password"
+                className={`text-xs font-medium ${errors.password ? 'text-destructive' : 'text-slate-600'}`}
+              >
+                New Password
+              </Label>
+              <PasswordInput
+                id="password"
+                placeholder="Min 8 chars, upper, lower, digit & symbol"
+                autoComplete="new-password"
+                disabled={isLoading || !token}
+                {...register('password')}
+                className={`h-10 rounded-xl bg-white border-slate-200 text-sm text-[#16325C] placeholder:text-slate-400 focus-visible:ring-[#16325C]/20 focus-visible:border-[#16325C] ${
+                  errors.password ? 'border-destructive focus-visible:ring-destructive' : ''
+                }`}
+              />
+              <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden mt-1.5">
+                <div
+                  className={`h-full transition-all duration-300 ${getStrengthColor()}`}
+                  style={{ width: `${passwordStrength}%` }}
+                />
+              </div>
+              {errors.password && (
+                <p className="text-[11px] font-medium text-destructive">{errors.password.message}</p>
               )}
-              
-              <div className="space-y-2">
-                <Label htmlFor="password" className={errors.password ? "text-destructive" : ""}>
-                  New Password
-                </Label>
-                <PasswordInput
-                  id="password"
-                  placeholder="Create a new password"
-                  autoComplete="new-password"
-                  disabled={isLoading || !token}
-                  {...register('password')}
-                  className={errors.password ? "border-destructive focus-visible:ring-destructive" : ""}
-                />
-                <div className="h-1.5 w-full bg-secondary rounded-full overflow-hidden mt-2">
-                  <div 
-                    className={`h-full transition-all duration-300 ${getStrengthColor()}`} 
-                    style={{ width: `${passwordStrength}%` }}
-                  />
-                </div>
-                {errors.password && (
-                  <p className="text-sm font-medium text-destructive">{errors.password.message}</p>
-                )}
-              </div>
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword" className={errors.confirmPassword ? "text-destructive" : ""}>
-                  Confirm New Password
-                </Label>
-                <PasswordInput
-                  id="confirmPassword"
-                  placeholder="Confirm your new password"
-                  autoComplete="new-password"
-                  disabled={isLoading || !token}
-                  {...register('confirmPassword')}
-                  className={errors.confirmPassword ? "border-destructive focus-visible:ring-destructive" : ""}
-                />
-                {errors.confirmPassword && (
-                  <p className="text-sm font-medium text-destructive">{errors.confirmPassword.message}</p>
-                )}
-              </div>
+            <div className="space-y-1">
+              <Label
+                htmlFor="confirmPassword"
+                className={`text-xs font-medium ${errors.confirmPassword ? 'text-destructive' : 'text-slate-600'}`}
+              >
+                Confirm New Password
+              </Label>
+              <PasswordInput
+                id="confirmPassword"
+                placeholder="Re-enter your new password"
+                autoComplete="new-password"
+                disabled={isLoading || !token}
+                {...register('confirmPassword')}
+                className={`h-10 rounded-xl bg-white border-slate-200 text-sm text-[#16325C] placeholder:text-slate-400 focus-visible:ring-[#16325C]/20 focus-visible:border-[#16325C] ${
+                  errors.confirmPassword ? 'border-destructive focus-visible:ring-destructive' : ''
+                }`}
+              />
+              {errors.confirmPassword && (
+                <p className="text-[11px] font-medium text-destructive">{errors.confirmPassword.message}</p>
+              )}
+            </div>
 
-              <Button type="submit" className="w-full mt-4" disabled={isLoading || !token}>
-                {isLoading && <Spinner className="mr-2 h-4 w-4" />}
-                {isLoading ? 'Resetting password...' : 'Reset Password'}
-              </Button>
-            </form>
+            <Button
+              type="submit"
+              disabled={isLoading || !token}
+              className="w-full h-11 rounded-full font-bold text-sm bg-brand-coral hover:bg-[#e55d4b] text-white shadow-[0_8px_20px_rgba(240,110,93,0.28)] cursor-pointer transition-all"
+            >
+              {isLoading && <Spinner className="mr-2 h-4 w-4" />}
+              {isLoading ? 'Updating password...' : 'Update Password'}
+            </Button>
+          </form>
+        )}
+
+        <div className="text-center space-y-1.5 pt-1 text-xs text-slate-500">
+          {!token && (
+            <p>
+              <Link to="/forgot-password" className="font-bold text-brand-coral hover:underline">
+                Request a new reset link →
+              </Link>
+            </p>
           )}
-        </CardContent>
-        <CardFooter className="flex justify-center border-t border-muted/50 p-6">
-          <p className="text-sm text-muted-foreground text-center">
+          <p>
             Remember your password?{' '}
-            <Link to="/login" className="font-medium text-primary hover:underline">
-              Back to login
+            <Link to="/login" className="font-bold text-[#16325C] hover:text-brand-coral hover:underline">
+              Back to Developer Login
             </Link>
           </p>
-        </CardFooter>
-      </Card>
+        </div>
+      </div>
     </AuthLayout>
   );
 }

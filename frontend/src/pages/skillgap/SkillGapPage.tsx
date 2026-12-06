@@ -4,7 +4,7 @@ import { SkillGapDashboard } from '../../features/skillgap/components/SkillGapDa
 import { ProjectRecommender } from '../../features/skillgap/components/ProjectRecommender';
 import { getLatestSkillGapAnalysis } from '../../features/skillgap/api/skillgapApi';
 import type { SkillGapAnalysis } from '../../features/skillgap/types';
-import { Loader2 } from 'lucide-react';
+import { DashboardWorkspaceSkeleton } from '@/components/ui/PageSkeletons';
 
 export const SkillGapPage: React.FC = () => {
   const [analysis, setAnalysis] = useState<SkillGapAnalysis | null>(null);
@@ -36,9 +36,7 @@ export const SkillGapPage: React.FC = () => {
       />
 
       {isLoading ? (
-        <div className="flex h-64 w-full items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DashboardWorkspaceSkeleton statCount={4} />
       ) : (
         <div className="max-w-6xl mx-auto space-y-10">
           <SkillGapDashboard initialAnalysis={analysis} onAnalysisGenerated={handleAnalysisGenerated} />

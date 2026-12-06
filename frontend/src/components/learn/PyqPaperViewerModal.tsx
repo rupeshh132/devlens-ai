@@ -349,7 +349,7 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
   };
 
   return createPortal(
-    <div className={`preplens-print-root fixed inset-0 z-50 flex items-center justify-center ${isFullscreen ? 'p-0' : 'p-2 sm:p-4'} bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200 print:static print:p-0 print:block print:bg-white`}>
+    <div className={`preplens-print-root fixed inset-0 z-50 flex items-center justify-center ${isFullscreen ? 'p-0' : 'p-2 sm:p-4'} bg-[#0F2445]/60 backdrop-blur-sm animate-in fade-in duration-200 print:static print:p-0 print:block print:bg-white`}>
       {/* Print-specific style overrides */}
       <style>{`
         @media print {
@@ -379,66 +379,71 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
         />
       </div>
 
-      <div className={`bg-slate-900 w-full ${isFullscreen ? 'h-screen w-screen max-w-none rounded-none border-none' : 'max-w-[96vw] xl:max-w-7xl h-[95vh] rounded-2xl shadow-2xl border border-slate-800'} flex flex-col overflow-hidden transition-all duration-200 print:static print:block print:max-w-none print:h-auto print:max-h-none print:w-full print:rounded-none print:border-none print:shadow-none print:overflow-visible print:bg-white relative z-10`}>
-        
-        {/* 1. UNIFIED PRO APPLICATION BAR (Compact 56px height) */}
-        <header className="h-14 bg-slate-900 text-white px-3 sm:px-4 flex items-center justify-between gap-3 border-b border-slate-800 shrink-0 select-none print:hidden">
-          {/* Left: Close & Title Details */}
-          <div className="flex items-center gap-2.5 min-w-0">
+      <div className={`bg-white w-full ${isFullscreen ? 'h-screen w-screen max-w-none rounded-none border-none' : 'max-w-[96vw] xl:max-w-7xl h-[95vh] rounded-2xl shadow-2xl border border-[#DCE5EC]'} flex flex-col overflow-hidden transition-all duration-200 print:static print:block print:max-w-none print:h-auto print:max-h-none print:w-full print:rounded-none print:border-none print:shadow-none print:overflow-visible print:bg-white relative z-10`}>
+        {/* Subtle Brand Top Accent */}
+        <div className="h-1 w-full bg-gradient-to-r from-[#16325C] via-[#4A7B9D] to-[#8DB4C9] shrink-0 print:hidden" />
+
+        {/* 1. UNIFIED EDITORIAL STUDIO BAR */}
+        <header className="min-h-[58px] bg-white text-[#16325C] px-3 sm:px-5 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 border-b border-[#DCE5EC] shrink-0 select-none print:hidden">
+          {/* Left: Close & Paper Title */}
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="p-1.5 rounded-lg text-slate-500 hover:text-[#16325C] hover:bg-[#F4F7FA] border border-transparent hover:border-[#DCE5EC] transition-colors cursor-pointer shrink-0"
               title="Close modal (Esc)"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="h-4 w-px bg-slate-800 hidden sm:block" />
+            <div className="h-4 w-px bg-[#DCE5EC] hidden sm:block shrink-0" />
 
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/25">
+              <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6]">
                 {paper.subject}
               </span>
-              <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/25">
+              <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#F4F7FA] text-slate-700 border border-[#DCE5EC]">
                 {paper.year}
               </span>
               {paper.paperCode && (
-                <span className="hidden md:inline px-1.5 py-0.5 rounded text-[10px] font-mono text-slate-400 bg-slate-800/80 border border-slate-700/60">
+                <span className="hidden xl:inline px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold text-slate-500 bg-[#F4F7FA] border border-[#DCE5EC]">
                   {paper.paperCode}
                 </span>
               )}
             </div>
 
-            <div className="h-4 w-px bg-slate-800 hidden md:block" />
+            <div className="h-4 w-px bg-[#DCE5EC] hidden md:block shrink-0" />
 
-            <h2 className="text-xs sm:text-sm font-semibold text-slate-200 truncate max-w-[150px] sm:max-w-xs md:max-w-md lg:max-w-lg" title={paper.title}>
+            <h2 className="text-xs sm:text-sm font-extrabold text-[#16325C] truncate min-w-0" title={paper.title}>
               {paper.title}
             </h2>
           </div>
 
-          {/* Center: iOS-style Segmented View Switcher */}
-          <div className="flex items-center bg-slate-950/80 p-1 rounded-xl border border-slate-800 shrink-0">
+          {/* Center: Clean Segmented View Switcher */}
+          <div className="flex items-center bg-[#F4F7FA] p-1 rounded-xl border border-[#DCE5EC] shrink-0">
             <button
+              type="button"
               onClick={() => setViewMode('INTERACTIVE')}
-              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                 viewMode === 'INTERACTIVE'
-                  ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#16325C] text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-[#16325C] hover:bg-white/70'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <Sparkles className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Solutions</span>
               <span className="sm:hidden">Keys</span>
-              <span className="text-[10px] opacity-75 font-mono">({paper.questions?.length || 0})</span>
+              <span className="text-[10px] opacity-80 font-mono">({paper.questions?.length || 0})</span>
             </button>
 
             {questionsList.length > 0 && (
               <button
+                type="button"
                 onClick={() => setViewMode('SOLVE')}
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                   viewMode === 'SOLVE'
-                    ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-500/30'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#16325C] text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-[#16325C] hover:bg-white/70'
                 }`}
               >
                 <Play className="w-3 h-3 fill-current" />
@@ -447,20 +452,21 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
             )}
 
             <button
+              type="button"
               onClick={() => setViewMode('OFFICIAL_PDF')}
-              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                 viewMode === 'OFFICIAL_PDF'
-                  ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#16325C] text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-[#16325C] hover:bg-white/70'
               }`}
             >
-              <FileText className="w-3.5 h-3.5 text-blue-300" />
+              <FileText className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{authority.pdfTabLabel}</span>
               <span className="sm:hidden">Sheet</span>
             </button>
           </div>
 
-          {/* Right: Actions Toolbar */}
+          {/* Right: Clean Actions Toolbar */}
           <div className="flex items-center gap-1.5 shrink-0">
             {paper.pdfUrl && (
               <>
@@ -468,17 +474,17 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
                   href={paper.pdfUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700/80 transition-colors"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F4F7FA] hover:bg-[#EAF1F6] text-[#16325C] text-xs font-bold border border-[#DCE5EC] transition-colors"
                   title="Open PDF in a new dedicated browser tab"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-3.5 h-3.5 text-[#4A7B9D]" />
                   <span className="hidden lg:inline">Open in Tab</span>
                 </a>
                 <a
                   href={paper.pdfUrl}
                   download
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition-colors"
-                  title="Download Official CBSE PDF"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#16325C] hover:bg-[#0F2445] text-white text-xs font-bold shadow-2xs transition-colors"
+                  title="Download Official PDF"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span className="hidden md:inline">Download</span>
@@ -491,28 +497,30 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
                 href={paper.solutionPdfUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold transition-colors"
+                className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#EAF1F6] hover:bg-[#DCE8F2] text-[#16325C] text-xs font-bold border border-[#C9DAE6] transition-colors"
                 title="Official Marking Scheme PDF"
               >
-                <Award className="w-3.5 h-3.5" />
+                <Award className="w-3.5 h-3.5 text-[#4A7B9D]" />
                 <span>Marking Scheme</span>
               </a>
             )}
 
             <button
+              type="button"
               onClick={handlePrint}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors hidden sm:block"
+              className="p-1.5 rounded-lg text-slate-600 hover:text-[#16325C] hover:bg-[#F4F7FA] border border-[#DCE5EC] transition-colors hidden sm:inline-flex cursor-pointer"
               title="Print Paper"
             >
               <Printer className="w-4 h-4" />
             </button>
 
             <button
+              type="button"
               onClick={() => setIsFullscreen(prev => !prev)}
-              className={`p-1.5 rounded-lg transition-colors border ${
+              className={`p-1.5 rounded-lg transition-colors border cursor-pointer ${
                 isFullscreen
-                  ? 'bg-amber-400 text-slate-950 border-amber-300 hover:bg-amber-300 font-bold'
-                  : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-white hover:bg-slate-700'
+                  ? 'bg-[#16325C] text-white border-[#16325C]'
+                  : 'bg-white text-slate-600 border-[#DCE5EC] hover:text-[#16325C] hover:bg-[#F4F7FA]'
               }`}
               title={isFullscreen ? "Exit Fullscreen" : "Full Screen View"}
             >
@@ -521,19 +529,20 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
           </div>
         </header>
 
-        {/* 2. INTERACTIVE SUB-HEADER (Subjects, Sections & Stats - shown in Solutions & Timed Practice modes) */}
+        {/* 2. INTERACTIVE SUB-HEADER (Light Editorial Toolbar) */}
         {(viewMode === 'INTERACTIVE' || viewMode === 'SOLVE') && (
-          <div className="bg-slate-900/95 border-b border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0 select-none print:hidden">
+          <div className="bg-[#F4F7FA] border-b border-[#DCE5EC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0 select-none print:hidden">
             {/* Subject & Section Pills */}
             <div className="flex flex-wrap items-center gap-2">
               {availableSubjects.length > 1 && (
-                <div className="flex items-center gap-1 pr-2 border-r border-slate-800">
+                <div className="flex items-center gap-1 pr-2.5 border-r border-[#DCE5EC]">
                   <button
+                    type="button"
                     onClick={() => setActiveSubjectFilter('ALL')}
-                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                       activeSubjectFilter === 'ALL'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 border border-slate-700/50'
+                        ? 'bg-[#16325C] text-white shadow-2xs'
+                        : 'bg-white text-slate-600 hover:text-[#16325C] border border-[#DCE5EC]'
                     }`}
                   >
                     All ({questionsList.length})
@@ -542,12 +551,13 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
                     const cnt = questionsList.filter(q => q.subject === sub).length;
                     return (
                       <button
+                        type="button"
                         key={sub}
                         onClick={() => setActiveSubjectFilter(sub)}
-                        className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                           activeSubjectFilter === sub
-                            ? 'bg-emerald-600 text-white shadow-sm'
-                            : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 border border-slate-700/50'
+                            ? 'bg-[#16325C] text-white shadow-2xs'
+                            : 'bg-white text-slate-600 hover:text-[#16325C] border border-[#DCE5EC]'
                         }`}
                       >
                         {sub} ({cnt})
@@ -558,13 +568,14 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
               )}
 
               <div className="flex items-center gap-1 flex-wrap">
-                <span className="text-slate-400 font-medium mr-1 text-[11px] hidden sm:inline">Sections:</span>
+                <span className="text-slate-500 font-bold mr-1 text-[11px] hidden sm:inline">Sections:</span>
                 <button
+                  type="button"
                   onClick={() => setActiveSection('ALL')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                     activeSection === 'ALL'
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/50'
+                      ? 'bg-[#16325C] text-white shadow-2xs'
+                      : 'bg-white text-slate-600 hover:text-[#16325C] border border-[#DCE5EC]'
                   }`}
                 >
                   All ({questionsList.filter(q => activeSubjectFilter === 'ALL' || q.subject === activeSubjectFilter).length})
@@ -573,12 +584,13 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
                   const secCnt = questionsList.filter(q => (activeSubjectFilter === 'ALL' || q.subject === activeSubjectFilter) && q.section === sec).length;
                   return (
                     <button
+                      type="button"
                       key={sec}
                       onClick={() => setActiveSection(sec)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                         activeSection === sec
-                          ? 'bg-blue-600 text-white shadow-sm'
-                          : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/50'
+                          ? 'bg-[#16325C] text-white shadow-2xs'
+                          : 'bg-white text-slate-600 hover:text-[#16325C] border border-[#DCE5EC]'
                       }`}
                     >
                       {authority.sectionNames[sec] || `Sec ${sec}`} ({secCnt})
@@ -590,54 +602,54 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
 
             {/* Quick Stats / Practice Controls */}
             {viewMode === 'SOLVE' ? (
-              <div className="flex items-center gap-2.5 text-slate-200 flex-wrap">
+              <div className="flex items-center gap-2.5 text-[#16325C] flex-wrap">
                 <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono font-bold border ${
                   solveSecondsLeft < 300 && !solveSubmitted
-                    ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse'
-                    : 'bg-slate-800 text-amber-300 border-slate-700'
+                    ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
+                    : 'bg-white text-[#16325C] border-[#DCE5EC]'
                 }`}>
-                  <Clock className="w-3.5 h-3.5" />
+                  <Clock className="w-3.5 h-3.5 text-[#4A7B9D]" />
                   {formatClock(solveSecondsLeft)}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-bold">
+                <span className="px-2.5 py-1 rounded-lg bg-white border border-[#DCE5EC] text-[#16325C] font-bold">
                   {solveAttemptedCount}/{questionsList.length} Attempted
                 </span>
                 {!solveSubmitted ? (
                   <button
                     type="button"
                     onClick={handleSubmitSolve}
-                    className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-sm transition-colors cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-[#16325C] hover:bg-[#0F2445] text-white font-bold shadow-2xs transition-colors cursor-pointer"
                   >
-                    Submit & Score
+                    Submit &amp; Score
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => resetSolveSession(paper.durationMins || 180)}
-                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-[#4A7B9D] hover:bg-[#16325C] text-white font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> Retake Paper
                   </button>
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-4 text-slate-400">
-                <div className="hidden sm:flex items-center gap-3 text-[11px] font-medium border-r border-slate-800 pr-3">
-                  <span className="flex items-center gap-1 text-slate-300">
-                    <Clock className="w-3.5 h-3.5 text-amber-400" />
+              <div className="flex items-center gap-4 text-slate-600">
+                <div className="hidden sm:flex items-center gap-3 text-[11px] font-semibold border-r border-[#DCE5EC] pr-3">
+                  <span className="flex items-center gap-1 text-[#16325C]">
+                    <Clock className="w-3.5 h-3.5 text-[#4A7B9D]" />
                     {formatDurationLabel(paper.durationMins)} Allowed
                   </span>
-                  <span className="flex items-center gap-1 text-slate-300">
-                    <Award className="w-3.5 h-3.5 text-blue-400" />
+                  <span className="flex items-center gap-1 text-[#16325C]">
+                    <Award className="w-3.5 h-3.5 text-[#4A7B9D]" />
                     {paper.totalMarks} Marks
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button onClick={expandAll} className="text-blue-400 hover:text-blue-300 font-medium hover:underline">
+                  <button type="button" onClick={expandAll} className="text-[#16325C] hover:text-[#4A7B9D] font-bold hover:underline cursor-pointer">
                     Expand All
                   </button>
-                  <span className="text-slate-600">|</span>
-                  <button onClick={collapseAll} className="text-slate-400 hover:text-slate-200 font-medium hover:underline">
+                  <span className="text-[#C9DAE6]">|</span>
+                  <button type="button" onClick={collapseAll} className="text-slate-500 hover:text-[#16325C] font-semibold hover:underline cursor-pointer">
                     Collapse
                   </button>
                 </div>
@@ -648,13 +660,15 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
 
         {/* 3. MAIN CONTENT CANVAS */}
         {viewMode === 'OFFICIAL_PDF' && paper.pdfUrl ? (
-          /* PURE FULL-VIEW EMBEDDED PDF CANVAS (Edge-to-Edge with native PDF controls) */
-          <div className="flex-1 w-full h-full relative bg-slate-950 overflow-hidden">
-            <iframe
-              src={`${paper.pdfUrl}#toolbar=1&navpanes=0&view=FitH`}
-              className="w-full h-full border-0 absolute inset-0 bg-slate-950"
-              title={paper.title}
-            />
+          /* CLEAN PAPER-DESK EMBEDDED PDF VIEWER */
+          <div className="flex-1 w-full h-full relative bg-[#E8EEF4] p-2 sm:p-4 overflow-hidden">
+            <div className="w-full h-full max-w-5xl mx-auto rounded-xl overflow-hidden border border-[#C9DAE6] bg-white shadow-md relative">
+              <iframe
+                src={`${paper.pdfUrl}#toolbar=1&navpanes=0&view=FitH`}
+                className="w-full h-full border-0 absolute inset-0 bg-white"
+                title={paper.title}
+              />
+            </div>
           </div>
         ) : (
           /* SCROLLABLE QUESTIONS / OFFICIAL SHEET CONTENT */
@@ -794,7 +808,7 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
                       <button
                         type="button"
                         onClick={() => resetSolveSession(paper.durationMins || 180)}
-                        className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 cursor-pointer"
+                        className="px-4 py-2 rounded-xl bg-white hover:bg-[#F4F7FA] text-[#16325C] text-xs font-bold border border-[#C9DAE6] cursor-pointer"
                       >
                         Retake Paper
                       </button>
@@ -802,23 +816,23 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                    <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-                      <div className="text-lg font-black text-emerald-400">{solveSummary.correctCount}</div>
-                      <div className="text-[11px] text-slate-300 font-semibold">Correct Answers</div>
+                    <div className="bg-white border border-[#DCE5EC] rounded-xl p-3">
+                      <div className="text-lg font-extrabold text-emerald-700">{solveSummary.correctCount}</div>
+                      <div className="text-[11px] text-slate-600 font-semibold">Correct Answers</div>
                     </div>
-                    <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-                      <div className="text-lg font-black text-rose-400">{solveSummary.wrongCount}</div>
-                      <div className="text-[11px] text-slate-300 font-semibold">Incorrect Answers</div>
+                    <div className="bg-white border border-[#DCE5EC] rounded-xl p-3">
+                      <div className="text-lg font-extrabold text-rose-600">{solveSummary.wrongCount}</div>
+                      <div className="text-[11px] text-slate-600 font-semibold">Incorrect Answers</div>
                     </div>
-                    <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-                      <div className="text-lg font-black text-slate-300">{solveSummary.skippedCount}</div>
-                      <div className="text-[11px] text-slate-300 font-semibold">Skipped</div>
+                    <div className="bg-white border border-[#DCE5EC] rounded-xl p-3">
+                      <div className="text-lg font-extrabold text-slate-700">{solveSummary.skippedCount}</div>
+                      <div className="text-[11px] text-slate-600 font-semibold">Skipped</div>
                     </div>
-                    <div className="bg-white/5 border border-white/10 rounded-xl p-3">
-                      <div className="text-lg font-black text-amber-300 font-mono">
+                    <div className="bg-white border border-[#DCE5EC] rounded-xl p-3">
+                      <div className="text-lg font-extrabold text-[#16325C] font-mono">
                         {formatClock(Math.max(0, totalDurationSecs - solveSecondsLeft))}
                       </div>
-                      <div className="text-[11px] text-slate-300 font-semibold">Time Spent</div>
+                      <div className="text-[11px] text-slate-600 font-semibold">Time Spent</div>
                     </div>
                   </div>
                 </div>
@@ -880,15 +894,15 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
                       }`}
                     >
                       {/* Question Header Bar */}
-                      <div className="bg-slate-50/90 px-4 py-3 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                      <div className="bg-[#F4F7FA] px-4 py-3 border-b border-[#DCE5EC] flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="w-7 h-7 rounded-lg bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center shadow-xs">
+                          <span className="w-7 h-7 rounded-lg bg-[#16325C] text-white font-extrabold text-xs flex items-center justify-center shadow-2xs">
                             Q{q.qNum}
                           </span>
                           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                             Section {q.section}
                           </span>
-                          <span className="text-xs font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">
+                          <span className="text-xs font-semibold text-[#16325C] bg-[#EAF1F6] border border-[#C9DAE6] px-2 py-0.5 rounded-md">
                             {q.topic}
                           </span>
                         </div>
@@ -903,17 +917,18 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
                               {qGrade.deltaMarks > 0 ? `+${qGrade.deltaMarks}` : qGrade.deltaMarks} Marks
                             </span>
                           ) : (
-                            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white text-[#16325C] border border-[#C9DAE6]">
                               +{q.marks} {negPenalty > 0 ? `/ -${negPenalty}` : q.marks === 1 ? 'Mark' : 'Marks'}
                             </span>
                           )}
                           {canShowSolution && (
                             <button
+                              type="button"
                               onClick={() => toggleSolution(q.id)}
-                              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                                 isExpanded
-                                  ? 'bg-blue-600 text-white shadow-xs'
-                                  : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200'
+                                  ? 'bg-[#16325C] text-white shadow-2xs'
+                                  : 'bg-white text-[#16325C] hover:bg-[#EAF1F6] border border-[#C9DAE6]'
                               }`}
                             >
                               {isExpanded ? (
@@ -1171,17 +1186,18 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
 
         {/* Modal Footer (Shown in Solutions & Timed Practice modes) */}
         {(viewMode === 'INTERACTIVE' || viewMode === 'SOLVE') && (
-          <div className="bg-white border-t border-slate-200 px-6 py-3 flex items-center justify-between text-xs text-slate-500 shrink-0 print:border-slate-300 print:px-0 print:pt-2 print:mt-4">
+          <div className="bg-white border-t border-[#DCE5EC] px-6 py-3 flex items-center justify-between text-xs text-slate-500 shrink-0 print:border-slate-300 print:px-0 print:pt-2 print:mt-4">
             <div className="flex items-center gap-2">
-              <HelpCircle className="w-4 h-4 text-blue-500 print:hidden" />
+              <HelpCircle className="w-4 h-4 text-[#4A7B9D] print:hidden" />
               <span>{authority.footerNote}</span>
             </div>
             <span className="hidden print:inline text-[10px] font-mono text-slate-400">
-              PrepLens - Achieve Your Dreams
+              PrepLens Learn — Smart Study Archive
             </span>
             <button
+              type="button"
               onClick={onClose}
-              className="px-4 py-1.5 bg-slate-900 text-white rounded-lg font-bold hover:bg-slate-800 transition-colors print:hidden"
+              className="px-4 py-1.5 bg-[#16325C] text-white rounded-lg font-bold hover:bg-[#0F2445] transition-colors print:hidden cursor-pointer"
             >
               Close Paper
             </button>

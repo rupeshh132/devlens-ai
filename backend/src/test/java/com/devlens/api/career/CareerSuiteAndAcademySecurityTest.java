@@ -375,8 +375,8 @@ class CareerSuiteAndAcademySecurityTest {
                 .thenReturn(new PageImpl<>(List.of(Repository.builder().id(UUID.randomUUID()).language("Java").build())));
         when(interviewSessionRepository.save(any(InterviewSession.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        // Partial AI JSON wrapped in fences with invalid difficulty gets normalized
-        when(groqClientService.generateInterviewQuestions(eq("Backend Java Engineer"), contains("Java")))
+        // Curated role + personal context merges curated bank with AI personalized questions cleanly
+        when(groqClientService.generatePersonalizedProjectQuestions(eq("Backend Java Engineer"), contains("Java"), eq(2)))
                 .thenReturn("```json\n{\"questions\":[{\"question\":\"Explain JPA N+1 problem\",\"difficulty\":\"Expert\"}]}\n```");
 
         InterviewSessionRequest validReq = new InterviewSessionRequest();
@@ -385,12 +385,13 @@ class CareerSuiteAndAcademySecurityTest {
         assertEquals("Backend Java Engineer", aiSession.getTargetRole());
         assertTrue(aiSession.getSessionData().contains("\"difficulty\":\"Medium\""));
         assertTrue(aiSession.getSessionData().contains("\"isTemplateFallback\":false"));
+        assertTrue(aiSession.getSessionData().contains("Explain JPA N+1 problem"));
 
-        // Invalid empty questions triggers template fallback & tags isTemplateFallback=true
-        when(groqClientService.generateInterviewQuestions(eq("React Engineer"), contains("Java")))
+        // Custom unknown role whose AI returns empty questions triggers fallback & tags isTemplateFallback=true
+        when(groqClientService.generateInterviewQuestions(eq("Rust Kernel Engineer"), contains("Java"), eq(10), eq("All Rounds")))
                 .thenReturn("{\"questions\":[]}");
         InterviewSessionRequest fallbackReq = new InterviewSessionRequest();
-        fallbackReq.setTargetRole("React Engineer");
+        fallbackReq.setTargetRole("Rust Kernel Engineer");
         InterviewSession fallbackSession = service.generateInterviewSession(user, fallbackReq);
         assertTrue(fallbackSession.getSessionData().contains("\"isTemplateFallback\":true"));
     }
@@ -766,5 +767,49 @@ class CareerSuiteAndAcademySecurityTest {
         GamificationProfile penalized = realService.applyFocusBreakPenalty(enrolledId);
         assertEquals(0, penalized.getTotalPoints());
         assertEquals(1, penalized.getFocusFails());
+    }
+
+    @Test
+    void adminAndCourseProgressIncludeCourseXpAndSuiteXpBreakdownInCohortLeaderboard() {
+        UUID adminId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        User admin = User.builder()
+                .id(adminId)
+                .email("admin@preplens.in")
+                .firstName("Rupesh")
+                .lastName("Vishwakarma")
+                .role(UserRole.ADMIN)
+                .points(55)
+                .build();
+
+        GamificationProfile adminProfile = new GamificationProfile();
+        adminProfile.setId(UUID.randomUUID());
+        adminProfile.setUser(admin);
+        adminProfile.setTotalPoints(30);
+        adminProfile.setFocusFails(0);
+
+        when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
+        when(gamificationProfileRepository.findTop50EnrolledLearnersByCourseId(courseId)).thenReturn(List.of());
+        when(gamificationProfileRepository.findByUserId(adminId)).thenReturn(Optional.of(adminProfile));
+        when(userProgressRepository.countCompletedModuleTypesByCourseGroupByUser(courseId)).thenReturn(List.of(
+                new Object[]{adminId, ModuleType.LESSON, 1L},
+                new Object[]{adminId, ModuleType.MOCK_TEST, 1L}
+        ));
+
+        LmsGamificationService realService = new LmsGamificationService(
+                gamificationProfileRepository, userRepository, enrollmentRepository, userProgressRepository);
+        GamificationController controller = new GamificationController(realService);
+
+        var resp = controller.getLeaderboard(courseId, UserPrincipal.create(admin));
+        assertEquals(200, resp.getStatusCode().value());
+        @SuppressWarnings("unchecked")
+        List<java.util.Map<String, Object>> rows = (List<java.util.Map<String, Object>>) resp.getBody();
+        assertNotNull(rows);
+        assertEquals(1, rows.size());
+        assertEquals(30, rows.get(0).get("totalPoints"));
+        assertEquals(30, rows.get(0).get("coursePoints"));
+        assertEquals(55, rows.get(0).get("suitePoints"));
+        assertEquals(85, rows.get(0).get("combinedPoints"));
+        assertEquals(true, rows.get(0).get("isCurrentUser"));
     }
 }

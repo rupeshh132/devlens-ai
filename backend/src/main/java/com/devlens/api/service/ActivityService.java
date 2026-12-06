@@ -2,8 +2,13 @@ package com.devlens.api.service;
 
 import com.devlens.api.dto.ActivityDto;
 import com.devlens.api.entity.User;
+import com.devlens.api.entity.lms.Certificate;
+import com.devlens.api.entity.lms.CertificateType;
+import com.devlens.api.entity.lms.Enrollment;
 import com.devlens.api.interview.InterviewSession;
 import com.devlens.api.interview.InterviewSessionRepository;
+import com.devlens.api.repository.lms.CertificateRepository;
+import com.devlens.api.repository.lms.EnrollmentRepository;
 import com.devlens.api.resume.Resume;
 import com.devlens.api.resume.ResumeRepository;
 import com.devlens.api.roadmap.Roadmap;
@@ -16,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -30,6 +36,8 @@ public class ActivityService {
     private final InterviewSessionRepository interviewSessionRepository;
     private final RoadmapRepository roadmapRepository;
     private final com.devlens.api.repository.AnalysisJobRepository analysisJobRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final CertificateRepository certificateRepository;
 
     private static class ActivityItem {
         Instant timestamp;
@@ -104,12 +112,41 @@ public class ActivityService {
                     .build()));
         });
 
+        // Academy Track Enrollments
+        List<Enrollment> enrollments = enrollmentRepository.findTop5ByUserIdOrderByEnrolledAtDesc(user.getId());
+        enrollments.forEach(e -> {
+            Instant time = e.getEnrolledAt() != null ? e.getEnrolledAt().toInstant() : Instant.now();
+            String courseTitle = e.getCourse() != null ? e.getCourse().getTitle() : "Career Track";
+            items.add(new ActivityItem(time, ActivityDto.builder()
+                    .id(e.getId().toString())
+                    .title("Enrolled in Track: " + courseTitle)
+                    .date(formatTimeAgo(time))
+                    .type("course")
+                    .build()));
+        });
+
+        // Verified Certificates Earned
+        List<Certificate> certificates = certificateRepository.findByUserId(user.getId());
+        certificates.forEach(c -> {
+            Instant time = c.getIssuedAt() != null ? c.getIssuedAt().toInstant(ZoneOffset.UTC) : Instant.now();
+            String courseTitle = c.getCourse() != null ? c.getCourse().getTitle() : "Career Track";
+            String prefix = c.getCertificateType() == CertificateType.VIRTUAL_INTERNSHIP
+                    ? "Virtual Internship Earned: "
+                    : "Course Certificate Earned: ";
+            items.add(new ActivityItem(time, ActivityDto.builder()
+                    .id(c.getId().toString())
+                    .title(prefix + courseTitle)
+                    .date(formatTimeAgo(time))
+                    .type("certificate")
+                    .build()));
+        });
+
         // Sort by timestamp descending
         items.sort(Comparator.comparing((ActivityItem i) -> i.timestamp).reversed());
 
-        // Return top 10
+        // Return top 12
         return items.stream()
-                .limit(10)
+                .limit(12)
                 .map(i -> i.dto)
                 .collect(Collectors.toList());
     }

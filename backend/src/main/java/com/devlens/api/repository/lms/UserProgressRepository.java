@@ -27,5 +27,14 @@ public interface UserProgressRepository extends JpaRepository<UserProgress, UUID
 
     @org.springframework.data.jpa.repository.Query("SELECT COUNT(p) FROM UserProgress p WHERE p.projectRepoUrl IS NOT NULL AND p.status = :status")
     long countProjectSubmissionsByStatus(@org.springframework.data.repository.query.Param("status") ProgressStatus status);
+
+    @org.springframework.data.jpa.repository.Query("""
+        SELECT p.user.id, p.module.type, COUNT(p)
+        FROM UserProgress p
+        WHERE p.module.course.id = :courseId
+          AND p.status = com.devlens.api.entity.lms.ProgressStatus.COMPLETED
+        GROUP BY p.user.id, p.module.type
+    """)
+    List<Object[]> countCompletedModuleTypesByCourseGroupByUser(@org.springframework.data.repository.query.Param("courseId") UUID courseId);
 }
 

@@ -81,12 +81,15 @@ public class UserService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         if (request.getFirstName() != null) {
-            user.setFirstName(request.getFirstName());
+            user.setFirstName(request.getFirstName().trim());
         }
         if (request.getLastName() != null) {
-            user.setLastName(request.getLastName());
+            user.setLastName(request.getLastName().trim());
         }
         if (request.getNewPassword() != null && !request.getNewPassword().isBlank()) {
+            if (request.getNewPassword().length() < 6) {
+                throw new IllegalArgumentException("Password must be at least 6 characters");
+            }
             user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         }
 

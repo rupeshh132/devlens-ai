@@ -8,7 +8,7 @@ export const CLASS_9_ENG_COMM_PAPERS: PyqPaper[] = [
   // ─────────────────────────────────────────────────────────────────────────────
   {
     id: 'cbse-c9-eng-comm-2025-annual',
-    title: 'CBSE Class 9 Communicative English Annual Examination 2025 (Official Code 101 - Oswal Aligned)',
+    title: 'CBSE Class 9 Communicative English Annual Examination 2025 (Official Code 101 - PrepLens Aligned)',
     subject: 'English',
     targetClass: 'Class 9',
     year: 2025,

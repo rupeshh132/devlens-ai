@@ -8,6 +8,7 @@ import { MistakeRedemptionModal, type RedemptionQuestionItem } from '../../../co
 import { startRedemptionDrillWithQuota } from '../../../lib/lockerStorage';
 import { predictCompetitiveOutcome, saveMistakeToLocker } from '../../../lib/rankPredictor';
 import { computeMockAutopsy, formatShortDuration, getSubjectBudgetMinutes } from '../../../lib/testAutopsy';
+import { DetailStudySkeleton } from '@/components/ui/PageSkeletons';
 
 interface Question {
   questionId: string;
@@ -692,13 +693,7 @@ export function ActiveTestPage() {
   }, [loading, loadError, scorecard, isReviewMode, isSubmitting, currentQ?.questionId]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[#F4F7FA] flex flex-col items-center justify-center p-6 text-slate-600">
-        <Loader2 className="w-10 h-10 animate-spin text-[#16325C] mb-4" />
-        <h2 className="text-xl font-bold text-slate-800">Setting Up PrepLens Examination Environment...</h2>
-        <p className="text-slate-500 text-sm mt-1">Preparing verified blueprint questions, rubrics & test timer.</p>
-      </div>
-    );
+    return <DetailStudySkeleton fullscreen />;
   }
 
   // Error / Premium Gate State

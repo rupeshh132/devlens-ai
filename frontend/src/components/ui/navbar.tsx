@@ -6,12 +6,12 @@ const Navbar = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElem
     <header
       ref={ref}
       className={cn(
-        "sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60",
+        "sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur-md supports-[backdrop-filter]:bg-white/95 shrink-0",
         className
       )}
       {...props}
     >
-      <div className="container flex h-14 items-center px-4 md:px-6">
+      <div className="flex h-14 w-full items-center justify-between pl-2.5 sm:pl-3.5 pr-4 sm:pr-5">
         {props.children}
       </div>
     </header>
@@ -23,7 +23,7 @@ const NavbarBrand = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDi
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("mr-4 hidden md:flex", className)}
+      className={cn("mr-4 flex items-center shrink-0", className)}
       {...props}
     />
   )

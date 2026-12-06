@@ -1,9 +1,12 @@
 package com.devlens.learn.controller;
 
 import com.devlens.learn.dto.LearnAuthResponse;
+import com.devlens.learn.dto.LearnForgotPasswordRequest;
 import com.devlens.learn.dto.LearnLoginRequest;
 import com.devlens.learn.dto.LearnRegisterRequest;
+import com.devlens.learn.dto.LearnResetPasswordRequest;
 import com.devlens.learn.service.LearnAuthService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -42,6 +45,41 @@ public class LearnAuthController {
     @PostMapping("/login")
     public ResponseEntity<LearnAuthResponse> login(@RequestBody LearnLoginRequest request) {
         return ResponseEntity.ok(learnAuthService.login(request));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody LearnForgotPasswordRequest request) {
+        try {
+            learnAuthService.requestPasswordResetOtp(request.getEmail());
+            return ResponseEntity.ok(java.util.Map.of(
+                    "message", "If a student account exists with that email, a 6-digit reset OTP has been sent."
+            ));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(503).body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@Valid @RequestBody LearnResetPasswordRequest request) {
+        learnAuthService.resetPasswordWithOtp(request.getEmail(), request.getOtp(), request.getNewPassword());
+        return ResponseEntity.ok(java.util.Map.of(
+                "message", "Password updated successfully. You can now sign in with your new password."
+        ));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<?> me(org.springframework.security.core.Authentication auth) {
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getName())) {
+            return ResponseEntity.status(401).body(java.util.Map.of("message", "Unauthorized"));
+        }
+        try {
+            java.util.UUID userId = java.util.UUID.fromString(auth.getName());
+            return ResponseEntity.ok(learnAuthService.getStudentSummaryById(userId));
+        } catch (Exception e) {
+            return ResponseEntity.status(401).body(java.util.Map.of("message", "Invalid student session"));
+        }
     }
 
     @PostMapping("/logout")

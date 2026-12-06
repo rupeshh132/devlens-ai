@@ -147,4 +147,10 @@ public class AdminPyqController {
         pyqService.deletePaper(id);
         return ResponseEntity.ok(Map.of("message", "Paper deleted successfully", "id", id.toString()));
     }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/sanitize-existing")
+    public ResponseEntity<Map<String, Object>> sanitizeExistingPdfs() {
+        return ResponseEntity.ok(pyqService.sanitizeAllExistingStoredPdfs());
+    }
 }

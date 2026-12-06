@@ -1,13 +1,43 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, Eye, EyeOff, ArrowRight, ChevronDown } from 'lucide-react';
+import { AlertCircle, Check, ChevronDown, Eye, EyeOff } from 'lucide-react';
+import { AuthLayout } from '@/layouts/AuthLayout';
+import { SocialAuthButtons } from '@/features/auth/components/SocialAuthButtons';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   learnApi,
-  clearLearnSubscriptionStorage,
+  clearAllAuthSessionStorage,
   resolveLearnSubscriptionStatus,
   syncLearnSubscriptionStorage,
 } from '../../../lib/learn-api';
 import { getStreakData } from '../../../lib/lockerStorage';
+
+const EXAM_GOAL_GROUPS = [
+  {
+    group: 'School Education (Class 9–12)',
+    options: [
+      { value: 'Class 9', shortLabel: 'Class 9 · CBSE', fullLabel: 'Class 9 (CBSE / State)' },
+      { value: 'Class 10', shortLabel: 'Class 10 · Boards', fullLabel: 'Class 10 (Boards Prep)' },
+      { value: 'Class 11', shortLabel: 'Class 11 · PCM/PCB', fullLabel: 'Class 11 (Science — PCM / PCB)' },
+      { value: 'Class 12', shortLabel: 'Class 12 · Boards', fullLabel: 'Class 12 (Boards + Entrance)' },
+    ],
+  },
+  {
+    group: 'Competitive Exams',
+    options: [
+      { value: 'JEE Mains', shortLabel: 'JEE Mains · CBT', fullLabel: 'JEE Mains (NTA B.E./B.Tech)' },
+      { value: 'JEE Advanced', shortLabel: 'JEE Adv · IIT', fullLabel: 'JEE Advanced (IIT Entrance)' },
+      { value: 'NEET UG', shortLabel: 'NEET UG · Medical', fullLabel: 'NEET UG (Medical — NMC)' },
+    ],
+  },
+];
 
 export function LearnRegister() {
   const navigate = useNavigate();
@@ -16,10 +46,10 @@ export function LearnRegister() {
     email: '',
     password: '',
     phone: '',
-    examGoal: 'Class 10', // Default
+    examGoal: 'Class 10',
     targetExamDate: '',
     otp: '',
-    referralCode: ''
+    referralCode: '',
   });
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -29,11 +59,14 @@ export function LearnRegister() {
   const [otpSent, setOtpSent] = useState(false);
   const [countdown, setCountdown] = useState(0);
 
-  // Timer effect for OTP resend
+  useEffect(() => {
+    document.title = 'Create Account | PrepLens Learn';
+  }, []);
+
   useEffect(() => {
     let timer: number;
     if (countdown > 0) {
-      timer = setTimeout(() => setCountdown(c => c - 1), 1000);
+      timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
     }
     return () => clearTimeout(timer);
   }, [countdown]);
@@ -45,7 +78,7 @@ export function LearnRegister() {
       return;
     }
     if (countdown > 0) return;
-    
+
     setError('');
     setSuccessMsg('');
     setSendingOtp(true);
@@ -55,10 +88,10 @@ export function LearnRegister() {
       setCountdown(60);
       const devOtp = res.data?.data?.otp || res.data?.otp;
       if (devOtp) {
-        setFormData(prev => ({ ...prev, email: cleanEmail, otp: devOtp }));
+        setFormData((prev) => ({ ...prev, email: cleanEmail, otp: devOtp }));
         setSuccessMsg(`OTP sent & auto-filled! [Code: ${devOtp}]`);
       } else {
-        setFormData(prev => ({ ...prev, email: cleanEmail }));
+        setFormData((prev) => ({ ...prev, email: cleanEmail }));
         setSuccessMsg('OTP sent successfully to your email!');
       }
     } catch (err: any) {
@@ -99,14 +132,8 @@ export function LearnRegister() {
         otp: formData.otp.trim(),
       });
       const { token, examGoal, fullName, email: userEmail } = response.data;
-      
-      clearLearnSubscriptionStorage();
-      localStorage.removeItem('learn_user_name');
-      localStorage.removeItem('learn_user_email');
-      localStorage.removeItem('learn_user_phone');
-      localStorage.removeItem('learn_exam_goal');
-      localStorage.removeItem('learn_target_exam_date');
-      localStorage.removeItem('learn_study_plan');
+
+      clearAllAuthSessionStorage();
 
       localStorage.setItem('learn_token', token);
       localStorage.setItem('learn_exam_goal', examGoal || formData.examGoal);
@@ -114,17 +141,17 @@ export function LearnRegister() {
       if (fullName) localStorage.setItem('learn_user_name', fullName);
       localStorage.setItem('learn_user_email', userEmail || cleanEmail);
 
-      // Broadcast fresh user-isolated streak (0 for newly registered students)
       const freshStreak = getStreakData();
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('preplens_streak_updated', { detail: freshStreak }));
       }
 
-      navigate('/learn/plan');
+      navigate('/learn/plan', { replace: true });
     } catch (err: any) {
-      const msg = typeof err.response?.data === 'string' 
-        ? err.response.data 
-        : (err.response?.data?.message || err.response?.data?.error || 'Failed to register. Please try again.');
+      const msg =
+        typeof err.response?.data === 'string'
+          ? err.response.data
+          : err.response?.data?.message || err.response?.data?.error || 'Failed to register. Please try again.';
       setError(msg);
     } finally {
       setLoading(false);
@@ -142,210 +169,253 @@ export function LearnRegister() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F7FA] flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center">
-          <div className="w-16 h-16 rounded-full overflow-hidden shadow-xs border-2 border-[#8DB4C9] ring-4 ring-[#16325C]/10 bg-white flex items-center justify-center">
-            <img src="/preplens-logo.jpg" alt="PrepLens Learn" className="w-full h-full object-cover rounded-full" />
+    <AuthLayout portal="student">
+      <div className="space-y-3">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-[#16325C] tracking-tight">
+            Create student account
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Software developer?{' '}
+            <Link to="/register" className="font-semibold text-[#16325C] hover:text-brand-coral underline underline-offset-2">
+              Join as Developer
+            </Link>
+          </p>
+        </div>
+
+        <SocialAuthButtons
+          mode="register"
+          portal="student"
+          examGoal={formData.examGoal}
+          referralCode={formData.referralCode}
+          disabled={loading}
+          onError={setError}
+        />
+
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-slate-200" />
+          </div>
+          <div className="relative flex justify-center text-[11px] uppercase">
+            <span className="bg-white px-2.5 text-slate-400 font-semibold">Or with Email &amp; OTP</span>
           </div>
         </div>
-        <h2 className="mt-5 text-center text-2xl sm:text-3xl font-extrabold text-[#16325C] tracking-tight">
-          Create your student account
-        </h2>
-        <p className="mt-2 text-center text-sm text-slate-600">
+
+        <form className="space-y-2.5" onSubmit={handleSubmit}>
+          {error && (
+            <div className="bg-red-50 border border-red-200 px-3 py-2 rounded-xl flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 text-red-600 mt-0.5 shrink-0" />
+              <p className="text-xs text-red-700 font-medium">{error}</p>
+            </div>
+          )}
+          {successMsg && (
+            <div className="bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl">
+              <p className="text-xs text-emerald-800 font-medium">{successMsg}</p>
+            </div>
+          )}
+
+          {/* Row 1: Full Name + Optional WhatsApp */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Full Name</label>
+              <input
+                type="text"
+                name="fullName"
+                required
+                placeholder="Anmol Sharma"
+                value={formData.fullName}
+                onChange={handleChange}
+                className="appearance-none block w-full h-9 px-3 bg-white text-[#16325C] border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#16325C]/20 focus:border-[#16325C]"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between items-center mb-1">
+                <label className="block text-xs font-medium text-slate-600">WhatsApp</label>
+                <span className="text-[10px] text-slate-400">Optional</span>
+              </div>
+              <div className="relative">
+                <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 text-xs font-semibold">
+                  +91
+                </span>
+                <input
+                  type="tel"
+                  name="phone"
+                  maxLength={10}
+                  placeholder="9876543210"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  className="appearance-none block w-full h-9 pl-10 pr-3 bg-white text-[#16325C] border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#16325C]/20 focus:border-[#16325C]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Row 2: Email + Send OTP */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-medium text-slate-600">Email Address</label>
+              {otpSent && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpSent(false);
+                    setCountdown(0);
+                    setSuccessMsg('');
+                    setFormData((prev) => ({ ...prev, otp: '' }));
+                  }}
+                  className="text-[11px] font-semibold text-[#4A7B9D] hover:text-[#16325C] cursor-pointer"
+                >
+                  Change email
+                </button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="email"
+                name="email"
+                required
+                disabled={otpSent}
+                placeholder="you@example.com"
+                value={formData.email}
+                onChange={handleChange}
+                className="appearance-none block w-full h-9 px-3 bg-white text-[#16325C] border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#16325C]/20 focus:border-[#16325C] disabled:bg-slate-100 disabled:text-slate-600"
+              />
+              <button
+                type="button"
+                disabled={sendingOtp || !formData.email.trim() || countdown > 0}
+                onClick={handleSendOtp}
+                className="inline-flex justify-center items-center h-9 px-3 border border-slate-200 text-xs font-bold rounded-xl text-[#16325C] bg-[#F4F7FA] hover:bg-[#EAF1F6] disabled:opacity-50 whitespace-nowrap transition-colors cursor-pointer"
+              >
+                {sendingOtp
+                  ? 'Sending...'
+                  : countdown > 0
+                    ? `${countdown}s`
+                    : otpSent
+                      ? 'Resend'
+                      : 'Send OTP'}
+              </button>
+            </div>
+          </div>
+
+          {otpSent && (
+            <div>
+              <label className="block text-xs font-medium text-emerald-700 mb-1">OTP Code</label>
+              <input
+                type="text"
+                name="otp"
+                required
+                maxLength={6}
+                placeholder="6-digit OTP code"
+                value={formData.otp}
+                onChange={handleChange}
+                className="appearance-none block w-full h-9 px-3 border border-emerald-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-emerald-500 text-sm bg-emerald-50/70 font-mono tracking-widest"
+              />
+            </div>
+          )}
+
+          {/* Row 3: Password + Target Exam */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Password</label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  required
+                  minLength={6}
+                  placeholder="Min 6 chars"
+                  value={formData.password}
+                  onChange={handleChange}
+                  className="appearance-none block w-full h-9 pl-3 pr-9 bg-white text-[#16325C] border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#16325C]/20 focus:border-[#16325C]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-[#16325C] cursor-pointer"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Target Exam / Class</label>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Target Exam or Class"
+                    className="w-full h-9 px-3 bg-white text-[#16325C] text-xs font-medium border border-slate-200 rounded-xl flex items-center justify-between gap-2 hover:border-[#8DB4C9] focus:outline-none focus:ring-2 focus:ring-[#16325C]/20 focus:border-[#16325C] cursor-pointer transition-colors"
+                  >
+                    <span className="truncate">
+                      {EXAM_GOAL_GROUPS.flatMap((g) => g.options).find((o) => o.value === formData.examGoal)?.shortLabel || formData.examGoal}
+                    </span>
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60 rounded-xl border-slate-200 bg-white p-1.5 shadow-lg">
+                  {EXAM_GOAL_GROUPS.map((group, idx) => (
+                    <div key={group.group}>
+                      {idx > 0 && <DropdownMenuSeparator />}
+                      <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 py-1">
+                        {group.group}
+                      </DropdownMenuLabel>
+                      {group.options.map((opt) => {
+                        const selected = formData.examGoal === opt.value;
+                        return (
+                          <DropdownMenuItem
+                            key={opt.value}
+                            onClick={() => setFormData((prev) => ({ ...prev, examGoal: opt.value }))}
+                            className={`rounded-lg px-2.5 py-2 text-xs font-medium flex items-center justify-between cursor-pointer ${
+                              selected ? 'bg-[#EAF1F6] text-[#16325C] font-bold' : 'text-slate-700 hover:bg-[#F4F7FA]'
+                            }`}
+                          >
+                            <span>{opt.fullLabel}</span>
+                            {selected && <Check className="w-3.5 h-3.5 text-[#16325C] shrink-0" />}
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+
+          {/* Row 4: Referral Code */}
+          <div>
+            <div className="flex justify-between items-center mb-1">
+              <label className="block text-xs font-medium text-slate-600">Referral Code</label>
+              <span className="text-[10px] text-slate-400">Optional · Earn +200 XP</span>
+            </div>
+            <input
+              type="text"
+              name="referralCode"
+              placeholder="e.g. CHINT3952"
+              value={formData.referralCode}
+              onChange={(e) => setFormData({ ...formData, referralCode: e.target.value.toUpperCase() })}
+              className="uppercase font-mono appearance-none block w-full h-9 px-3 bg-white text-[#16325C] border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#16325C]/20 focus:border-[#16325C]"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading || !otpSent}
+            className="w-full h-10 mt-1 flex justify-center items-center rounded-full text-sm font-bold text-white bg-brand-coral hover:bg-[#e55d4b] shadow-[0_8px_20px_rgba(240,110,93,0.28)] disabled:opacity-50 transition-all cursor-pointer"
+          >
+            {loading ? 'Creating account...' : 'Create Account'}
+          </button>
+        </form>
+
+        <p className="text-center text-xs text-slate-500 pt-0.5">
           Already have an account?{' '}
-          <Link to="/learn/login" className="font-semibold text-[#16325C] hover:text-[#4A7B9D] underline underline-offset-2">
+          <Link to="/learn/login" className="font-bold text-[#16325C] hover:text-brand-coral hover:underline">
             Sign in
           </Link>
         </p>
       </div>
-
-      <div className="mt-7 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white rounded-2xl border border-[#DCE5EC] shadow-xs overflow-hidden">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#16325C] via-[#4A7B9D] to-[#8DB4C9]" />
-          <div className="py-7 px-5 sm:px-8">
-            <form className="space-y-4" onSubmit={handleSubmit}>
-              {error && (
-                <div className="bg-red-50 border border-red-200 p-3.5 rounded-xl flex items-start gap-2.5">
-                  <AlertCircle className="h-4 w-4 text-red-600 mt-0.5 shrink-0" />
-                  <p className="text-sm text-red-700 font-medium">{error}</p>
-                </div>
-              )}
-              {successMsg && (
-                <div className="bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl">
-                  <p className="text-sm text-emerald-800 font-medium">{successMsg}</p>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-sm font-semibold text-slate-700">Full Name</label>
-                <input
-                  type="text" name="fullName" required placeholder="Anmol Sharma"
-                  value={formData.fullName} onChange={handleChange}
-                  className="mt-1.5 appearance-none block w-full px-3.5 py-2.5 bg-white text-slate-900 border border-[#DCE5EC] rounded-xl placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#8DB4C9] focus:border-[#4A7B9D] sm:text-sm"
-                />
-              </div>
-
-              <div>
-                <div className="flex justify-between items-center">
-                  <label className="block text-sm font-semibold text-slate-700">WhatsApp / Mobile</label>
-                  <span className="text-xs text-slate-400 font-normal">Optional</span>
-                </div>
-                <div className="mt-1.5 relative rounded-xl">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 text-sm font-medium">
-                    +91
-                  </div>
-                  <input
-                    type="tel"
-                    name="phone"
-                    maxLength={10}
-                    placeholder="9876543210"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    className="appearance-none block w-full pl-12 pr-3.5 py-2.5 bg-white text-slate-900 border border-[#DCE5EC] rounded-xl placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#8DB4C9] focus:border-[#4A7B9D] sm:text-sm"
-                  />
-                </div>
-                <p className="mt-1 text-xs text-slate-400">Optional: For study roadmap updates &amp; test alerts.</p>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between">
-                  <label className="block text-sm font-semibold text-slate-700">Email address</label>
-                  {otpSent && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOtpSent(false);
-                        setCountdown(0);
-                        setSuccessMsg('');
-                        setFormData(prev => ({ ...prev, otp: '' }));
-                      }}
-                      className="text-xs font-semibold text-[#4A7B9D] hover:text-[#16325C] cursor-pointer"
-                    >
-                      Change email
-                    </button>
-                  )}
-                </div>
-                <div className="mt-1.5 flex gap-2">
-                  <input
-                    type="email" name="email" required disabled={otpSent} placeholder="you@example.com"
-                    value={formData.email} onChange={handleChange}
-                    className="appearance-none block w-full px-3.5 py-2.5 bg-white text-slate-900 border border-[#DCE5EC] rounded-xl placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#8DB4C9] focus:border-[#4A7B9D] sm:text-sm disabled:bg-slate-100 disabled:text-slate-600"
-                  />
-                  <button
-                    type="button"
-                    disabled={sendingOtp || !formData.email.trim() || countdown > 0}
-                    onClick={handleSendOtp}
-                    className="inline-flex justify-center items-center py-2.5 px-4 border border-[#C9DAE6] text-xs font-bold rounded-xl text-[#16325C] bg-[#EAF1F6] hover:bg-[#DCE9F1] disabled:opacity-50 whitespace-nowrap transition-colors cursor-pointer"
-                  >
-                    {sendingOtp ? 'Sending...' : (countdown > 0 ? `Resend in ${countdown}s` : (otpSent ? 'Resend' : 'Send OTP'))}
-                  </button>
-                </div>
-              </div>
-
-              {otpSent && (
-                <div>
-                  <label className="block text-sm font-semibold text-emerald-700">OTP Code</label>
-                  <input
-                    type="text" name="otp" required maxLength={6}
-                    placeholder="6-digit code"
-                    value={formData.otp} onChange={handleChange}
-                    className="mt-1.5 appearance-none block w-full px-3.5 py-2.5 border border-emerald-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-emerald-500 sm:text-sm bg-emerald-50/70 font-mono tracking-widest"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-sm font-semibold text-slate-700">Password</label>
-                <div className="mt-1.5 relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    name="password"
-                    required
-                    minLength={6}
-                    placeholder="Minimum 6 characters"
-                    value={formData.password}
-                    onChange={handleChange}
-                    className="appearance-none block w-full pl-3.5 pr-10 py-2.5 bg-white text-slate-900 border border-[#DCE5EC] rounded-xl placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#8DB4C9] focus:border-[#4A7B9D] sm:text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(prev => !prev)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-[#16325C] cursor-pointer"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-              
-              <div>
-                <label className="block text-sm font-semibold text-slate-700">Target Exam / Class</label>
-                <div className="mt-1.5 relative">
-                  <select 
-                    name="examGoal" 
-                    value={formData.examGoal} 
-                    onChange={handleChange}
-                    className="appearance-none block w-full pl-3.5 pr-10 py-2.5 bg-white text-slate-900 text-sm border border-[#DCE5EC] focus:outline-none focus:ring-2 focus:ring-[#8DB4C9] focus:border-[#4A7B9D] rounded-xl cursor-pointer"
-                  >
-                    <optgroup label="School Education (Class 9 - 12)">
-                      <option value="Class 9">Class 9 (CBSE / State Boards)</option>
-                      <option value="Class 10">Class 10 (Boards &amp; Foundation)</option>
-                      <option value="Class 11">Class 11 (Science — PCM / PCB)</option>
-                      <option value="Class 12">Class 12 (Boards &amp; Entrance Prep)</option>
-                    </optgroup>
-                    <optgroup label="Competitive Exams">
-                      <option value="JEE Mains">JEE Mains (NTA B.E./B.Tech)</option>
-                      <option value="JEE Advanced">JEE Advanced (IIT Entrance)</option>
-                      <option value="NEET UG">NEET UG (Medical — NMC Synced)</option>
-                    </optgroup>
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between items-center">
-                  <label className="block text-sm font-semibold text-slate-700">Referral Code</label>
-                  <span className="text-xs text-slate-400 font-normal">Optional</span>
-                </div>
-                <input
-                  type="text"
-                  name="referralCode"
-                  placeholder="e.g. CHINT3952"
-                  value={formData.referralCode}
-                  onChange={(e) => setFormData({ ...formData, referralCode: e.target.value.toUpperCase() })}
-                  className="mt-1.5 uppercase font-mono appearance-none block w-full px-3.5 py-2.5 bg-white text-slate-900 border border-[#DCE5EC] rounded-xl placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#8DB4C9] focus:border-[#4A7B9D] sm:text-sm"
-                />
-              </div>
-
-              <div>
-                <button
-                  type="submit"
-                  disabled={loading || !otpSent}
-                  className="w-full flex justify-center items-center py-2.5 px-4 rounded-xl text-sm font-bold text-white bg-[#16325C] hover:bg-[#0F2445] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#4A7B9D] disabled:opacity-50 transition-colors cursor-pointer"
-                >
-                  {loading ? 'Creating account...' : 'Create Account'}
-                </button>
-              </div>
-            </form>
-
-            <div className="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between gap-3 bg-[#EAF1F6]/60 -mx-5 sm:-mx-8 -mb-7 px-5 sm:px-8 py-4">
-              <div>
-                <p className="text-xs font-bold text-[#16325C]">Software Developer?</p>
-                <p className="text-[11px] text-slate-600">Join PrepLens for code analysis.</p>
-              </div>
-              <Link
-                to="/register"
-                className="inline-flex items-center gap-1 rounded-lg text-xs font-bold bg-white hover:bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6] px-3 py-1.5 transition-colors shrink-0"
-              >
-                <span>Join as Developer</span>
-                <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    </AuthLayout>
   );
 }

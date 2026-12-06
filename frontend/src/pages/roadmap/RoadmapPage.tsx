@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { RoadmapView } from '../../features/roadmap/components/RoadmapView';
 import { getLatestRoadmap } from '../../features/roadmap/api/roadmapApi';
 import type { Roadmap } from '../../features/roadmap/types';
-import { Loader2 } from 'lucide-react';
+import { DashboardWorkspaceSkeleton } from '@/components/ui/PageSkeletons';
 
 export const RoadmapPage: React.FC = () => {
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
@@ -35,9 +35,7 @@ export const RoadmapPage: React.FC = () => {
       />
 
       {isLoading ? (
-        <div className="flex h-64 w-full items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DashboardWorkspaceSkeleton statCount={3} />
       ) : (
         <div className="max-w-4xl mx-auto space-y-10">
           <RoadmapView initialRoadmap={roadmap} onRoadmapGenerated={handleRoadmapGenerated} />

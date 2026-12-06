@@ -17,11 +17,16 @@ public interface GamificationProfileRepository extends JpaRepository<Gamificatio
     @Query("""
         SELECT gp FROM GamificationProfile gp
         JOIN FETCH gp.user u
-        WHERE EXISTS (
-            SELECT 1 FROM Enrollment e
-            WHERE e.user.id = u.id
-              AND e.status = com.devlens.api.entity.lms.EnrollmentStatus.ACTIVE
-        )
+        WHERE gp.totalPoints > 0
+           OR EXISTS (
+                SELECT 1 FROM Enrollment e
+                WHERE e.user.id = u.id
+                  AND e.status = com.devlens.api.entity.lms.EnrollmentStatus.ACTIVE
+           )
+           OR EXISTS (
+                SELECT 1 FROM UserProgress up
+                WHERE up.user.id = u.id
+           )
         ORDER BY gp.totalPoints DESC, gp.focusFails ASC
     """)
     List<GamificationProfile> findTop50ActiveAcademyLearners();
@@ -34,6 +39,11 @@ public interface GamificationProfileRepository extends JpaRepository<Gamificatio
             WHERE e.user.id = u.id
               AND e.course.id = :courseId
               AND e.status = com.devlens.api.entity.lms.EnrollmentStatus.ACTIVE
+        )
+           OR EXISTS (
+            SELECT 1 FROM UserProgress up
+            WHERE up.user.id = u.id
+              AND up.module.course.id = :courseId
         )
         ORDER BY gp.totalPoints DESC, gp.focusFails ASC
     """)

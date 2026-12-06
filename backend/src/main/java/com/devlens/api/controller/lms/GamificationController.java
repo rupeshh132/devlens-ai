@@ -37,9 +37,15 @@ public class GamificationController {
     @GetMapping("/profile")
     public ResponseEntity<?> getMyProfile(@AuthenticationPrincipal UserPrincipal userPrincipal) {
         GamificationProfile profile = gamificationService.getProfile(userPrincipal.getId());
+        int academyPoints = profile.getTotalPoints() != null ? profile.getTotalPoints() : 0;
+        int suitePoints = profile.getUser() != null && profile.getUser().getPoints() != null
+                ? profile.getUser().getPoints()
+                : 0;
         Map<String, Object> map = new HashMap<>();
         map.put("id", profile.getId());
-        map.put("totalPoints", profile.getTotalPoints());
+        map.put("totalPoints", academyPoints);
+        map.put("suitePoints", suitePoints);
+        map.put("combinedPoints", academyPoints + suitePoints);
         map.put("focusFails", profile.getFocusFails());
         map.put("displayName", toSafeDisplayName(profile.getUser()));
         return ResponseEntity.ok(map);
@@ -54,18 +60,49 @@ public class GamificationController {
         }
         try {
             List<GamificationProfile> profiles = gamificationService.getAcademyLeaderboard(userPrincipal.getId(), courseId);
+            boolean hasCourseScope = courseId != null && gamificationService.supportsCourseXpBreakdown();
+            Map<UUID, Integer> courseXpMap = hasCourseScope
+                    ? gamificationService.getCourseXpMap(courseId)
+                    : Map.of();
+
             List<Map<String, Object>> payload = new ArrayList<>();
-            int rank = 1;
             for (GamificationProfile profile : profiles) {
+                User owner = profile.getUser();
+                UUID ownerId = owner != null ? owner.getId() : null;
+                int academyPoints = profile.getTotalPoints() != null ? profile.getTotalPoints() : 0;
+                int suitePoints = owner != null && owner.getPoints() != null ? owner.getPoints() : 0;
+                int coursePoints = hasCourseScope && ownerId != null
+                        ? courseXpMap.getOrDefault(ownerId, 0)
+                        : academyPoints;
+                int focusFails = profile.getFocusFails() != null ? profile.getFocusFails() : 0;
+
                 Map<String, Object> row = new HashMap<>();
                 row.put("id", profile.getId());
-                row.put("rank", rank++);
-                row.put("displayName", toSafeDisplayName(profile.getUser()));
-                row.put("isCurrentUser", profile.getUser() != null && userPrincipal.getId().equals(profile.getUser().getId()));
-                row.put("totalPoints", profile.getTotalPoints());
-                row.put("focusFails", profile.getFocusFails());
+                row.put("displayName", toSafeDisplayName(owner));
+                row.put("isCurrentUser", ownerId != null && userPrincipal.getId().equals(ownerId));
+                row.put("totalPoints", academyPoints);
+                row.put("coursePoints", coursePoints);
+                row.put("suitePoints", suitePoints);
+                row.put("combinedPoints", academyPoints + suitePoints);
+                row.put("focusFails", focusFails);
                 payload.add(row);
             }
+
+            payload.sort((a, b) -> {
+                int primaryA = hasCourseScope ? (Integer) a.get("coursePoints") : (Integer) a.get("totalPoints");
+                int primaryB = hasCourseScope ? (Integer) b.get("coursePoints") : (Integer) b.get("totalPoints");
+                int cmp = Integer.compare(primaryB, primaryA);
+                if (cmp != 0) return cmp;
+                int totalCmp = Integer.compare((Integer) b.get("totalPoints"), (Integer) a.get("totalPoints"));
+                if (totalCmp != 0) return totalCmp;
+                return Integer.compare((Integer) a.get("focusFails"), (Integer) b.get("focusFails"));
+            });
+
+            int rank = 1;
+            for (Map<String, Object> row : payload) {
+                row.put("rank", rank++);
+            }
+
             return ResponseEntity.ok(payload);
         } catch (AccessDeniedException ex) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", ex.getMessage()));

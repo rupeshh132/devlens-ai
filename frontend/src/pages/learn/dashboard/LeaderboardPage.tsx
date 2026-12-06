@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Trophy, Medal, Award, Star, Loader2, UserPlus, Zap, Flame, Target, Crown, ArrowRight, Sparkles, TrendingUp, Clock, Copy, Check, CheckCircle2 } from 'lucide-react';
+import { Trophy, Medal, Award, Star, UserPlus, Zap, Flame, Target, Crown, ArrowRight, Sparkles, TrendingUp, Clock, Copy, Check, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { learnApi } from '../../../lib/learn-api';
 import { useAuth } from '../../../features/auth/hooks/useAuth';
 import { getStreakData, subscribeToStreakUpdates } from '../../../lib/lockerStorage';
+import { DashboardWorkspaceSkeleton } from '@/components/ui/PageSkeletons';
 
 interface RankedUser {
   id: string;
@@ -82,11 +83,7 @@ export function LeaderboardPage() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-[#16325C]" />
-      </div>
-    );
+    return <DashboardWorkspaceSkeleton statCount={3} />;
   }
 
   const top3 = leaderboard.slice(0, 3);

@@ -5,6 +5,7 @@ import com.devlens.learn.dto.ReorderRequestDto;
 import com.devlens.learn.entity.LearnContentItem;
 import com.devlens.learn.repository.LearnContentItemRepository;
 import com.devlens.learn.service.AdminImportService;
+import com.devlens.learn.service.PdfWatermarkSanitizerService;
 import com.devlens.learn.service.VideoDurationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +27,7 @@ public class LearnAdminController {
     private final StorageService storageService;
     private final LearnContentItemRepository contentRepository;
     private final VideoDurationService videoDurationService;
+    private final PdfWatermarkSanitizerService pdfWatermarkSanitizerService;
     private final JdbcTemplate jdbcTemplate;
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -228,7 +230,8 @@ public class LearnAdminController {
         
         try {
             String path = "study-materials/" + topicId + "/" + file.getOriginalFilename();
-            String url = storageService.uploadFile("devlens-storage", path, file.getBytes(), file.getContentType());
+            byte[] cleanBytes = pdfWatermarkSanitizerService.sanitizePdf(file.getBytes()).bytes();
+            String url = storageService.uploadFile("devlens-storage", path, cleanBytes, file.getContentType());
             
             List<LearnContentItem> existing = contentRepository.findByTopicIdOrderByOrderIndexAsc(topicId);
             int nextOrder = existing.isEmpty() ? 1 : existing.get(existing.size() - 1).getOrderIndex() + 1;

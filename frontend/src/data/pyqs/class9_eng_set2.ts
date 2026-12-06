@@ -9,7 +9,7 @@ export const CLASS_9_ENG_SET2_PAPERS: PyqPaper[] = [
   // ─────────────────────────────────────────────────────────────────────────────
   {
     id: 'cbse-c9-eng-2025-model-set2',
-    title: 'CBSE Class 9 English Language & Literature Model Paper 2025 (Set 2 - Oswal Question Bank Aligned)',
+    title: 'CBSE Class 9 English Language & Literature Model Paper 2025 (Set 2 - PrepLens Blueprint Aligned)',
     subject: 'English',
     targetClass: 'Class 9',
     year: 2025,

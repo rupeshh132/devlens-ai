@@ -1,5 +1,6 @@
 package com.devlens.api.dto;
 
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -11,6 +12,6 @@ public class UpdateProfileRequestDto {
     @Size(max = 50, message = "Last name must be less than 50 characters")
     private String lastName;
 
-    @Size(min = 6, message = "Password must be at least 6 characters")
+    @Pattern(regexp = "^$|^.{6,}$", message = "Password must be at least 6 characters")
     private String newPassword;
 }

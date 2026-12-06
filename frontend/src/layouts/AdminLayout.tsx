@@ -78,7 +78,7 @@ export function AdminLayout() {
     <div className="flex flex-col md:flex-row min-h-screen bg-background">
       
       {/* ─── Mobile Sticky Topbar (Screen < 768px) ─────────────────────────── */}
-      <header className="sticky top-0 z-40 flex md:hidden items-center justify-between border-b border-border bg-card/95 backdrop-blur-md px-4 py-3 shadow-2xs">
+      <header className="sticky top-0 z-40 flex md:hidden items-center justify-between border-b border-border bg-card/95 backdrop-blur-md pl-2.5 pr-4 py-3 shadow-2xs">
         <div className="flex items-center gap-2.5">
           <div className="h-9 w-9 rounded-full overflow-hidden shadow-xs border border-border shrink-0 bg-white ring-2 ring-primary/10">
             <img src="/preplens-logo.jpg" alt="PrepLens Admin" className="w-full h-full object-cover rounded-full" />
@@ -173,7 +173,7 @@ export function AdminLayout() {
       {/* ─── Desktop Permanent Sidebar (Screen >= 768px) ────────────────────── */}
       <aside className="w-64 border-r border-border bg-card hidden md:flex flex-col shrink-0 sticky top-0 h-screen overflow-hidden">
         {/* Fixed Header */}
-        <div className="p-4 pb-3 border-b border-border/40 shrink-0">
+        <div className="pl-3 pr-4 pt-4 pb-3 border-b border-border/40 shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="h-9 w-9 rounded-full overflow-hidden shadow-xs border border-border shrink-0 bg-white ring-2 ring-primary/10">

@@ -1869,7 +1869,7 @@ export const CLASS_9_HINDI_BATCH4_PAPERS: PyqPaper[] = [
   },
   {
     "id": "cbse-c9-hindi-b-sqp18",
-    "title": "CBSE Class 9 Hindi Course 'B' (स्पर्श & संचयन) Official Board Sample Paper 2024 (Code 085 Set 18)",
+    "title": "CBSE Class 9 Hindi Course'B' (स्पर्श & संचयन) Official Board Sample Paper 2024 (Code 085 Set 18)",
     "subject": "Hindi",
     "targetClass": "Class 9",
     "year": 2024,
@@ -2802,7 +2802,7 @@ export const CLASS_9_HINDI_BATCH4_PAPERS: PyqPaper[] = [
   },
   {
     "id": "cbse-c9-hindi-b-annual19",
-    "title": "CBSE Class 9 Hindi Course 'B' Annual Examination Standard Paper 2023 (Code 085 Set 19)",
+    "title": "CBSE Class 9 Hindi Course'B' Annual Examination Standard Paper 2023 (Code 085 Set 19)",
     "subject": "Hindi",
     "targetClass": "Class 9",
     "year": 2023,

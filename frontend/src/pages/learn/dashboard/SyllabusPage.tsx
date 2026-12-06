@@ -1,15 +1,16 @@
 import { useState, useEffect, useMemo } from 'react';
 import { 
   Book, ChevronRight, PlayCircle, ChevronDown, Lock, Sparkles, 
-  Loader2, Flame, Zap, Star, Search, BookOpen, 
+  Flame, Zap, Star, Search, BookOpen, 
   Bookmark, FileText, CheckCircle2, Circle, Clock,
   GraduationCap, ShieldAlert
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { learnApi, fetchLearnProfileCached } from '../../../lib/learn-api';
 import { hasAuthToken } from '../../../lib/lockerStorage';
 import { usePremium } from '../../../hooks/usePremium';
+import { Skeleton } from '@/components/ui/skeleton';
 import { PaywallModal } from '../../../components/learn/PaywallModal';
 import { FormulaCheatSheetModal } from '../../../components/learn/FormulaCheatSheetModal';
 import { NcertTrapModal } from '../../../components/learn/NcertTrapModal';
@@ -93,13 +94,23 @@ function getCompletedTopicsStorageKey(): string {
 
 export function SyllabusPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const urlGoal = searchParams.get('goal');
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
   
-  const [examGoal, setExamGoal] = useState<string>(() => localStorage.getItem('learn_exam_goal') || 'Class 11');
+  const [examGoal, setExamGoal] = useState<string>(() => {
+    if (urlGoal && urlGoal.trim()) {
+      try {
+        localStorage.setItem('learn_exam_goal', urlGoal.trim());
+      } catch {}
+      return urlGoal.trim();
+    }
+    return localStorage.getItem('learn_exam_goal') || 'Class 11';
+  });
   const [activeSubject, setActiveSubject] = useState<string>(() => {
-    const goal = (localStorage.getItem('learn_exam_goal') || 'Class 11').toLowerCase();
+    const goal = ((urlGoal && urlGoal.trim()) || localStorage.getItem('learn_exam_goal') || 'Class 11').toLowerCase();
     if (goal.includes('ssc') || goal.includes('upsc') || goal.includes('govt') || goal.includes('cgl')) return 'quant';
     if (goal.includes('neet')) return 'bot';
     if (goal.includes('jee') || goal.includes('11') || goal.includes('12')) return 'phy';
@@ -222,22 +233,45 @@ export function SyllabusPage() {
   const [loading, setLoading] = useState(false);
 
   // 1. Fetch user profile & cloud-synced syllabus topic completion
+  const handleGuestGoalChange = (nextGoal: string) => {
+    setExamGoal(nextGoal);
+    try {
+      localStorage.setItem('learn_exam_goal', nextGoal);
+    } catch {}
+    const lower = nextGoal.toLowerCase();
+    if (lower.includes('neet')) setActiveSubject('bot');
+    else if (lower.includes('jee') || lower.includes('11') || lower.includes('12')) setActiveSubject('phy');
+    else setActiveSubject('sci');
+    setSearchQuery('');
+    setFilterTier('ALL');
+    setSmartStudyMode(false);
+    setCrashMode(false);
+  };
+
+  useEffect(() => {
+    if (urlGoal && urlGoal.trim()) {
+      handleGuestGoalChange(urlGoal.trim());
+    }
+  }, [urlGoal]);
+
   useEffect(() => {
     let active = true;
     const fetchUserData = async () => {
       try {
         const profile = await fetchLearnProfileCached();
         if (profile && active) {
-          const goal = profile.examGoal || 'JEE Mains';
+          const goal = profile.examGoal || 'Class 11';
           const name = profile.fullName || 'Student';
-          setExamGoal(goal);
+          if (!urlGoal) {
+            setExamGoal(goal);
+            localStorage.setItem('learn_exam_goal', goal);
+          }
           setUserName(name);
           if (profile.targetExamDate !== undefined) {
             setTargetExamDate(profile.targetExamDate || null);
             setDaysRemaining(typeof profile.daysRemaining === 'number' ? profile.daysRemaining : null);
             if (profile.targetExamDate) localStorage.setItem('learn_target_exam_date', String(profile.targetExamDate).slice(0, 10));
           }
-          localStorage.setItem('learn_exam_goal', goal);
           localStorage.setItem('learn_user_name', name);
         }
       } catch (err) {
@@ -535,7 +569,7 @@ export function SyllabusPage() {
               </span>
               <span className="flex items-center gap-1.5 bg-[#F4F7FA] border border-[#DCE5EC] px-3 py-1.5 rounded-xl">
                 <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                {chapters.length} Chapters Available
+                {chapters.length} {activeSubjectObj?.name || 'Subject'} Chapters
               </span>
               {validCompletedCount > 0 ? (
                 <span className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-xl font-bold">
@@ -549,6 +583,29 @@ export function SyllabusPage() {
                 </span>
               )}
             </div>
+
+            {!hasAuthToken() && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-2">
+                <span className="text-[11px] font-bold text-slate-500 mr-1">Switch Track:</span>
+                {['Class 9', 'Class 10', 'Class 11', 'Class 12', 'NEET UG', 'JEE Mains', 'JEE Advanced'].map((trackName) => {
+                  const isCurrent = examGoal.toLowerCase() === trackName.toLowerCase();
+                  return (
+                    <button
+                      key={trackName}
+                      type="button"
+                      onClick={() => handleGuestGoalChange(trackName)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                        isCurrent
+                          ? 'bg-[#16325C] text-white shadow-2xs'
+                          : 'bg-[#F4F7FA] text-slate-600 border border-[#DCE5EC] hover:bg-[#EAF1F6] hover:text-[#16325C]'
+                      }`}
+                    >
+                      {trackName}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Action Buttons Column */}
@@ -807,9 +864,22 @@ export function SyllabusPage() {
 
         {/* Chapters Accordion List */}
         {loading ? (
-          <div className="py-20 flex flex-col items-center justify-center text-slate-400 space-y-3">
-            <Loader2 className="w-8 h-8 animate-spin text-[#16325C]" />
-            <p className="text-sm font-semibold">Loading chapters...</p>
+          <div className="space-y-3.5" role="status" aria-label="Loading chapters">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="rounded-2xl bg-white border border-[#DCE5EC] p-4 sm:p-5 flex items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-3.5 flex-1">
+                  <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
+                  <div className="space-y-2 flex-1 max-w-md">
+                    <Skeleton className="h-4 w-3/4 rounded-md" />
+                    <Skeleton className="h-3 w-1/2 rounded-md" />
+                  </div>
+                </div>
+                <Skeleton className="h-6 w-20 rounded-full shrink-0" />
+              </div>
+            ))}
           </div>
         ) : displayedChapters.length === 0 ? (
           <div className="py-16 text-center space-y-3">

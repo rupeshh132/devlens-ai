@@ -6,12 +6,12 @@ export const CLASS_9_SCI_PAPERS: PyqPaper[] = [
   // ─────────────────────────────────────────────────────────────────────────────
   {
     id: 'kvs-c9-sci-2024-annual',
-    title: 'KVS Centralized Annual Examination 2024: Class 9 Science (Uniform Paper)',
+    title: 'CBSE Standardized Annual Examination 2024: Class 9 Science (Uniform Paper)',
     subject: 'Science',
     targetClass: 'Class 9',
     year: 2024,
     paperType: 'BOARD_EXAM',
-    paperCode: 'KVS/RO/C9/SCI/24',
+    paperCode: 'CBSE/RO/C9/SCI/24',
     totalMarks: 80,
     durationMins: 180,
     difficulty: 'MODERATE',

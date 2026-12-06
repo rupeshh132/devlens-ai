@@ -6,12 +6,12 @@ export const CLASS_11_MATH_PAPERS: PyqPaper[] = [
   // ─────────────────────────────────────────────────────────────────────────────
   {
     id: 'kvs-c11-math-2024-annual',
-    title: 'KVS Centralized Annual Examination 2024: Class 11 Mathematics (Uniform Paper)',
+    title: 'CBSE Standardized Annual Examination 2024: Class 11 Mathematics (Uniform Paper)',
     subject: 'Mathematics',
     targetClass: 'Class 11',
     year: 2024,
     paperType: 'BOARD_EXAM',
-    paperCode: 'KVS/RO/MAT/24',
+    paperCode: 'CBSE/RO/MAT/24',
     totalMarks: 80,
     durationMins: 180,
     difficulty: 'CHALLENGING',

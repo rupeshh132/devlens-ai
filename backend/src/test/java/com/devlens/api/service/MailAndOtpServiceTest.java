@@ -1,5 +1,6 @@
 package com.devlens.api.service;
 
+import com.devlens.api.entity.OtpVerification;
 import com.devlens.api.repository.OtpVerificationRepository;
 import jakarta.mail.Address;
 import jakarta.mail.BodyPart;
@@ -18,6 +19,8 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -84,7 +87,7 @@ class MailAndOtpServiceTest {
         doThrow(new MailSendException("SMTP auth failed")).when(mailSender).send(any(MimeMessage.class));
 
         assertThrows(IllegalStateException.class, () -> otpService.generateAndSendOtp("student@example.com"));
-        verify(otpRepository).save(any());
+        verify(otpRepository).saveAndFlush(any());
     }
 
     private String extractAllText(Object content) throws Exception {
@@ -107,5 +110,20 @@ class MailAndOtpServiceTest {
         assertThrows(IllegalArgumentException.class, () -> otpService.generateAndSendOtp("invalid-email"));
         verifyNoInteractions(otpRepository);
         verifyNoInteractions(mailSender);
+    }
+
+    @Test
+    void verifyOtpAcceptsMatchingRecentUnexpiredCodeAndDeletesOnSuccess() {
+        OtpVerification earlierOtp = new OtpVerification();
+        earlierOtp.setEmail("student@example.com");
+        earlierOtp.setOtpCode("111222");
+        earlierOtp.setExpiresAt(LocalDateTime.now().plusMinutes(8));
+
+        when(otpRepository.findTopByEmailAndOtpCodeOrderByCreatedAtDesc("student@example.com", "111222"))
+                .thenReturn(Optional.of(earlierOtp));
+
+        assertTrue(otpService.verifyOtp("Student@Example.com", "111222"));
+        verify(otpRepository).deleteByEmail("student@example.com");
+        verify(otpRepository).flush();
     }
 }

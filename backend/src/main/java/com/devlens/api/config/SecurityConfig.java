@@ -2,8 +2,11 @@ package com.devlens.api.config;
 
 import com.devlens.api.security.CustomUserDetailsService;
 import com.devlens.api.security.JwtAuthenticationFilter;
+import com.devlens.api.security.oauth2.CustomOidcUserService;
 import com.devlens.api.security.oauth2.OAuth2LoginSuccessHandler;
 import com.devlens.api.security.oauth2.OAuth2UserService;
+import com.devlens.api.security.oauth2.OAuthPortalContextFilter;
+import com.devlens.api.security.oauth2.OAuthProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -39,7 +42,10 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthFilter;
     private final CustomUserDetailsService userDetailsService;
     private final OAuth2UserService oAuth2UserService;
+    private final CustomOidcUserService customOidcUserService;
     private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
+    private final OAuthPortalContextFilter oAuthPortalContextFilter;
+    private final OAuthProperties oAuthProperties;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -61,9 +67,27 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(oAuthPortalContextFilter, org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter.class)
             .oauth2Login(oauth2 -> oauth2
-                .userInfoEndpoint(userInfo -> userInfo.userService(oAuth2UserService))
+                .userInfoEndpoint(userInfo -> userInfo
+                    .userService(oAuth2UserService)
+                    .oidcUserService(customOidcUserService)
+                )
                 .successHandler(oAuth2LoginSuccessHandler)
+                .failureHandler((request, response, exception) -> {
+                    String portal = OAuthPortalContextFilter.readPortal(request);
+                    OAuthPortalContextFilter.clearCookies(response);
+                    String errorMessage = exception != null && exception.getLocalizedMessage() != null
+                            ? exception.getLocalizedMessage()
+                            : "OAuth authentication failed";
+                    String failureUrl = org.springframework.web.util.UriComponentsBuilder
+                            .fromUriString(oAuthProperties.getRedirectUri())
+                            .queryParam("portal", portal)
+                            .queryParam("error", errorMessage)
+                            .build()
+                            .toUriString();
+                    response.sendRedirect(failureUrl);
+                })
             );
             
         return http.build();

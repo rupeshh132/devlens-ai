@@ -24,7 +24,11 @@ public class InterviewController {
     public ResponseEntity<ApiResponse<InterviewSessionResponse>> generateInterview(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @RequestBody InterviewSessionRequest request) {
-        if (request == null || request.getTargetRole() == null || request.getTargetRole().isBlank()) {
+        if (request == null) {
+            throw new IllegalArgumentException("Interview request is required.");
+        }
+        if ((request.getTargetRole() == null || request.getTargetRole().isBlank())
+                && !"DSA".equalsIgnoreCase(request.getMode())) {
             throw new IllegalArgumentException("Target role is required.");
         }
 

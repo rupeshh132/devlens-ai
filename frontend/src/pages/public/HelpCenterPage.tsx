@@ -32,7 +32,7 @@ export function HelpCenterPage() {
                 Building tools that empower developers to write better code and master their careers. Let's connect and build something amazing together.
               </p>
               
-              <a href="mailto:vrupesh132@gmail.com" className="w-full md:w-auto">
+              <a href="mailto:preplens.in@gmail.com" className="w-full md:w-auto">
                 <Button className="w-full md:w-auto h-12 px-8 rounded-xl font-bold bg-brand-navy hover:bg-brand-navy/90 text-white shadow-none uppercase tracking-widest text-sm group">
                   Send an Email
                   <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
@@ -46,7 +46,7 @@ export function HelpCenterPage() {
                 
                 {/* Email */}
                 <a 
-                  href="mailto:vrupesh132@gmail.com" 
+                  href="mailto:preplens.in@gmail.com" 
                   className="flex items-center gap-4 p-4 rounded-2xl hover:bg-white hover:shadow-sm border border-transparent hover:border-border transition-all group"
                 >
                   <div className="flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform mr-2">
@@ -54,7 +54,7 @@ export function HelpCenterPage() {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-brand-navy">Email</p>
-                    <p className="text-muted-foreground text-sm">vrupesh132@gmail.com</p>
+                    <p className="text-muted-foreground text-sm">preplens.in@gmail.com</p>
                   </div>
                 </a>
 

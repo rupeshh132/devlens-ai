@@ -2,18 +2,24 @@ package com.devlens.learn.service;
 
 import com.devlens.api.service.storage.StorageService;
 import com.devlens.learn.dto.CreatePyqPaperRequest;
+import com.devlens.learn.entity.LearnContentItem;
 import com.devlens.learn.entity.LearnPyqPaper;
 import com.devlens.learn.entity.LearnPyqQuestion;
+import com.devlens.learn.repository.LearnContentItemRepository;
 import com.devlens.learn.repository.LearnPyqPaperRepository;
 import com.devlens.learn.repository.LearnPyqQuestionRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -28,8 +34,10 @@ public class LearnPyqService {
 
     private final LearnPyqPaperRepository paperRepository;
     private final LearnPyqQuestionRepository questionRepository;
+    private final LearnContentItemRepository contentItemRepository;
     private final StorageService storageService;
     private final ObjectMapper objectMapper;
+    private final PdfWatermarkSanitizerService pdfWatermarkSanitizerService;
 
     @Transactional(readOnly = true)
     public List<LearnPyqPaper> getPapers(String targetClass, String subject, Integer year) {
@@ -209,21 +217,31 @@ public class LearnPyqService {
         if (filename == null || filename.trim().isEmpty()) {
             filename = prefix + ".pdf";
         }
+        byte[] rawBytes;
+        try {
+            rawBytes = pdfWatermarkSanitizerService.sanitizePdf(file.getBytes()).bytes();
+        } catch (IOException ex) {
+            throw new RuntimeException("Failed to read PDF upload bytes: " + ex.getMessage(), ex);
+        }
+        return storeSanitizedPdfBytes(paperId, prefix, filename, file.getContentType(), rawBytes);
+    }
+
+    private String storeSanitizedPdfBytes(UUID paperId, String prefix, String filename, String contentType, byte[] pdfBytes) {
         String path = "pyq-papers/" + paperId + "/" + prefix + "_" + filename;
 
         try {
             // Attempt Supabase storage
-            log.info("Uploading PDF to Supabase Storage bucket 'devlens-storage': path={}", path);
-            String supabaseUrl = storageService.uploadFile("devlens-storage", path, file.getBytes(), file.getContentType());
+            log.info("Uploading sanitized PDF to Supabase Storage bucket 'devlens-storage': path={}", path);
+            String supabaseUrl = storageService.uploadFile("devlens-storage", path, pdfBytes, contentType != null ? contentType : "application/pdf");
             log.info("PDF successfully stored on Supabase: {}", supabaseUrl);
             return supabaseUrl;
         } catch (Exception e) {
             log.warn("Supabase upload failed ({}). Storing locally as fallback", e.getMessage(), e);
-            return saveLocally(paperId, prefix, filename, file);
+            return saveBytesLocally(paperId, prefix, filename, pdfBytes);
         }
     }
 
-    private String saveLocally(UUID paperId, String prefix, String originalFilename, MultipartFile file) {
+    private String saveBytesLocally(UUID paperId, String prefix, String originalFilename, byte[] pdfBytes) {
         try {
             // Check potential paths for frontend/public/pyq-papers/uploads/
             Path uploadDir = Paths.get("devlens-ai", "frontend", "public", "pyq-papers", "uploads", paperId.toString());
@@ -236,13 +254,117 @@ public class LearnPyqService {
 
             String safeName = prefix + "_" + originalFilename.replaceAll("[^a-zA-Z0-9._-]", "_");
             Path targetFile = uploadDir.resolve(safeName);
-            Files.write(targetFile.toAbsolutePath(), file.getBytes());
+            Files.write(targetFile.toAbsolutePath(), pdfBytes);
 
-            log.info("Saved PDF locally to: {}", targetFile.toAbsolutePath());
+            log.info("Saved sanitized PDF locally to: {}", targetFile.toAbsolutePath());
             return "/pyq-papers/uploads/" + paperId + "/" + safeName;
         } catch (IOException ex) {
             log.error("Failed to save PDF locally: {}", ex.getMessage(), ex);
             throw new RuntimeException("Failed to store PDF file: " + ex.getMessage());
         }
+    }
+
+    /**
+     * Scans existing uploaded PYQ & study-note PDFs in storage, removes third-party watermarks
+     * if present, and updates their URLs to the sanitized copy.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void sanitizeExistingStoredPdfsOnStartup() {
+        Thread worker = new Thread(() -> {
+            try {
+                Map<String, Object> summary = sanitizeAllExistingStoredPdfs();
+                log.info("Background PDF watermark sanitization finished: {}", summary);
+            } catch (Exception e) {
+                log.debug("Skipped background PDF watermark sweep: {}", e.getMessage());
+            }
+        }, "pdf-watermark-sanitizer");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    public Map<String, Object> sanitizeAllExistingStoredPdfs() {
+        int scanned = 0;
+        int cleaned = 0;
+
+        List<LearnPyqPaper> papers = paperRepository.findAll();
+        for (LearnPyqPaper paper : papers) {
+            boolean updated = false;
+            if (isStoredRemoteOrUploadPdf(paper.getPdfUrl())) {
+                scanned++;
+                String cleanUrl = fetchSanitizeAndReupload(paper.getPdfUrl(), "pyq-papers/" + paper.getId() + "/question-paper_clean.pdf");
+                if (cleanUrl != null) {
+                    paper.setPdfUrl(cleanUrl);
+                    updated = true;
+                    cleaned++;
+                }
+            }
+            if (isStoredRemoteOrUploadPdf(paper.getSolutionPdfUrl())) {
+                scanned++;
+                String cleanUrl = fetchSanitizeAndReupload(paper.getSolutionPdfUrl(), "pyq-papers/" + paper.getId() + "/solution_clean.pdf");
+                if (cleanUrl != null) {
+                    paper.setSolutionPdfUrl(cleanUrl);
+                    updated = true;
+                    cleaned++;
+                }
+            }
+            if (updated) {
+                paperRepository.save(paper);
+            }
+        }
+
+        List<LearnContentItem> contentItems = contentItemRepository.findAll();
+        for (LearnContentItem item : contentItems) {
+            if (("NOTES_PDF".equalsIgnoreCase(item.getType()) || "PDF".equalsIgnoreCase(item.getType()))
+                    && isStoredRemoteOrUploadPdf(item.getContentUrl())) {
+                scanned++;
+                String cleanUrl = fetchSanitizeAndReupload(item.getContentUrl(), "study-materials/" + item.getTopicId() + "/notes_clean.pdf");
+                if (cleanUrl != null) {
+                    item.setContentUrl(cleanUrl);
+                    contentItemRepository.save(item);
+                    cleaned++;
+                }
+            }
+        }
+        return Map.of("scanned", scanned, "cleaned", cleaned);
+    }
+
+    private boolean isStoredRemoteOrUploadPdf(String url) {
+        if (url == null || url.isBlank()) return false;
+        String lower = url.toLowerCase();
+        return (lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("/pyq-papers/uploads/"))
+                && !lower.contains("_clean.pdf");
+    }
+
+    private String fetchSanitizeAndReupload(String sourceUrl, String targetStoragePath) {
+        try {
+            byte[] originalBytes = loadPdfBytes(sourceUrl);
+            if (originalBytes == null || originalBytes.length < 8) return null;
+            PdfWatermarkSanitizerService.SanitizeResult result = pdfWatermarkSanitizerService.sanitizePdf(originalBytes);
+            if (!result.modified()) return null;
+            return storageService.uploadFile("devlens-storage", targetStoragePath, result.bytes(), "application/pdf");
+        } catch (Exception e) {
+            log.warn("Could not sanitize existing PDF '{}': {}", sourceUrl, e.getMessage());
+            return null;
+        }
+    }
+
+    private byte[] loadPdfBytes(String sourceUrl) throws IOException {
+        if (sourceUrl.startsWith("http://") || sourceUrl.startsWith("https://")) {
+            try (InputStream in = URI.create(sourceUrl).toURL().openStream()) {
+                return in.readAllBytes();
+            }
+        }
+        String rel = sourceUrl.startsWith("/") ? sourceUrl.substring(1) : sourceUrl;
+        for (Path base : List.of(
+                Paths.get("devlens-ai", "frontend", "public"),
+                Paths.get("..", "frontend", "public"),
+                Paths.get("frontend", "public")
+        )) {
+            Path candidate = base.resolve(rel);
+            if (Files.exists(candidate)) {
+                return Files.readAllBytes(candidate);
+            }
+        }
+        return null;
     }
 }

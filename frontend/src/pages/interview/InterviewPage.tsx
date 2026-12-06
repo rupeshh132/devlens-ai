@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { InterviewSimulator } from '../../features/interview/components/InterviewSimulator';
 import { getLatestInterview } from '../../features/interview/api/interviewApi';
 import type { InterviewSession } from '../../features/interview/types';
-import { Loader2 } from 'lucide-react';
+import { DashboardWorkspaceSkeleton } from '@/components/ui/PageSkeletons';
 
 export const InterviewPage: React.FC = () => {
   const [session, setSession] = useState<InterviewSession | null>(null);
@@ -28,16 +28,15 @@ export const InterviewPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-4 pb-24">
       <PageHeader 
         title="Mock Interview" 
-        description="Practice with AI-generated technical questions tailored to your skills." 
+        description="Practice with curated role interviews & LeetCode-style DSA test series tailored to your goals."
+        className="pb-2"
       />
 
       {isLoading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DashboardWorkspaceSkeleton statCount={3} />
       ) : (
         <InterviewSimulator 
           initialSession={session} 

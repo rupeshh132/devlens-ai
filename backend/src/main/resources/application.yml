@@ -41,6 +41,12 @@ spring:
           github:
             client-id: ${GITHUB_CLIENT_ID:mock-client-id}
             client-secret: ${GITHUB_CLIENT_SECRET:mock-client-secret}
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:mock-google-client-id}
+            client-secret: ${GOOGLE_CLIENT_SECRET:mock-google-client-secret}
+            scope:
+              - email
+              - profile
 
   mail:
     host: smtp.resend.com

@@ -97,6 +97,9 @@ public class CoursePlayerService {
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
 
+        // Ensure learner/admin has an initialized Academy GamificationProfile for cohort leaderboard tracking
+        gamificationService.getProfile(userId);
+
         // 3. Get Modules (sorted)
         List<Module> allModules = moduleRepository.findByCourseIdOrderByOrderIndexAsc(courseId);
 

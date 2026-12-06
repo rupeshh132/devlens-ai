@@ -5,7 +5,8 @@ import { ResumeScoreCard } from '../../features/resume/components/ResumeScoreCar
 import { ResumeTailorTab } from '../../features/resume/components/ResumeTailorTab';
 import { getMyLatestResume } from '../../features/resume/api/resumeApi';
 import type { Resume } from '../../features/resume/types';
-import { Loader2, FileText, Sparkles, Lock } from 'lucide-react';
+import { FileText, Sparkles, Lock } from 'lucide-react';
+import { DashboardWorkspaceSkeleton } from '@/components/ui/PageSkeletons';
 import { Button } from '../../components/ui/button';
 import { useCurrentUser } from '../../features/auth/hooks/useCurrentUser';
 import { useDevPremium } from '../../hooks/useDevPremium';
@@ -98,9 +99,7 @@ export const ResumePage: React.FC = () => {
       </div>
 
       {isLoading ? (
-        <div className="flex h-64 w-full items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DashboardWorkspaceSkeleton statCount={3} />
       ) : (
         <div className="max-w-4xl mx-auto mt-2">
           {activeTab === 'analyze' ? (

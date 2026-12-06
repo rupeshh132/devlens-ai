@@ -241,21 +241,50 @@ public class GroqClientService {
     }
 
     public String generateInterviewQuestions(String targetRole, String skillsJson) {
-        String prompt = "You are an Expert Technical Interviewer. " +
-                "Generate a list of 5 technical interview questions for a candidate applying for the role: '" + promptSanitizer.sanitize(targetRole) + "'.\n" +
-                "Use the following skills as context:\n" + promptSanitizer.sanitize(skillsJson) + "\n\n" +
+        return generateInterviewQuestions(targetRole, skillsJson, 10, "All Rounds");
+    }
+
+    public String generateInterviewQuestions(String targetRole, String skillsJson, int count, String roundFocus) {
+        int safeCount = Math.max(3, Math.min(15, count));
+        String safeRound = (roundFocus == null || roundFocus.isBlank()) ? "All Rounds" : roundFocus.trim();
+        String prompt = "You are an Expert Senior Technical Interviewer at a top tech company. " +
+                "Generate exactly " + safeCount + " practical, real-company interview questions (NO basic textbook definitions) for role: '" + promptSanitizer.sanitize(targetRole) + "'.\n" +
+                "Round focus: '" + promptSanitizer.sanitize(safeRound) + "'. Mix difficulty across Easy, Medium, and Hard, covering Core Internals, DSA & Logic, System Design, and Debugging & Production scenarios.\n" +
+                "Candidate context:\n" + promptSanitizer.sanitize(skillsJson) + "\n\n" +
                 "Return ONLY a valid JSON response (no markdown, no backticks, no other text) with this exact structure:\n" +
                 "{\n" +
                 "  \"questions\": [\n" +
                 "    {\n" +
                 "      \"question\": \"The interview question text\",\n" +
-                "      \"expectedAnswer\": \"A brief summary of what a good answer should cover\",\n" +
-                "      \"difficulty\": \"Easy | Medium | Hard\"\n" +
+                "      \"expectedAnswer\": \"Concise high-signal rubric of concepts, trade-offs, and production details\",\n" +
+                "      \"difficulty\": \"Easy | Medium | Hard\",\n" +
+                "      \"round\": \"Core Internals | DSA & Logic | System Design | Debugging & Production | Architecture & Behavioral\"\n" +
                 "    }\n" +
                 "  ]\n" +
                 "}\n";
 
         return callGroq(prompt, "Interview Questions", FAST_MODEL);
+    }
+
+    public String generatePersonalizedProjectQuestions(String targetRole, String candidateContext, int count) {
+        int safeCount = Math.max(1, Math.min(4, count));
+        String prompt = "You are a Senior Engineering Interviewer reviewing a candidate's actual resume and GitHub repositories for role: '" +
+                promptSanitizer.sanitize(targetRole) + "'.\n" +
+                "Generate exactly " + safeCount + " sharp, practical architecture/debugging cross-questions tailored specifically to their projects, stacks, or skill gaps below:\n" +
+                promptSanitizer.sanitize(candidateContext) + "\n\n" +
+                "Return ONLY valid JSON (no markdown, no backticks):\n" +
+                "{\n" +
+                "  \"questions\": [\n" +
+                "    {\n" +
+                "      \"question\": \"Tailored project or stack deep-dive question\",\n" +
+                "      \"expectedAnswer\": \"Concrete trade-offs and implementation details expected\",\n" +
+                "      \"difficulty\": \"Medium | Hard\",\n" +
+                "      \"round\": \"Project & Resume Deep-Dive\"\n" +
+                "    }\n" +
+                "  ]\n" +
+                "}\n";
+
+        return callGroq(prompt, "Interview Personalized Follow-ups", FAST_MODEL);
     }
 
     public String analyzeResume(String resumeText, String githubLanguages) {
@@ -319,8 +348,8 @@ public class GroqClientService {
 
     public String evaluateInterviewAnswers(String questionsAnswersJson) {
         String prompt = "You are an Expert Technical Interviewer. " +
-                "You have just conducted an interview. I will provide you with a set of 5 questions, the expected answers, and the candidate's actual typed answers.\n" +
-                "Evaluate the candidate's answers based on accuracy, completeness, and understanding of the core concepts.\n\n" +
+                "You have just conducted a technical interview. I will provide you with the submitted questions, expected answers, and the candidate's actual typed answers.\n" +
+                "Evaluate EVERY question in the input array in the same order based on accuracy, depth, and trade-off clarity. If an answer is blank, assign score 0 and note what the key rubric expects.\n\n" +
                 "Return ONLY a valid JSON response (no markdown, no backticks, no other text) with this exact structure:\n" +
                 "{\n" +
                 "  \"overallScore\": (integer between 0 and 100, representing the overall performance),\n" +

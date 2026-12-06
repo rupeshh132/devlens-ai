@@ -172,32 +172,43 @@ public class AuthenticationService {
 
     @Transactional
     public void forgotPassword(String email) {
-        userRepository.findByEmailAndStatusNot(email, com.devlens.api.entity.UserStatus.DELETED).ifPresent(user -> {
+        String cleanEmail = email != null ? email.trim().toLowerCase() : "";
+        if (cleanEmail.isBlank()) {
+            return;
+        }
+        userRepository.findByEmailAndStatusNot(cleanEmail, com.devlens.api.entity.UserStatus.DELETED).ifPresent(user -> {
             passwordResetTokenRepository.deleteByUser(user);
-            
+            passwordResetTokenRepository.flush();
+
             com.devlens.api.entity.PasswordResetToken resetToken = new com.devlens.api.entity.PasswordResetToken();
             resetToken.setUser(user);
             resetToken.setToken(java.util.UUID.randomUUID().toString());
-            resetToken.setExpiryDate(java.time.LocalDateTime.now().plusHours(24));
+            resetToken.setExpiryDate(java.time.LocalDateTime.now().plusHours(1));
             passwordResetTokenRepository.save(resetToken);
-            
+
             mailService.sendPasswordResetEmail(user.getEmail(), resetToken.getToken());
         });
     }
 
     @Transactional
     public void resetPassword(String token, String newPassword) {
-        com.devlens.api.entity.PasswordResetToken resetToken = passwordResetTokenRepository.findByToken(token)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid or missing reset token"));
-                
+        String cleanToken = token != null ? token.trim() : "";
+        if (cleanToken.isBlank()) {
+            throw new IllegalArgumentException("Invalid or missing reset token");
+        }
+        com.devlens.api.entity.PasswordResetToken resetToken = passwordResetTokenRepository.findByToken(cleanToken)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid or expired reset link. Please request a new one."));
+
         if (resetToken.isExpired()) {
             passwordResetTokenRepository.delete(resetToken);
-            throw new IllegalArgumentException("Token has expired");
+            throw new IllegalArgumentException("Reset link has expired. Please request a new one.");
         }
-        
+
         User user = resetToken.getUser();
         user.setPassword(passwordEncoder.encode(newPassword));
+        user.setActiveJwtId(null);
         userRepository.save(user);
+        refreshTokenService.deleteByUser(user);
         passwordResetTokenRepository.delete(resetToken);
     }
 }

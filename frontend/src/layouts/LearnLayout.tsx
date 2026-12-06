@@ -1,7 +1,9 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { BookOpen, Map, Trophy, Zap, LogOut, Crown, X, FileText, Bookmark, Flame, Menu, Search } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { api } from '../lib/api';
 import { FocusTimerWidget } from '../components/learn/FocusTimerWidget';
 import {
   learnApi,
@@ -11,7 +13,7 @@ import {
   readLocalLearnSubscriptionStatus,
   resolveLearnSubscriptionStatus,
   syncLearnSubscriptionStorage,
-  clearLearnSubscriptionStorage,
+  clearAllAuthSessionStorage,
 } from '../lib/learn-api';
 import { getStreakData, subscribeToStreakUpdates, resetStreakStateForLogout, syncPendingDailyChallengeWithBackend } from '../lib/lockerStorage';
 import { StreakCalendarModal } from '../components/learn/StreakCalendarModal';
@@ -27,6 +29,7 @@ const FormulaCheatSheetModal = lazy(() =>
 export function LearnLayout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isPro, setIsPro] = useState(false);
   const [showPhoneBanner, setShowPhoneBanner] = useState(false);
@@ -36,7 +39,7 @@ export function LearnLayout() {
   const [streakCalendarOpen, setStreakCalendarOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
-  const [examGoal, setExamGoal] = useState<string>(() => localStorage.getItem('learn_exam_goal') || 'JEE Mains');
+  const [examGoal, setExamGoal] = useState<string>(() => localStorage.getItem('learn_exam_goal') || 'Class 11');
   const [formulaJumpState, setFormulaJumpState] = useState<{ open: boolean; subjectId?: string; query?: string }>({ open: false });
 
   useEffect(() => {
@@ -85,14 +88,13 @@ export function LearnLayout() {
     document.title = title;
   }, [location.pathname]);
 
-  useEffect(() => {
-    // Check if token exists on mount or location change
+  const syncAuthFromStorage = useCallback(() => {
     const token = getLearnAuthToken();
     setIsAuthenticated(!!token);
-    
+
     const streakInfo = getStreakData();
     setStreak(streakInfo.streak);
-    
+
     const localSub = readLocalLearnSubscriptionStatus();
     setIsPro(localSub.isPaid);
 
@@ -102,7 +104,7 @@ export function LearnLayout() {
 
       const dismissed = localStorage.getItem('dismissed_phone_banner');
       fetchLearnProfileCached().then(data => {
-        if (!data) return;
+        if (!getLearnAuthToken() || !data) return;
         const resolvedSub = resolveLearnSubscriptionStatus(data);
         syncLearnSubscriptionStorage(resolvedSub);
         setIsPro(resolvedSub.isPaid);
@@ -119,10 +121,31 @@ export function LearnLayout() {
         }
       }).catch(() => {});
     } else {
+      invalidateLearnProfileCache();
+      setIsAuthenticated(false);
       setIsPro(false);
       setShowPhoneBanner(false);
     }
-  }, [location.pathname]);
+  }, []);
+
+  useEffect(() => {
+    syncAuthFromStorage();
+  }, [location.pathname, syncAuthFromStorage]);
+
+  useEffect(() => {
+    const handlePageShow = () => {
+      syncAuthFromStorage();
+    };
+    const handleStorageChange = () => {
+      syncAuthFromStorage();
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, [syncAuthFromStorage]);
 
   const handleSaveBannerPhone = async () => {
     const clean = bannerPhone.replace(/\D/g, '').slice(0, 10);
@@ -146,19 +169,19 @@ export function LearnLayout() {
   };
 
   const handleLogout = () => {
-    clearLearnSubscriptionStorage();
-    localStorage.removeItem('learn_token');
-    localStorage.removeItem('learn_user_email');
-    localStorage.removeItem('learn_user_name');
-    localStorage.removeItem('learn_user_phone');
-    localStorage.removeItem('learn_study_plan');
-    localStorage.removeItem('learn_exam_goal');
+    const hadMainToken = !!localStorage.getItem('preplens_access_token');
+    if (hadMainToken) {
+      api.post('/auth/logout').catch(() => {});
+    }
+    clearAllAuthSessionStorage();
+    queryClient.setQueryData(['currentUser'], null);
+    queryClient.clear();
     setIsAuthenticated(false);
     setIsPro(false);
     setShowPhoneBanner(false);
     setStreak(0);
     resetStreakStateForLogout();
-    navigate('/learn/login');
+    navigate('/learn/login', { replace: true });
   };
 
   // Real-time synchronization for daily streak and modal opening
@@ -189,18 +212,23 @@ export function LearnLayout() {
     <div className="min-h-screen bg-[#F4F7FA] flex flex-col font-sans overflow-x-clip">
       {/* Top Navbar */}
       <header className="bg-white border-b border-[#DCE5EC] sticky top-0 z-30 shadow-2xs print:hidden">
-        <div className="w-full px-3 sm:px-5 lg:px-6 max-w-full">
+        <div className="w-full pl-2.5 sm:pl-4 pr-3 sm:pr-5 max-w-full">
           <div className="flex items-center justify-between h-16 gap-2">
-            {/* 1. Left: Brand Logo (Non-clickable) */}
+            {/* 1. Left: Brand Logo (Links to PrepLens Home) */}
             <div className="flex items-center shrink-0">
-              <div className="flex items-center gap-2 select-none">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden shadow-2xs border border-[#8DB4C9] ring-2 ring-[#16325C]/10 bg-white shrink-0">
+              <Link
+                to="/"
+                title="Go to PrepLens Home"
+                aria-label="PrepLens Learn — Go to Home"
+                className="flex items-center gap-2 select-none group rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#4A7B9D]/50 transition-opacity hover:opacity-95"
+              >
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden shadow-2xs border border-[#8DB4C9] ring-2 ring-[#16325C]/10 bg-white shrink-0 transition-transform duration-200 group-hover:scale-105">
                   <img src="/preplens-logo.jpg" alt="PrepLens Learn Logo" className="w-full h-full object-cover rounded-full" />
                 </div>
                 <span className="text-lg xl:text-xl font-bold text-[#16325C] tracking-tight whitespace-nowrap">
                   PrepLens <span className="text-[#4A7B9D]">Learn</span>
                 </span>
-              </div>
+              </Link>
             </div>
 
             {/* 2. Middle: Navigation Links (Fits cleanly at 1280px without horizontal overflow) */}
@@ -210,7 +238,7 @@ export function LearnLayout() {
                   key={item.name}
                   to={item.href}
                   className={cn(
-                    "inline-flex items-center px-2 xl:px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap",
+                    "inline-flex items-center px-2 xl:px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[#4A7B9D]/40",
                     location.pathname === item.href
                       ? "bg-[#EAF1F6] text-[#16325C] font-bold border border-[#C9DAE6]"
                       : "text-slate-600 hover:bg-[#F4F7FA] hover:text-[#16325C]"
@@ -375,10 +403,20 @@ export function LearnLayout() {
       
       {/* Simple Footer */}
       <footer className="bg-white border-t border-slate-200 mt-auto print:hidden">
-        <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-          <p className="text-center text-sm text-slate-500">
-            &copy; {new Date().getFullYear()} PrepLens Learn. All rights reserved.
-          </p>
+        <div className="max-w-7xl mx-auto py-5 px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-500">
+          <p>&copy; {new Date().getFullYear()} PrepLens Learn. All rights reserved.</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link to="/privacy" className="hover:text-[#16325C] transition-colors">Privacy</Link>
+            <Link to="/terms" className="hover:text-[#16325C] transition-colors">Terms</Link>
+            <Link to="/refund" className="hover:text-[#16325C] transition-colors">Refunds</Link>
+            <Link to="/disclaimer" className="hover:text-[#16325C] transition-colors">Disclaimer</Link>
+            <a
+              href="mailto:preplens.in@gmail.com"
+              className="font-medium text-[#16325C] hover:text-brand-coral transition-colors"
+            >
+              preplens.in@gmail.com
+            </a>
+          </div>
         </div>
       </footer>
 

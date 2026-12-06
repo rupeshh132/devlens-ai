@@ -4,15 +4,15 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const alertVariants = cva(
-  "relative w-full rounded-lg border px-4 py-3 text-sm [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground [&>svg~*]:pl-7",
+  "relative grid w-full grid-cols-[0_1fr] items-start gap-x-0 gap-y-0.5 rounded-md border px-3.5 py-2.5 text-sm has-[>svg]:grid-cols-[16px_1fr] has-[>svg]:gap-x-2.5 [&>svg]:mt-0.5 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-current [&>*:not(svg)]:col-start-2",
   {
     variants: {
       variant: {
         default: "bg-background text-foreground",
-        success: "border-emerald-500/50 text-emerald-600 dark:border-emerald-500 [&>svg]:text-emerald-600",
-        info: "border-blue-500/50 text-blue-600 dark:border-blue-500 [&>svg]:text-blue-600",
-        warning: "border-yellow-500/50 text-yellow-600 dark:border-yellow-500 [&>svg]:text-yellow-600",
-        error: "border-destructive/50 text-destructive dark:border-destructive [&>svg]:text-destructive",
+        success: "bg-emerald-50 border-emerald-200 text-emerald-700 [&>svg]:text-emerald-600",
+        info: "bg-blue-50 border-blue-200 text-blue-700 [&>svg]:text-blue-600",
+        warning: "bg-amber-50 border-amber-200 text-amber-800 [&>svg]:text-amber-600",
+        error: "bg-red-50 border-red-200 text-red-700 [&>svg]:text-red-600",
       },
     },
     defaultVariants: {
@@ -52,7 +52,7 @@ const AlertDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("text-sm [&_p]:leading-relaxed", className)}
+    className={cn("text-sm leading-5 [&_p]:leading-relaxed", className)}
     {...props}
   />
 ))

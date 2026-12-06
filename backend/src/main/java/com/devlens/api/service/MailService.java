@@ -92,6 +92,7 @@ public class MailService {
             helper.setReplyTo(fromAddress);
             helper.setTo(to);
             helper.setSubject(subject);
+            mimeMessage.setHeader("X-Entity-Ref-ID", java.util.UUID.randomUUID().toString());
             if (multipart) {
                 helper.setText(plainText, htmlBody);
             } else {
@@ -109,15 +110,57 @@ public class MailService {
     }
 
     public void sendPasswordResetEmail(String to, String token) {
-        String resetLink = frontendUrl + "/reset-password?token=" + token;
-        String body = "Hello,\n\n" +
-                "You requested a password reset for your PrepLens AI account.\n\n" +
-                "Click the link below to reset your password (valid for 24 hours):\n" +
+        String baseUrl = frontendUrl != null ? frontendUrl.replaceAll("/+$", "") : "http://localhost:5173";
+        String resetLink = baseUrl + "/reset-password?token=" + token;
+        String safeLink = HtmlUtils.htmlEscape(resetLink);
+
+        String plainText = "Hello,\n\n" +
+                "You requested a password reset for your PrepLens Developer account.\n\n" +
+                "Open the link below to set a new password (valid for 1 hour):\n" +
                 resetLink + "\n\n" +
-                "If you did not request this, please ignore this email.\n\n" +
-                "Best regards,\n" +
-                "PrepLens AI Team";
-        sendPlainTextEmail(to, "Password Reset Request - PrepLens AI", body, "Password reset", false);
+                "If you did not request this, you can safely ignore this email.\n\n" +
+                "Regards,\n" +
+                "PrepLens Support (preplens.in@gmail.com)";
+
+        String htmlBody = """
+                <!DOCTYPE html>
+                <html lang="en">
+                <head>
+                  <meta charset="UTF-8" />
+                  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                  <title>Reset Your PrepLens Password</title>
+                </head>
+                <body style="margin:0;padding:24px;background-color:#F4F7FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1E293B;">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background-color:#FFFFFF;border:1px solid #DCE5EC;border-radius:12px;">
+                    <tr>
+                      <td style="padding:28px 32px 20px 32px;border-bottom:1px solid #E2ECF3;">
+                        <p style="margin:0;font-size:18px;font-weight:700;color:#16325C;letter-spacing:-0.2px;">PrepLens</p>
+                        <p style="margin:4px 0 0 0;font-size:13px;color:#4A7B9D;">Developer Account Password Reset</p>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:28px 32px;">
+                        <p style="margin:0 0 14px 0;font-size:15px;line-height:1.5;color:#1E293B;">Hello,</p>
+                        <p style="margin:0 0 20px 0;font-size:15px;line-height:1.5;color:#334155;">Click the button below to choose a new password for your PrepLens Developer account:</p>
+                        <div style="text-align:center;margin:0 0 22px 0;">
+                          <a href="{{LINK}}" style="display:inline-block;background-color:#FF4B38;color:#FFFFFF;font-size:14px;font-weight:700;text-decoration:none;padding:12px 28px;border-radius:999px;">Reset Password</a>
+                        </div>
+                        <p style="margin:0 0 10px 0;font-size:13px;line-height:1.5;color:#475569;">This link expires in <strong>1 hour</strong>. If the button does not work, copy this link into your browser:</p>
+                        <p style="margin:0 0 16px 0;font-size:12px;line-height:1.5;word-break:break-all;color:#4A7B9D;">{{LINK}}</p>
+                        <p style="margin:0;font-size:13px;line-height:1.5;color:#64748B;">If you did not request a password reset, you can safely ignore this email.</p>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:16px 32px;background-color:#F8FAFC;border-top:1px solid #E2ECF3;border-radius:0 0 12px 12px;">
+                        <p style="margin:0;font-size:12px;color:#64748B;">PrepLens &bull; Support: preplens.in@gmail.com</p>
+                      </td>
+                    </tr>
+                  </table>
+                </body>
+                </html>
+                """.replace("{{LINK}}", safeLink);
+
+        sendEmail(to, "Reset your PrepLens password", plainText, htmlBody, "Password reset", true);
     }
 
     public void sendWelcomeEmail(String to, String name) {
@@ -155,51 +198,81 @@ public class MailService {
     }
 
     public void sendOtpEmail(String to, String otp) {
-        String safeOtp = HtmlUtils.htmlEscape(otp);
         String plainText = "Hello,\n\n" +
                 "Your PrepLens Learn verification code is: " + otp + "\n\n" +
                 "This code is valid for 10 minutes. Enter it on the registration page to verify your email address.\n\n" +
                 "If you did not request this code, you can safely ignore this email.\n\n" +
                 "Regards,\n" +
-                "PrepLens Learn";
+                "PrepLens Learn (preplens.in@gmail.com)";
 
-        String htmlBody = """
+        String htmlBody = buildOtpEmailHtml(
+                "Email Verification",
+                "Use the verification code below to finish creating your PrepLens Learn account:",
+                otp
+        );
+
+        sendEmail(to, "Your PrepLens Learn verification code", plainText, htmlBody, "OTP", true);
+    }
+
+    public void sendStudentPasswordResetOtpEmail(String to, String otp) {
+        String plainText = "Hello,\n\n" +
+                "Your PrepLens Learn password reset code is: " + otp + "\n\n" +
+                "This code is valid for 10 minutes. Enter it on the Forgot Password screen to set a new password.\n\n" +
+                "If you did not request a password reset, you can safely ignore this email.\n\n" +
+                "Regards,\n" +
+                "PrepLens Learn (preplens.in@gmail.com)";
+
+        String htmlBody = buildOtpEmailHtml(
+                "Student Password Reset",
+                "Enter the 6-digit security code below to reset your PrepLens Learn password:",
+                otp
+        );
+
+        sendEmail(to, "Reset your PrepLens Learn password (OTP)", plainText, htmlBody, "Student Password Reset OTP", true);
+    }
+
+    private String buildOtpEmailHtml(String subtitle, String leadText, String otp) {
+        String safeOtp = HtmlUtils.htmlEscape(otp);
+        String safeSubtitle = HtmlUtils.htmlEscape(subtitle);
+        String safeLead = HtmlUtils.htmlEscape(leadText);
+        return """
                 <!DOCTYPE html>
                 <html lang="en">
                 <head>
                   <meta charset="UTF-8" />
                   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-                  <title>PrepLens Learn Verification Code</title>
+                  <title>PrepLens Learn Security Code</title>
                 </head>
                 <body style="margin:0;padding:24px;background-color:#F4F7FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1E293B;">
                   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background-color:#FFFFFF;border:1px solid #DCE5EC;border-radius:12px;">
                     <tr>
                       <td style="padding:28px 32px 20px 32px;border-bottom:1px solid #E2ECF3;">
                         <p style="margin:0;font-size:18px;font-weight:700;color:#16325C;letter-spacing:-0.2px;">PrepLens Learn</p>
-                        <p style="margin:4px 0 0 0;font-size:13px;color:#4A7B9D;">Email Verification</p>
+                        <p style="margin:4px 0 0 0;font-size:13px;color:#4A7B9D;">{{SUBTITLE}}</p>
                       </td>
                     </tr>
                     <tr>
                       <td style="padding:28px 32px;">
                         <p style="margin:0 0 14px 0;font-size:15px;line-height:1.5;color:#1E293B;">Hello,</p>
-                        <p style="margin:0 0 20px 0;font-size:15px;line-height:1.5;color:#334155;">Use the verification code below to finish creating your PrepLens Learn account:</p>
+                        <p style="margin:0 0 20px 0;font-size:15px;line-height:1.5;color:#334155;">{{LEAD}}</p>
                         <div style="background-color:#EAF1F6;border:1px solid #DCE5EC;border-radius:10px;padding:18px 20px;text-align:center;margin:0 0 20px 0;">
                           <span style="font-size:28px;font-weight:700;letter-spacing:6px;color:#16325C;font-family:'Courier New',Courier,monospace;">{{OTP}}</span>
                         </div>
                         <p style="margin:0 0 10px 0;font-size:13px;line-height:1.5;color:#475569;">This code is valid for <strong>10 minutes</strong>. Do not share it with anyone.</p>
-                        <p style="margin:0;font-size:13px;line-height:1.5;color:#64748B;">If you did not request this verification code, you can safely ignore this email.</p>
+                        <p style="margin:0;font-size:13px;line-height:1.5;color:#64748B;">If you did not request this code, you can safely ignore this email.</p>
                       </td>
                     </tr>
                     <tr>
                       <td style="padding:16px 32px;background-color:#F8FAFC;border-top:1px solid #E2ECF3;border-radius:0 0 12px 12px;">
-                        <p style="margin:0;font-size:12px;color:#64748B;">PrepLens Learn &bull; Exam Preparation Platform</p>
+                        <p style="margin:0;font-size:12px;color:#64748B;">PrepLens Learn &bull; Support: preplens.in@gmail.com</p>
                       </td>
                     </tr>
                   </table>
                 </body>
                 </html>
-                """.replace("{{OTP}}", safeOtp);
-
-        sendEmail(to, "Your PrepLens Learn verification code", plainText, htmlBody, "OTP", true);
+                """
+                .replace("{{SUBTITLE}}", safeSubtitle)
+                .replace("{{LEAD}}", safeLead)
+                .replace("{{OTP}}", safeOtp);
     }
 }

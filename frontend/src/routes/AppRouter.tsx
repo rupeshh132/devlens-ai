@@ -1,6 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { PublicRouteSkeleton, LearnRouteSkeleton } from '../components/ui/PageSkeletons';
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
 import { PublicRoute } from '../features/auth/components/PublicRoute';
 import { AppLayout } from '../layouts/AppLayout';
@@ -18,6 +18,8 @@ const ChangelogPage = lazy(() => import('../pages/public/ChangelogPage').then(mo
 const DocsPage = lazy(() => import('../pages/public/DocsPage').then(module => ({ default: module.DocsPage })));
 const BlogPage = lazy(() => import('../pages/public/BlogPage').then(module => ({ default: module.BlogPage })));
 const HelpCenterPage = lazy(() => import('../pages/public/HelpCenterPage').then(module => ({ default: module.HelpCenterPage })));
+const AboutPage = lazy(() => import('../pages/public/AboutPage').then(module => ({ default: module.AboutPage })));
+const ResultsPage = lazy(() => import('../pages/public/ResultsPage').then(module => ({ default: module.ResultsPage })));
 const LegalPage = lazy(() => import('../pages/public/LegalPage').then(module => ({ default: module.LegalPage })));
 const Dashboard = lazy(() => import('../pages/Dashboard').then(module => ({ default: module.Dashboard })));
 const RepositoriesPage = lazy(() => import('../pages/repositories/RepositoriesPage').then(module => ({ default: module.RepositoriesPage })));
@@ -47,6 +49,7 @@ const VerifyCertificatePage = lazy(() => import('../pages/public/VerifyCertifica
 const LearnCategoryPage = lazy(() => import('../pages/learn/LearnCategoryPage').then(module => ({ default: module.LearnCategoryPage })));
 const LearnLogin = lazy(() => import('../pages/learn/auth/LearnLogin').then(module => ({ default: module.LearnLogin })));
 const LearnRegister = lazy(() => import('../pages/learn/auth/LearnRegister').then(module => ({ default: module.LearnRegister })));
+const LearnForgotPassword = lazy(() => import('../pages/learn/auth/LearnForgotPassword').then(module => ({ default: module.LearnForgotPassword })));
 const StudyPlanDashboard = lazy(() => import('../pages/learn/dashboard/StudyPlanDashboard').then(module => ({ default: module.StudyPlanDashboard })));
 const TestsPage = lazy(() => import('../pages/learn/dashboard/TestsPage').then(module => ({ default: module.TestsPage })));
 const ActiveTestPage = lazy(() => import('../pages/learn/dashboard/ActiveTestPage').then(module => ({ default: module.ActiveTestPage })));
@@ -77,7 +80,7 @@ import { AdminRoute } from '../features/auth/components/AdminRoute';
 import { FocusModeProvider } from '../features/lms/context/FocusModeContext';
 
 const SuspenseWrapper = ({ children }: { children: React.ReactNode }) => (
-  <Suspense fallback={<div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+  <Suspense fallback={<PublicRouteSkeleton />}>
     {children}
   </Suspense>
 );
@@ -89,19 +92,7 @@ const LearnSuspenseWrapper = ({
   children: React.ReactNode;
   fullscreen?: boolean;
 }) => (
-  <Suspense
-    fallback={
-      <div
-        className={
-          fullscreen
-            ? "flex min-h-screen w-full items-center justify-center bg-[#F4F7FA]"
-            : "flex min-h-[60vh] w-full items-center justify-center"
-        }
-      >
-        <Loader2 className="h-8 w-8 animate-spin text-[#16325C]" />
-      </div>
-    }
-  >
+  <Suspense fallback={<LearnRouteSkeleton fullscreen={fullscreen} />}>
     {children}
   </Suspense>
 );
@@ -122,6 +113,10 @@ const router = createBrowserRouter([
   { path: '/help', element: <SuspenseWrapper><HelpCenterPage /></SuspenseWrapper> },
   { path: '/privacy', element: <SuspenseWrapper><LegalPage title="Privacy Policy" /></SuspenseWrapper> },
   { path: '/terms', element: <SuspenseWrapper><LegalPage title="Terms of Service" /></SuspenseWrapper> },
+  { path: '/about', element: <SuspenseWrapper><AboutPage /></SuspenseWrapper> },
+  { path: '/results', element: <SuspenseWrapper><ResultsPage /></SuspenseWrapper> },
+  { path: '/refund', element: <SuspenseWrapper><LegalPage title="Refund & Cancellation Policy" /></SuspenseWrapper> },
+  { path: '/disclaimer', element: <SuspenseWrapper><LegalPage title="Disclaimer" /></SuspenseWrapper> },
   { path: '/cookies', element: <SuspenseWrapper><LegalPage title="Cookie Policy" /></SuspenseWrapper> },
   { path: '/public', element: <SuspenseWrapper><LandingPage /></SuspenseWrapper> },
   { path: '/verify/:id', element: <SuspenseWrapper><VerifyCertificatePage /></SuspenseWrapper> },
@@ -233,7 +228,8 @@ const router = createBrowserRouter([
   },
   { path: '/learn/test/:testId', element: <LearnSuspenseWrapper fullscreen><ActiveTestPage /></LearnSuspenseWrapper> },
   { path: '/learn/login', element: <LearnSuspenseWrapper fullscreen><LearnLogin /></LearnSuspenseWrapper> },
-  { path: '/learn/register', element: <LearnSuspenseWrapper fullscreen><LearnRegister /></LearnSuspenseWrapper> }
+  { path: '/learn/register', element: <LearnSuspenseWrapper fullscreen><LearnRegister /></LearnSuspenseWrapper> },
+  { path: '/learn/forgot-password', element: <LearnSuspenseWrapper fullscreen><LearnForgotPassword /></LearnSuspenseWrapper> }
 ]);
 
 export function AppRouter() {

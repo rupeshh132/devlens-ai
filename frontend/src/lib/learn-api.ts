@@ -68,6 +68,7 @@ export function readCachedLearnProfileSnapshot(): any | null {
 export function invalidateLearnProfileCache() {
   cachedProfileData = null;
   cachedProfileExpiresAt = 0;
+  cachedProfileToken = null;
   inFlightProfilePromise = null;
   if (typeof window !== 'undefined') {
     localStorage.removeItem(PROFILE_SNAPSHOT_KEY);
@@ -148,6 +149,41 @@ export function clearLearnSubscriptionStorage() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem('learn_subscription_plan');
   localStorage.removeItem('learn_subscribed_until');
+}
+
+const AUTH_LOCAL_STORAGE_KEYS = [
+  'learn_token',
+  'token',
+  'preplens_access_token',
+  'learn_user_email',
+  'learn_user_name',
+  'learn_user_phone',
+  'learn_study_plan',
+  'learn_exam_goal',
+  'learn_target_exam_date',
+  'learn_subscription_plan',
+  'learn_subscribed_until',
+  'dismissed_phone_banner',
+  'preplens_user',
+  'user',
+] as const;
+
+export function clearAllAuthSessionStorage() {
+  clearLearnSubscriptionStorage();
+  if (typeof window === 'undefined') return;
+  AUTH_LOCAL_STORAGE_KEYS.forEach((key) => {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // ignore
+    }
+  });
+  try {
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('learn_token');
+  } catch {
+    // ignore
+  }
 }
 
 export async function fetchLearnProfileCached(forceRefresh = false): Promise<any> {

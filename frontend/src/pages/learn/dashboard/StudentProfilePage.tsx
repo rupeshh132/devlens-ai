@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, Target, CreditCard, Calendar, Clock, Award, CheckCircle, Loader2, Zap, ArrowRight, ShieldCheck, Trophy, BrainCircuit, X, Check, RefreshCw, AlertTriangle, Pencil, History, ExternalLink, FileText } from 'lucide-react';
-import { learnApi, fetchLearnProfileCached, invalidateLearnProfileCache, readCachedLearnProfileSnapshot } from '../../../lib/learn-api';
+import { learnApi, fetchLearnProfileCached, invalidateLearnProfileCache, readCachedLearnProfileSnapshot, getLearnAuthToken } from '../../../lib/learn-api';
 import { syncPendingDailyChallengeWithBackend, isItemSaved, startRedemptionDrillWithQuota } from '../../../lib/lockerStorage';
 import { saveMistakeToLocker } from '../../../lib/rankPredictor';
 import { MistakeRedemptionModal, type RedemptionQuestionItem } from '../../../components/learn/MistakeRedemptionModal';
@@ -10,6 +10,8 @@ import { ScoreTrendChart } from '../../../components/learn/ScoreTrendChart';
 import { ExamCountdownCard } from '../../../components/learn/ExamCountdownCard';
 import { WeeklyDigestModal } from '../../../components/learn/WeeklyDigestModal';
 import { toast } from 'sonner';
+import { DashboardWorkspaceSkeleton } from '@/components/ui/PageSkeletons';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface Transaction {
   id: string;
@@ -169,9 +171,17 @@ function AdvancedAnalyticsWidget({ isPremium, testsTaken, examGoal }: { isPremiu
             </div>
           </div>
         ) : loading ? (
-          <div className="py-8 flex flex-col items-center justify-center gap-3 text-slate-500">
-            <Loader2 className="w-7 h-7 animate-spin text-[#16325C]" />
-            <p className="text-sm font-medium">Analyzing your test performance across topics...</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-2" role="status" aria-label="Analyzing topic performance">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="border border-[#DCE5EC] rounded-xl p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <Skeleton className="h-4 w-36 rounded-md" />
+                  <Skeleton className="h-5 w-14 rounded-full" />
+                </div>
+                <Skeleton className="h-2.5 w-full rounded-full" />
+                <Skeleton className="h-3 w-2/3 rounded-md" />
+              </div>
+            ))}
           </div>
         ) : heatmap.length === 0 ? (
           <div className="text-center py-8 text-slate-500 font-medium">
@@ -328,9 +338,14 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
 
       <div className="p-6 space-y-6">
         {loading ? (
-          <div className="py-6 flex items-center justify-center gap-2 text-sm text-slate-500">
-            <Loader2 className="w-5 h-5 animate-spin text-[#16325C]" />
-            <span>Computing percentile projection & mistake patterns...</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 py-2" role="status" aria-label="Computing percentile projection">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="p-4 rounded-2xl border border-[#DCE5EC] space-y-2">
+                <Skeleton className="h-3 w-24 rounded-md" />
+                <Skeleton className="h-6 w-28 rounded-lg" />
+                <Skeleton className="h-3 w-32 rounded-md" />
+              </div>
+            ))}
           </div>
         ) : !summary || summary.completedTests === 0 ? (
           <div className="text-center py-6 space-y-3">
@@ -741,20 +756,27 @@ export function StudentProfilePage() {
       }
     };
     
+    const handleAuthSync = () => {
+      if (!getLearnAuthToken()) {
+        setProfile(null);
+        fetchProfile(false);
+      }
+    };
+
     window.addEventListener('study_session_logged', handleSessionLogged);
     window.addEventListener('preplens_xp_updated', handleXpUpdated);
+    window.addEventListener('pageshow', handleAuthSync);
+    window.addEventListener('storage', handleAuthSync);
     return () => {
       window.removeEventListener('study_session_logged', handleSessionLogged);
       window.removeEventListener('preplens_xp_updated', handleXpUpdated);
+      window.removeEventListener('pageshow', handleAuthSync);
+      window.removeEventListener('storage', handleAuthSync);
     };
   }, [fetchProfile]);
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center items-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-[#16325C]" />
-      </div>
-    );
+    return <DashboardWorkspaceSkeleton statCount={4} />;
   }
 
   const transactions = profile?.transactions || [];

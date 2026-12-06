@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { 
   FileText, Search, Lock, 
   Crown, Filter, CheckCircle2, Printer, BookOpen, 
-  Flame, ChevronRight, GraduationCap, Loader2, Download
+  ChevronRight, GraduationCap, Loader2, Download, Sparkles, ArrowRight
 } from 'lucide-react';
 import type { PyqPaper } from '../../../components/learn/PyqPaperViewerModal';
 import { PyqPaperViewerModal } from '../../../components/learn/PyqPaperViewerModal';
@@ -11,7 +11,7 @@ import { usePremium } from '../../../hooks/usePremium';
 import { PaywallModal } from '../../../components/learn/PaywallModal';
 import { getSubjectsForClass } from '../../../data/curriculumData';
 import { normalizeTargetClass } from '../../../lib/dailyQuestionService';
-import { learnApi } from '../../../lib/learn-api';
+import { learnApi, getLearnAuthToken } from '../../../lib/learn-api';
 
 function formatPaperDuration(mins: number): string {
   if (!mins || mins <= 0) return '3 Hrs';
@@ -44,9 +44,12 @@ function getPaperPatternBullet(paper: PyqPaper): string {
 export function PyqHubPage() {
   const [searchParams] = useSearchParams();
   const targetPaperId = searchParams.get('paperId');
+  const targetTrackParam = searchParams.get('track');
+  const isAuthenticated = !!getLearnAuthToken();
 
-  // Detect enrolled grade for student personalization (e.g. Anmol Vishwakarma -> Class 9)
+  // Only lock enrolled track for signed-in students; guests can browse and switch all tracks freely
   const enrolledClass = useMemo<string | null>(() => {
+    if (!isAuthenticated) return null;
     const rawName = (localStorage.getItem('learn_user_name') || '').toLowerCase();
     const rawGoal = localStorage.getItem('learn_exam_goal');
 
@@ -63,27 +66,41 @@ export function PyqHubPage() {
     }
 
     return null;
-  }, []);
+  }, [isAuthenticated]);
 
   const [selectedClass, setSelectedClass] = useState<string>(() => {
-    const rawName = (localStorage.getItem('learn_user_name') || '').toLowerCase();
+    if (isAuthenticated) {
+      const rawName = (localStorage.getItem('learn_user_name') || '').toLowerCase();
+      const rawGoal = localStorage.getItem('learn_exam_goal');
+      if (rawName.includes('anmol')) return 'Class 9';
+      if (rawGoal) return normalizeTargetClass(rawGoal);
+    }
+    if (targetTrackParam) {
+      return targetTrackParam === 'ALL' ? 'ALL' : normalizeTargetClass(targetTrackParam);
+    }
     const rawGoal = localStorage.getItem('learn_exam_goal');
-    if (rawName.includes('anmol')) return 'Class 9';
     if (rawGoal) return normalizeTargetClass(rawGoal);
     return 'ALL';
   });
 
-  // Ensure enrolled class is strictly locked for enrolled student
+  // Ensure enrolled class is strictly locked for enrolled student, or honor URL ?track= for guests
   useEffect(() => {
     if (enrolledClass) {
       setSelectedClass(enrolledClass);
+    } else if (targetTrackParam) {
+      setSelectedClass(targetTrackParam === 'ALL' ? 'ALL' : normalizeTargetClass(targetTrackParam));
+      setSelectedSubject('ALL');
+      setSelectedYear('ALL');
+      setSelectedType('ALL');
     }
-  }, [enrolledClass]);
+  }, [enrolledClass, targetTrackParam]);
 
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
   const [selectedType, setSelectedType] = useState<string>('ALL');
   const [selectedYear, setSelectedYear] = useState<string>('ALL');
+  const [selectedAccess, setSelectedAccess] = useState<'ALL' | 'FREE' | 'PRO'>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [visibleCount, setVisibleCount] = useState<number>(18);
 
   const [activePaper, setActivePaper] = useState<PyqPaper | null>(null);
   const [isViewerOpen, setIsViewerOpen] = useState<boolean>(false);
@@ -219,9 +236,18 @@ export function PyqHubPage() {
     return [...backendPapers, ...remainingLocal];
   }, [backendPapers, localPapers]);
 
-  // Paper count per class for badges
+  // Paper count per class for guest track switcher
   const classPaperCounts = useMemo(() => {
-    const counts: Record<string, number> = { ALL: allPapers.length, 'Class 9': 0, 'Class 10': 0, 'Class 11': 0, 'Class 12': 0 };
+    const counts: Record<string, number> = {
+      ALL: allPapers.length,
+      'Class 9': 0,
+      'Class 10': 0,
+      'Class 11': 0,
+      'Class 12': 0,
+      'JEE Mains': 0,
+      'NEET UG': 0,
+      'JEE Advanced': 0,
+    };
     allPapers.forEach(p => {
       const cls = p.targetClass || 'Class 10';
       if (counts[cls] !== undefined) counts[cls]++;
@@ -229,9 +255,116 @@ export function PyqHubPage() {
     return counts;
   }, [allPapers]);
 
+  const effectiveClass = enrolledClass || selectedClass;
+
+  const matchesPaperScope = useMemo(() => {
+    return (paper: PyqPaper, { includeYear, includeAccess }: { includeYear: boolean; includeAccess: boolean }) => {
+      // 1. Class Filter - Strictly keep each competitive track clean with its own official papers
+      if (effectiveClass !== 'ALL') {
+        const paperClass = paper.targetClass || 'Class 10';
+        const isCompetitiveGoal =
+          effectiveClass === 'JEE Mains' ||
+          effectiveClass === 'JEE Advanced' ||
+          effectiveClass === 'NEET UG';
+        if (isCompetitiveGoal) {
+          if (selectedType === 'BOARD_EXAM') {
+            if (paperClass !== 'Class 12' && paperClass !== 'Class 11') return false;
+          } else if (paperClass !== effectiveClass) {
+            return false;
+          }
+        } else if (paperClass !== effectiveClass) {
+          return false;
+        }
+      }
+
+      // 2. Subject Filter (includes Botany/Zoology -> Biology mapping for NCERT Ref)
+      if (selectedSubject !== 'ALL') {
+        const sSub = selectedSubject.toLowerCase();
+        const pSub = (paper.subject || '').toLowerCase();
+        const isCombinedPcm = pSub.includes('pcm') && ['physics', 'chemistry', 'mathematics'].includes(sSub);
+        const isBiologyAlias = ['botany', 'zoology'].includes(sSub) && pSub.includes('biology');
+        if (!isCombinedPcm && !isBiologyAlias && sSub !== pSub && !pSub.includes(sSub) && !sSub.includes(pSub)) {
+          return false;
+        }
+      }
+
+      // 3. Category Filter
+      if (selectedType !== 'ALL' && paper.paperType !== selectedType) {
+        return false;
+      }
+
+      // 4. Year Filter
+      if (includeYear && selectedYear !== 'ALL' && paper.year.toString() !== selectedYear) {
+        return false;
+      }
+
+      // 5. Access Filter (Free vs PRO)
+      if (includeAccess) {
+        if (selectedAccess === 'FREE' && !paper.isFree) return false;
+        if (selectedAccess === 'PRO' && paper.isFree) return false;
+      }
+
+      // 6. Search Query
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchesTitle = (paper.title || '').toLowerCase().includes(q);
+        const matchesSubject = (paper.subject || '').toLowerCase().includes(q);
+        const matchesCode = (paper.paperCode || '').toLowerCase().includes(q);
+        const matchesClass = (paper.targetClass || '').toLowerCase().includes(q);
+        const matchesQuestions = (paper.questions || []).some(
+          qn => (qn.questionText || '').toLowerCase().includes(q) || (qn.topic || '').toLowerCase().includes(q)
+        );
+        if (!matchesTitle && !matchesSubject && !matchesCode && !matchesClass && !matchesQuestions) {
+          return false;
+        }
+      }
+      return true;
+    };
+  }, [effectiveClass, selectedSubject, selectedType, selectedYear, selectedAccess, searchQuery]);
+
+  // Scoped papers ignoring year/access for accurate year pills
+  const yearSourcePapers = useMemo(
+    () => allPapers.filter(p => matchesPaperScope(p, { includeYear: false, includeAccess: false })),
+    [allPapers, matchesPaperScope]
+  );
+
+  // Dynamic track-scoped papers matching active filters (ignoring Access toggle so stats always align)
+  const trackPapers = useMemo(
+    () => allPapers.filter(p => matchesPaperScope(p, { includeYear: true, includeAccess: false })),
+    [allPapers, matchesPaperScope]
+  );
+
+  const archiveYears = useMemo(() => {
+    const years = Array.from(
+      new Set(
+        yearSourcePapers
+          .map(p => Number(p.year))
+          .filter(y => Number.isFinite(y) && y > 2000)
+      )
+    ).sort((a, b) => b - a);
+    return years;
+  }, [yearSourcePapers]);
+
+  const yearRangeLabel = useMemo(() => {
+    if (archiveYears.length === 0) return '2022–2024';
+    if (archiveYears.length === 1) return `${archiveYears[0]}`;
+    const minY = archiveYears[archiveYears.length - 1];
+    const maxY = archiveYears[0];
+    return `${minY}–${maxY}`;
+  }, [archiveYears]);
+
+  const vaultAccessStats = useMemo(() => {
+    let freeCount = 0;
+    let proCount = 0;
+    trackPapers.forEach(p => {
+      if (p.isFree) freeCount++;
+      else proCount++;
+    });
+    return { total: trackPapers.length, free: freeCount, pro: proCount };
+  }, [trackPapers]);
+
   // Dynamic subjects based on selected class
   const classSubjects = useMemo(() => {
-    const effectiveClass = enrolledClass || selectedClass;
     if (effectiveClass === 'ALL') {
       return [
         { id: 'ALL', label: 'All Subjects' },
@@ -253,68 +386,27 @@ export function PyqHubPage() {
         label: s.name
       }))
     ];
-  }, [enrolledClass, selectedClass]);
+  }, [effectiveClass]);
 
-  const filteredPapers = useMemo(() => {
-    const effectiveClass = enrolledClass || selectedClass;
-    return allPapers.filter(paper => {
-      // 1. Class Filter - Strictly keep each competitive track clean with its own official papers
-      if (effectiveClass !== 'ALL') {
-        const paperClass = paper.targetClass || 'Class 10';
-        const isCompetitiveGoal = effectiveClass === 'JEE Mains' || effectiveClass === 'JEE Advanced' || effectiveClass === 'NEET UG';
-        if (isCompetitiveGoal) {
-          if (selectedType === 'BOARD_EXAM') {
-            if (paperClass !== 'Class 12' && paperClass !== 'Class 11') return false;
-          } else if (paperClass !== effectiveClass) {
-            return false;
-          }
-        } else if (paperClass !== effectiveClass) {
-          return false;
-        }
-      }
+  const filteredPapers = useMemo(
+    () => allPapers.filter(p => matchesPaperScope(p, { includeYear: true, includeAccess: true })),
+    [allPapers, matchesPaperScope]
+  );
 
-      // 2. Subject Filter
-      if (selectedSubject !== 'ALL') {
-        const sSub = selectedSubject.toLowerCase();
-        const pSub = (paper.subject || '').toLowerCase();
-        const isCombinedPcm = pSub.includes('pcm') && ['physics', 'chemistry', 'mathematics'].includes(sSub);
-        if (!isCombinedPcm && sSub !== pSub && !pSub.includes(sSub) && !sSub.includes(pSub)) {
-          return false;
-        }
-      }
+  // Reset pagination batch whenever filters change
+  useEffect(() => {
+    setVisibleCount(18);
+  }, [selectedClass, selectedSubject, selectedType, selectedYear, selectedAccess, searchQuery]);
 
-      // 3. Category Filter
-      if (selectedType !== 'ALL' && paper.paperType !== selectedType) {
-        return false;
-      }
+  const displayedPapers = useMemo(
+    () => filteredPapers.slice(0, visibleCount),
+    [filteredPapers, visibleCount]
+  );
 
-      // 4. Year Filter
-      if (selectedYear !== 'ALL' && paper.year.toString() !== selectedYear) {
-        return false;
-      }
-
-      // 5. Search Query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesTitle = (paper.title || '').toLowerCase().includes(q);
-        const matchesSubject = (paper.subject || '').toLowerCase().includes(q);
-        const matchesCode = (paper.paperCode || '').toLowerCase().includes(q);
-        const matchesClass = (paper.targetClass || '').toLowerCase().includes(q);
-        const matchesQuestions = (paper.questions || []).some(qn => 
-          (qn.questionText || '').toLowerCase().includes(q) || (qn.topic || '').toLowerCase().includes(q)
-        );
-        if (!matchesTitle && !matchesSubject && !matchesCode && !matchesClass && !matchesQuestions) {
-          return false;
-        }
-      }
-      return true;
-    });
-  }, [allPapers, selectedClass, selectedSubject, selectedType, selectedYear, searchQuery]);
-
-  const handleOpenPaper = async (paper: PyqPaper) => {
+  const handleOpenPaper = async (paper: PyqPaper): Promise<PyqPaper | null> => {
     if (!paper.isFree && !isPremium) {
       setPaywallOpen(true);
-      return;
+      return null;
     }
     setActivePaper(paper);
     setIsViewerOpen(true);
@@ -346,11 +438,13 @@ export function PyqHubPage() {
             totalQuestions: loadedQuestions.length || paper.totalQuestions
           };
           setActivePaper(updatedPaper);
+          return updatedPaper;
         }
       } catch (err) {
         console.warn('Could not load detailed questions for paper:', err);
       }
     }
+    return paper;
   };
 
   // Auto-open paper if navigated from Locker with ?paperId=...
@@ -363,7 +457,7 @@ export function PyqHubPage() {
     }
   }, [targetPaperId, allPapers]);
 
-  const handleQuickPrint = (e: React.MouseEvent, paper: PyqPaper) => {
+  const handleQuickPrint = async (e: React.MouseEvent, paper: PyqPaper) => {
     e.stopPropagation();
     if (!paper.isFree && !isPremium) {
       setPaywallOpen(true);
@@ -373,201 +467,315 @@ export function PyqHubPage() {
       window.open(paper.pdfUrl, '_blank', 'noopener,noreferrer');
       return;
     }
-    setActivePaper(paper);
-    setIsViewerOpen(true);
-    setTimeout(() => {
-      window.print();
-    }, 500);
+    const loaded = await handleOpenPaper(paper);
+    if (loaded) {
+      requestAnimationFrame(() => {
+        setTimeout(() => window.print(), 250);
+      });
+    }
   };
 
+  const activeTrack = enrolledClass || selectedClass;
+  const isCompetitiveTrack =
+    activeTrack === 'JEE Mains' || activeTrack === 'JEE Advanced' || activeTrack === 'NEET UG';
+  const searchPlaceholder = isCompetitiveTrack
+    ? 'Search by chapter, year, shift, or set code (e.g. electrostatics, organic, 2024)...'
+    : 'Search by subject, topic, year, or CBSE set code (e.g. science, quadratic, 2024)...';
+  const hasActiveFilters =
+    selectedSubject !== 'ALL' ||
+    selectedType !== 'ALL' ||
+    selectedYear !== 'ALL' ||
+    selectedAccess !== 'ALL' ||
+    searchQuery.trim().length > 0;
+  const firstFreePaper = filteredPapers.find(p => p.isFree) || trackPapers.find(p => p.isFree);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 font-sans">
-      
-      {/* Hero Header (PrepLens Brand Theme) */}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 font-sans">
+
+      {/* Hero Header (2-Column Balanced PrepLens Brand Theme) */}
       <div className="rounded-2xl bg-white border border-[#DCE5EC] shadow-xs overflow-hidden">
         <div className="h-1.5 w-full bg-gradient-to-r from-[#16325C] via-[#4A7B9D] to-[#8DB4C9]" />
-        <div className="p-6 sm:p-8 max-w-4xl space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-bold bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6]">
-            <GraduationCap className="w-3.5 h-3.5 text-[#4A7B9D]" />
-            {enrolledClass === 'JEE Mains' || enrolledClass === 'JEE Advanced' || enrolledClass === 'NEET UG'
-              ? `${enrolledClass} Official PYQ Vault`
-              : `CBSE ${enrolledClass || (selectedClass === 'ALL' ? 'Exam' : selectedClass)} Vault`}
-          </div>
-          
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#16325C] leading-tight">
-            {enrolledClass === 'JEE Mains' || enrolledClass === 'JEE Advanced' || enrolledClass === 'NEET UG'
-              ? `${enrolledClass} Official Question Papers`
-              : enrolledClass
-              ? `Original CBSE ${enrolledClass} Question Papers`
-              : "Previous Years' Papers"} & <span className="text-[#4A7B9D]">Model Solutions</span>
-          </h1>
-          
-          <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-            {enrolledClass === 'JEE Mains' || enrolledClass === 'JEE Advanced' || enrolledClass === 'NEET UG'
-              ? `Practice ${enrolledClass} papers and synchronized Class 11–12 PCM/PCB board archives with step-by-step solutions and official marking schemes.`
-              : `Practice actual CBSE ${enrolledClass || ''} Exam Papers with `}
-            {!(enrolledClass === 'JEE Mains' || enrolledClass === 'JEE Advanced' || enrolledClass === 'NEET UG') && (
-              <>
-                <strong className="text-[#16325C]">official step-by-step marking schemes</strong>, examiner tips, and common pitfalls so you know exactly where every half-mark is won or lost.
-              </>
-            )}
-          </p>
+        <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-8 space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-bold bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6]">
+                <GraduationCap className="w-3.5 h-3.5 text-[#4A7B9D]" />
+                {isCompetitiveTrack
+                  ? `${activeTrack} Official PYQ Vault`
+                  : `CBSE ${enrolledClass || (selectedClass === 'ALL' ? 'Board' : selectedClass)} Vault`}
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-[#F4F7FA] text-[#4A7B9D] border border-[#DCE5EC]">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                Verified Marking Schemes
+              </span>
+            </div>
 
-          {/* Quick Metrics */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-            <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
-              <div className="text-lg sm:text-xl font-extrabold text-[#16325C]">
-                {enrolledClass === 'JEE Mains' ? '75 Qs' : enrolledClass === 'NEET UG' ? '180 Qs' : enrolledClass === 'JEE Advanced' ? '54 Qs' : '100%'}
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#16325C] leading-tight">
+              {isCompetitiveTrack
+                ? `${activeTrack} Official Question Papers`
+                : enrolledClass
+                ? `Original CBSE ${enrolledClass} Question Papers`
+                : "Previous Years' Question Papers"} & <span className="text-[#4A7B9D]">Model Solutions</span>
+            </h1>
+
+            <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl">
+              {isCompetitiveTrack
+                ? `Practice ${activeTrack} papers and synchronized Class 11–12 PCM/PCB board archives with step-by-step solutions and official marking schemes.`
+                : (
+                  <>
+                    Practice actual CBSE{enrolledClass ? ` ${enrolledClass}` : ''} exam papers with{' '}
+                    <strong className="text-[#16325C]">official step-by-step marking schemes</strong>, examiner tips, and common pitfalls so you know where every half-mark is earned.
+                  </>
+                )}
+            </p>
+
+            {/* Quick Uniform Metrics */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+              <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
+                <div className="text-lg font-extrabold text-[#16325C]">
+                  {activeTrack === 'JEE Mains' ? '75 Qs' : activeTrack === 'NEET UG' ? '180 Qs' : activeTrack === 'JEE Advanced' ? '54 Qs' : '100%'}
+                </div>
+                <div className="text-xs text-slate-600 font-medium">
+                  {activeTrack === 'JEE Mains' ? 'NTA Shift Pattern' : activeTrack === 'NEET UG' ? 'NMC PCB Pattern' : activeTrack === 'JEE Advanced' ? 'IIT Paper 1 & 2' : 'CBSE Step Marking'}
+                </div>
               </div>
-              <div className="text-xs text-slate-600 font-medium">
-                {enrolledClass === 'JEE Mains' ? 'Real NTA Shift Pattern' : enrolledClass === 'NEET UG' ? 'Full NMC PCB Pattern' : enrolledClass === 'JEE Advanced' ? 'Real IIT Paper 1 & 2' : 'CBSE Step Marking'}
+              <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
+                <div className="text-lg font-extrabold text-[#16325C]">{yearRangeLabel}</div>
+                <div className="text-xs text-slate-600 font-medium">
+                  {isCompetitiveTrack ? 'PYQs + Samples' : 'Synced Archive'}
+                </div>
+              </div>
+              <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
+                <div className="text-lg font-extrabold text-[#16325C]">
+                  {activeTrack === 'JEE Mains' ? '300 M' : activeTrack === 'NEET UG' ? '720 M' : activeTrack === 'JEE Advanced' ? '180 M' : '80/80'}
+                </div>
+                <div className="text-xs text-slate-600 font-medium">Standard Format</div>
+              </div>
+              <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
+                <div className="text-lg font-extrabold text-[#4A7B9D]">1-Click</div>
+                <div className="text-xs text-slate-600 font-medium">Print &amp; PDF Viewer</div>
               </div>
             </div>
-            <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
-              <div className="text-lg sm:text-xl font-extrabold text-[#16325C]">2021–2026</div>
-              <div className="text-xs text-slate-600 font-medium">
-                {enrolledClass === 'JEE Mains' || enrolledClass === 'NEET UG' || enrolledClass === 'JEE Advanced'
-                  ? 'PYQs + Official Samples'
-                  : 'Board Exam Archive'}
+          </div>
+
+          {/* Right Column: Vault Breakdown & Quick Practice Card */}
+          <div className="lg:col-span-4">
+            <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-[#16325C]">
+                  Vault Overview
+                </span>
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white border border-[#C9DAE6] text-[#16325C]">
+                  {vaultAccessStats.total} Papers
+                </span>
               </div>
-            </div>
-            <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
-              <div className="text-lg sm:text-xl font-extrabold text-emerald-700">
-                {enrolledClass === 'JEE Mains' ? '300 M' : enrolledClass === 'NEET UG' ? '720 M' : enrolledClass === 'JEE Advanced' ? '180 M' : '80/80'}
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedAccess(prev => prev === 'FREE' ? 'ALL' : 'FREE')}
+                  className={`text-left rounded-xl p-3 border transition-colors cursor-pointer ${
+                    selectedAccess === 'FREE'
+                      ? 'bg-[#16325C] border-[#16325C] text-white'
+                      : 'bg-white border-[#DCE5EC] hover:border-[#4A7B9D]'
+                  }`}
+                >
+                  <div className={`text-lg font-extrabold ${selectedAccess === 'FREE' ? 'text-white' : 'text-[#16325C]'}`}>
+                    {vaultAccessStats.free}
+                  </div>
+                  <div className={`text-xs font-semibold ${selectedAccess === 'FREE' ? 'text-white/80' : 'text-slate-600'}`}>
+                    Free Sample Papers
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedAccess(prev => prev === 'PRO' ? 'ALL' : 'PRO')}
+                  className={`text-left rounded-xl p-3 border transition-colors cursor-pointer ${
+                    selectedAccess === 'PRO'
+                      ? 'bg-[#16325C] border-[#16325C] text-white'
+                      : 'bg-white border-[#DCE5EC] hover:border-[#4A7B9D]'
+                  }`}
+                >
+                  <div className={`text-lg font-extrabold ${selectedAccess === 'PRO' ? 'text-white' : 'text-[#4A7B9D]'}`}>
+                    {vaultAccessStats.pro}
+                  </div>
+                  <div className={`text-xs font-semibold ${selectedAccess === 'PRO' ? 'text-white/80' : 'text-slate-600'}`}>
+                    PRO Vault Papers
+                  </div>
+                </button>
               </div>
-              <div className="text-xs text-slate-600 font-medium">Full Standard Format</div>
-            </div>
-            <div className="bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl p-3">
-              <div className="text-lg sm:text-xl font-extrabold text-[#4A7B9D]">1-Click</div>
-              <div className="text-xs text-slate-600 font-medium">Print & PDF Download</div>
+
+              <button
+                type="button"
+                disabled={!firstFreePaper}
+                onClick={() => firstFreePaper && handleOpenPaper(firstFreePaper)}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#16325C] hover:bg-[#0F2445] disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-2xs transition-colors cursor-pointer"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Start Free Practice Paper</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Filter and Search Bar */}
+      {/* Unified Filter and Search Toolbar */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#DCE5EC] shadow-xs space-y-4">
-        
-        {/* Class Filter Tabs */}
+
+        {/* Track Status / Guest Selector Row */}
         {enrolledClass ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-[#DCE5EC]">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-                <GraduationCap className="w-4 h-4 text-[#4A7B9D]" /> Enrolled Grade:
+                <GraduationCap className="w-4 h-4 text-[#4A7B9D]" /> Enrolled Track:
               </span>
-              <span className="inline-flex items-center gap-2 px-3 py-1 bg-[#EAF1F6] border border-[#C9DAE6] text-[#16325C] font-bold text-xs rounded-xl">
-                <span className="w-2 h-2 rounded-full bg-[#16325C]"></span>
-                {enrolledClass === 'JEE Mains' || enrolledClass === 'JEE Advanced' || enrolledClass === 'NEET UG'
-                  ? `${enrolledClass} (Official Synced)`
-                  : `${enrolledClass} (CBSE Curriculum)`}
+              <span className="inline-flex items-center gap-2 px-3 py-1 bg-[#EAF1F6] border border-[#C9DAE6] text-[#16325C] font-bold text-xs rounded-lg">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#16325C]" />
+                {isCompetitiveTrack ? `${enrolledClass} (Official Synced)` : `${enrolledClass} (CBSE Curriculum)`}
               </span>
               <span className="text-xs text-slate-500 font-medium hidden sm:inline">
-                Showing question papers tailored to your grade.
+                Showing papers tailored to your track
               </span>
             </div>
-            <div className="text-xs font-bold text-[#16325C] bg-[#EAF1F6] border border-[#C9DAE6] px-3 py-1 rounded-lg">
-              {filteredPapers.length} Papers Available
+            <div className="flex items-center gap-2">
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedSubject('ALL');
+                    setSelectedType('ALL');
+                    setSelectedYear('ALL');
+                    setSelectedAccess('ALL');
+                    setSearchQuery('');
+                  }}
+                  className="text-xs font-semibold text-[#4A7B9D] hover:text-[#16325C] px-2.5 py-1 rounded-lg hover:bg-[#F4F7FA] transition-colors cursor-pointer"
+                >
+                  Clear filters
+                </button>
+              )}
+              <div className="text-xs font-bold text-[#16325C] bg-[#EAF1F6] border border-[#C9DAE6] px-3 py-1 rounded-lg">
+                {filteredPapers.length} Papers Matching
+              </div>
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-100">
-            <span className="text-xs font-bold text-slate-500 mr-1 flex items-center gap-1.5">
-              <GraduationCap className="w-4 h-4 text-blue-600" /> Filter by Class:
-            </span>
-            {[
-              { id: 'ALL', label: 'All Classes' },
-              { id: 'Class 11', label: 'Class 11' },
-              { id: 'Class 12', label: 'Class 12' },
-              { id: 'Class 10', label: 'Class 10' },
-              { id: 'Class 9', label: 'Class 9' }
-            ].map(cls => (
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-[#DCE5EC]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-bold text-slate-500 mr-1 flex items-center gap-1.5">
+                <GraduationCap className="w-4 h-4 text-[#4A7B9D]" /> Track:
+              </span>
+              {[
+                { id: 'ALL', label: 'All Classes' },
+                { id: 'Class 9', label: 'Class 9' },
+                { id: 'Class 10', label: 'Class 10' },
+                { id: 'Class 11', label: 'Class 11' },
+                { id: 'Class 12', label: 'Class 12' },
+                { id: 'JEE Mains', label: 'JEE Mains' },
+                { id: 'NEET UG', label: 'NEET UG' },
+                { id: 'JEE Advanced', label: 'JEE Advanced' },
+              ].map(cls => (
+                <button
+                  key={cls.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedClass(cls.id);
+                    setSelectedSubject('ALL');
+                    setSelectedYear('ALL');
+                    setSelectedType('ALL');
+                    setSelectedAccess('ALL');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                    selectedClass === cls.id
+                      ? 'bg-[#16325C] text-white shadow-2xs'
+                      : 'bg-[#F4F7FA] text-slate-600 hover:bg-[#EAF1F6] hover:text-[#16325C]'
+                  }`}
+                >
+                  <span>{cls.label}</span>
+                  {(classPaperCounts[cls.id] || 0) > 0 && (
+                    <span className={`text-[10px] px-1.5 rounded-full font-bold ${
+                      selectedClass === cls.id ? 'bg-white/20 text-white' : 'bg-white text-slate-600 border border-[#DCE5EC]'
+                    }`}>
+                      {classPaperCounts[cls.id]}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+            {hasActiveFilters && (
               <button
-                key={cls.id}
+                type="button"
                 onClick={() => {
-                  setSelectedClass(cls.id);
                   setSelectedSubject('ALL');
+                  setSelectedType('ALL');
+                  setSelectedYear('ALL');
+                  setSelectedAccess('ALL');
+                  setSearchQuery('');
                 }}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                  selectedClass === cls.id
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
+                className="text-xs font-semibold text-[#4A7B9D] hover:text-[#16325C] px-2.5 py-1 rounded-lg hover:bg-[#F4F7FA] transition-colors cursor-pointer shrink-0"
               >
-                <span>{cls.label}</span>
-                {(classPaperCounts[cls.id] || 0) > 0 && (
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                    selectedClass === cls.id ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                  }`}>
-                    {classPaperCounts[cls.id]}
-                  </span>
-                )}
+                Clear filters
               </button>
-            ))}
+            )}
           </div>
         )}
 
-        {/* Top Search & Filter Bar */}
-        <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-          
-          {/* Search Input */}
+        {/* Search + Dynamic Year Filter Row */}
+        <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#4A7B9D] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by topic, concept, set code, or keyword (e.g. motion, vectors, friction)..."
-              className="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-slate-400"
+              placeholder={searchPlaceholder}
+              className="w-full pl-10 pr-16 py-2.5 text-sm bg-[#F4F7FA] border border-[#DCE5EC] rounded-xl focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#16325C]/15 focus:border-[#16325C] transition-all placeholder:text-slate-400 text-[#16325C]"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 hover:text-slate-600"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#4A7B9D] hover:text-[#16325C] cursor-pointer"
               >
                 Clear
               </button>
             )}
           </div>
 
-          {/* Quick Year Filter */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-            <span className="text-xs font-bold text-slate-500 flex items-center gap-1 mr-1">
-              <Filter className="w-3.5 h-3.5" /> Year:
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 shrink-0">
+            <span className="text-xs font-bold text-slate-500 flex items-center gap-1 mr-1 shrink-0">
+              <Filter className="w-3.5 h-3.5 text-[#4A7B9D]" /> Year:
             </span>
-            {((enrolledClass === 'JEE Mains' || enrolledClass === 'JEE Advanced' || enrolledClass === 'NEET UG')
-              ? (['ALL', '2026', '2025', '2024', '2023', '2022', '2021'] as const)
-              : (['ALL', '2024', '2023', '2022'] as const)
-            ).map(yr => (
+            {['ALL', ...archiveYears.map(String)].map(yr => (
               <button
                 key={yr}
+                type="button"
                 onClick={() => setSelectedYear(yr)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
                   selectedYear === yr
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-[#16325C] text-white shadow-2xs'
+                    : 'bg-[#F4F7FA] text-slate-600 hover:bg-[#EAF1F6] hover:text-[#16325C]'
                 }`}
               >
                 {yr === 'ALL' ? 'All Years' : yr}
               </button>
             ))}
           </div>
-
         </div>
 
-        {/* Second Filter Row: Subject & Paper Type */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
-          
-          {/* Subject Pills (Dynamic based on Class) */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-slate-400 mr-1">Subject:</span>
+        {/* Subject, Category & Access Filter Row (Unified Navy Theme) */}
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-3 border-t border-[#DCE5EC]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-bold text-slate-500 mr-1">Subject:</span>
             {classSubjects.map(sub => (
               <button
                 key={sub.id}
+                type="button"
                 onClick={() => setSelectedSubject(sub.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   selectedSubject === sub.id
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? 'bg-[#16325C] text-white shadow-2xs'
+                    : 'bg-[#F4F7FA] text-slate-600 hover:bg-[#EAF1F6] hover:text-[#16325C]'
                 }`}
               >
                 {sub.label}
@@ -575,273 +783,307 @@ export function PyqHubPage() {
             ))}
           </div>
 
-          {/* Paper Type Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-bold text-slate-400 mr-1">Category:</span>
-            {((enrolledClass === 'JEE Mains' || enrolledClass === 'JEE Advanced' || enrolledClass === 'NEET UG')
-              ? [
-                  { id: 'ALL', label: 'All Papers' },
-                  { id: 'COMPETITIVE_SAMPLE', label: 'Official Sample Papers' },
-                  ...(enrolledClass === 'JEE Advanced'
-                    ? [{ id: 'JEE_ADV_PAPER', label: 'IIT Paper 1 & 2' }]
-                    : enrolledClass === 'NEET UG'
-                    ? [{ id: 'NEET_PAPER', label: 'NEET Papers' }]
-                    : [{ id: 'JEE_SHIFT', label: 'Shift Archives' }]),
-                  { id: 'BOARD_EXAM', label: 'NCERT / Ref' },
-                ]
-              : [
-                  { id: 'ALL', label: 'All Papers' },
-                  { id: 'BOARD_EXAM', label: 'Board Exams' },
-                  { id: 'CBSE_SAMPLE', label: 'Official SQPs' },
-                  { id: 'PRE_BOARD', label: 'Pre-Boards' }
-                ]
-            ).map(pt => (
-              <button
-                key={pt.id}
-                onClick={() => setSelectedType(pt.id)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                  selectedType === pt.id
-                    ? 'bg-blue-100 text-blue-800 border border-blue-200'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                {pt.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-bold text-slate-500 mr-0.5">Category:</span>
+              {(isCompetitiveTrack
+                ? [
+                    { id: 'ALL', label: 'All Papers' },
+                    { id: 'COMPETITIVE_SAMPLE', label: 'Official Samples' },
+                    ...(activeTrack === 'JEE Advanced'
+                      ? [{ id: 'JEE_ADV_PAPER', label: 'IIT Paper 1 & 2' }]
+                      : activeTrack === 'NEET UG'
+                      ? [{ id: 'NEET_PAPER', label: 'NEET Papers' }]
+                      : [{ id: 'JEE_SHIFT', label: 'Shift Archives' }]),
+                    { id: 'BOARD_EXAM', label: 'NCERT / Ref' },
+                  ]
+                : [
+                    { id: 'ALL', label: 'All Papers' },
+                    { id: 'BOARD_EXAM', label: 'Board Exams' },
+                    { id: 'CBSE_SAMPLE', label: 'Official SQPs' },
+                    { id: 'PRE_BOARD', label: 'Pre-Boards' },
+                  ]
+              ).map(pt => (
+                <button
+                  key={pt.id}
+                  type="button"
+                  onClick={() => setSelectedType(pt.id)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    selectedType === pt.id
+                      ? 'bg-[#EAF1F6] text-[#16325C] border border-[#8DB4C9]'
+                      : 'text-slate-600 hover:bg-[#F4F7FA] hover:text-[#16325C]'
+                  }`}
+                >
+                  {pt.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Access Filter */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-bold text-slate-500">Access:</span>
+              <div className="flex items-center gap-1 bg-[#F4F7FA] p-1 rounded-xl border border-[#DCE5EC]">
+              {([
+                { id: 'ALL', label: 'All' },
+                { id: 'FREE', label: 'Free' },
+                { id: 'PRO', label: 'PRO' },
+              ] as const).map(acc => (
+                <button
+                  key={acc.id}
+                  type="button"
+                  onClick={() => setSelectedAccess(acc.id)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    selectedAccess === acc.id
+                      ? 'bg-[#16325C] text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-[#16325C]'
+                  }`}
+                >
+                  {acc.label}
+                </button>
+              ))}
+              </div>
+            </div>
           </div>
-
         </div>
-
       </div>
 
       {/* Papers Grid */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-blue-600" />
-            Available Question Papers ({filteredPapers.length})
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-extrabold text-[#16325C] flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-[#4A7B9D]" />
+            <span>Available Question Papers ({filteredPapers.length})</span>
           </h2>
           <span className="text-xs text-slate-500 font-medium">
-            {enrolledClass === 'JEE Mains' || enrolledClass === 'NEET UG' || enrolledClass === 'JEE Advanced'
-              ? `Showing verified ${enrolledClass} papers & official pattern samples`
-              : 'Showing all verified CBSE question papers'}
+            Showing {displayedPapers.length} of {filteredPapers.length}{' '}
+            {isCompetitiveTrack ? `verified ${activeTrack} papers` : 'verified CBSE papers'}
           </span>
         </div>
 
-        {loadingPapers ? (
-          <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-slate-200 gap-3">
+        {loadingPapers && allPapers.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-[#DCE5EC] gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-[#16325C]" />
             <p className="text-xs font-semibold text-slate-500">Loading verified question papers...</p>
           </div>
         ) : filteredPapers.length === 0 ? (
-          <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 space-y-3">
-            <FileText className="w-10 h-10 text-slate-300 mx-auto" />
-            <h3 className="text-base font-bold text-slate-800">No question papers found</h3>
+          <div className="bg-white rounded-2xl p-12 text-center border border-[#DCE5EC] space-y-3">
+            <FileText className="w-10 h-10 text-[#8DB4C9] mx-auto" />
+            <h3 className="text-base font-bold text-[#16325C]">No question papers match these filters</h3>
             <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto">
-              Try adjusting your search query or subject filters to find matching question papers.
+              Try clearing your search query or switching your year, subject, or access filters.
             </p>
             <button
-              onClick={() => { setSelectedSubject('ALL'); setSelectedType('ALL'); setSelectedYear('ALL'); setSearchQuery(''); }}
-              className="px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-xs font-bold hover:bg-blue-100 transition-colors"
+              type="button"
+              onClick={() => {
+                setSelectedSubject('ALL');
+                setSelectedType('ALL');
+                setSelectedYear('ALL');
+                setSelectedAccess('ALL');
+                setSearchQuery('');
+              }}
+              className="px-4 py-2 bg-[#16325C] hover:bg-[#0F2445] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
             >
               Reset All Filters
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredPapers.map((paper) => {
-              const isLocked = !paper.isFree && !isPremium;
-              return (
-                <div
-                  key={paper.id}
-                  onClick={() => handleOpenPaper(paper)}
-                  className={`group relative bg-white rounded-2xl border transition-all duration-200 overflow-hidden cursor-pointer flex flex-col justify-between ${
-                    isLocked 
-                      ? 'border-amber-200/90 hover:border-amber-400 hover:shadow-md'
-                      : 'border-slate-200 hover:border-blue-400 hover:shadow-lg'
-                  }`}
-                >
-                  {/* Top Color Accent Strip */}
-                  <div className={`h-1.5 w-full ${
-                    paper.subject === 'Physics'
-                      ? 'bg-gradient-to-r from-indigo-500 to-violet-600'
-                      : paper.subject === 'Chemistry'
-                        ? 'bg-gradient-to-r from-amber-500 to-orange-600'
-                        : paper.subject === 'Biology'
-                          ? 'bg-gradient-to-r from-emerald-500 to-teal-600'
-                          : paper.subject === 'Mathematics'
-                            ? 'bg-gradient-to-r from-blue-600 to-indigo-600'
-                            : paper.subject === 'Hindi'
-                              ? 'bg-gradient-to-r from-orange-500 to-amber-600'
-                              : 'bg-gradient-to-r from-cyan-500 to-blue-500'
-                  }`} />
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {displayedPapers.map((paper) => {
+                const isLocked = !paper.isFree && !isPremium;
+                return (
+                  <div
+                    key={paper.id}
+                    onClick={() => handleOpenPaper(paper)}
+                    className={`group bg-white rounded-2xl border transition-all duration-200 overflow-hidden cursor-pointer flex flex-col justify-between ${
+                      isLocked
+                        ? 'border-[#DCE5EC] hover:border-[#8DB4C9] hover:shadow-md'
+                        : 'border-[#C9DAE6] hover:border-[#16325C] hover:shadow-md'
+                    }`}
+                  >
+                    {/* Crisp Unified Top Hairline */}
+                    <div className={`h-1 w-full ${isLocked ? 'bg-[#DCE5EC]' : 'bg-[#16325C]'}`} />
 
-                  {/* Card Main Body */}
-                  <div className="p-5 space-y-4">
-                    
-                    {/* Header Badges */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                          {paper.targetClass || 'Class 10'}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-100 text-slate-700">
-                          {paper.subject}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                          Year {paper.year}
-                        </span>
-                        {paper.paperCode && (
-                          <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-50 text-slate-500 border border-slate-200">
-                            Code {paper.paperCode}
+                    {/* Card Main Body */}
+                    <div className="p-5 space-y-3.5 flex-1">
+                      {/* Header Badges */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6]">
+                            {paper.subject}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#F4F7FA] text-slate-600 border border-[#DCE5EC]">
+                            {paper.year}
+                          </span>
+                          {paper.paperCode && (
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white text-slate-500 border border-[#DCE5EC]">
+                              Set {paper.paperCode}
+                            </span>
+                          )}
+                          {paper.pdfUrl && (
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
+                              <FileText className="w-3 h-3 text-emerald-600" />
+                              PDF
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Free or PRO Badge */}
+                        {paper.isFree ? (
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1 shrink-0">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                            FREE
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6] inline-flex items-center gap-1 shrink-0">
+                            <Crown className="w-3 h-3 text-amber-500" />
+                            PRO
                           </span>
                         )}
-                        {paper.pdfUrl && (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
-                            <FileText className="w-3 h-3 text-emerald-600" />
-                            Official PDF
-                          </span>
-                        )}
                       </div>
 
-                      {/* Free or PRO Badge */}
-                      {paper.isFree ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 shrink-0">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          FREE
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1 shrink-0">
-                          <Crown className="w-3 h-3 text-amber-600" />
-                          PRO
-                        </span>
-                      )}
-                    </div>
+                      {/* Paper Title */}
+                      <h3 className="text-[15px] font-bold text-[#16325C] group-hover:text-[#4A7B9D] transition-colors line-clamp-2 leading-snug">
+                        {paper.title}
+                      </h3>
 
-                    {/* Paper Title */}
-                    <h3 className="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-2">
-                      {paper.title}
-                    </h3>
+                      {/* Exam Specs */}
+                      <div className="grid grid-cols-3 gap-2 py-2.5 px-3 bg-[#F4F7FA] rounded-xl text-center border border-[#DCE5EC]">
+                        <div>
+                          <div className="text-[10px] uppercase tracking-wide font-bold text-slate-400">Marks</div>
+                          <div className="text-xs font-extrabold text-[#16325C] mt-0.5">{paper.totalMarks} M</div>
+                        </div>
+                        <div className="border-x border-[#DCE5EC]">
+                          <div className="text-[10px] uppercase tracking-wide font-bold text-slate-400">Duration</div>
+                          <div className="text-xs font-extrabold text-[#16325C] mt-0.5">{formatPaperDuration(paper.durationMins)}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] uppercase tracking-wide font-bold text-slate-400">Questions</div>
+                          <div className="text-xs font-extrabold text-[#16325C] mt-0.5">
+                            {paper.totalQuestions > 0 ? `${paper.totalQuestions} Qs` : (paper.pdfUrl ? 'Official PDF' : 'Full Paper')}
+                          </div>
+                        </div>
+                      </div>
 
-                    {/* Exam Specs */}
-                    <div className="grid grid-cols-3 gap-2 py-2 px-3 bg-slate-50 rounded-xl text-center border border-slate-100">
-                      <div>
-                        <div className="text-[10px] uppercase font-bold text-slate-400">Marks</div>
-                        <div className="text-xs font-black text-slate-800">{paper.totalMarks} M</div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] uppercase font-bold text-slate-400">Duration</div>
-                        <div className="text-xs font-black text-slate-800">{formatPaperDuration(paper.durationMins)}</div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] uppercase font-bold text-slate-400">Questions</div>
-                        <div className="text-xs font-black text-slate-800">
-                          {paper.totalQuestions > 0 ? `${paper.totalQuestions} Qs` : (paper.pdfUrl ? 'Official PDF' : 'Full Paper')}
+                      {/* Concise Pattern & Marking Summary */}
+                      <div className="space-y-1 pt-0.5">
+                        <div className="flex items-center gap-1.5 text-xs text-slate-700 font-medium">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#4A7B9D] shrink-0" />
+                          <span className="truncate">{getPaperPatternBullet(paper)}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                          <Sparkles className="w-3.5 h-3.5 text-[#4A7B9D] shrink-0" />
+                          <span>Step marking scheme &amp; examiner notes included</span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Features list */}
-                    <ul className="text-xs text-slate-600 space-y-1.5 font-medium">
-                      <li className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                        Full Step-by-Step Marking Scheme
-                      </li>
-                      <li className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                        Examiner Golden Tips & Common Traps
-                      </li>
-                      <li className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-purple-500 shrink-0" />
-                        {getPaperPatternBullet(paper)}
-                      </li>
-                    </ul>
-
-                  </div>
-
-                  {/* Card Bottom CTA */}
-                  <div className="p-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-2">
-                    {isLocked ? (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPaywallOpen(true);
-                        }}
-                        className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-xs hover:from-amber-600 hover:to-orange-600 shadow-sm flex items-center justify-center gap-2 transition-all"
-                      >
-                        <Lock className="w-3.5 h-3.5" />
-                        Unlock 5-Year Vault with PRO
-                      </button>
-                    ) : (
-                      <>
+                    {/* Card Bottom CTA */}
+                    <div className="px-5 py-3.5 bg-[#F4F7FA]/70 border-t border-[#DCE5EC] flex items-center justify-between gap-2">
+                      {isLocked ? (
                         <button
-                          onClick={() => handleOpenPaper(paper)}
-                          className="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all"
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPaywallOpen(true);
+                          }}
+                          className="w-full py-2 px-3 rounded-xl bg-[#EAF1F6] hover:bg-[#16325C] text-[#16325C] hover:text-white border border-[#C9DAE6] font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
                         >
-                          {paper.pdfUrl ? 'View Paper & PDF' : 'View Solutions'}
-                          <ChevronRight className="w-3.5 h-3.5" />
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>Unlock with PrepLens PRO</span>
                         </button>
-                        {paper.pdfUrl && (
-                          <a
-                            href={paper.pdfUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            download
-                            className="py-2 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center gap-1 transition-all"
-                            title="Download PDF"
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenPaper(paper);
+                            }}
+                            className="flex-1 py-2 px-3 rounded-xl bg-[#16325C] hover:bg-[#0F2445] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
                           >
-                            <Download className="w-3.5 h-3.5 text-emerald-600" />
-                          </a>
-                        )}
-                        <button
-                          onClick={(e) => handleQuickPrint(e, paper)}
-                          className="py-2 px-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1 transition-all"
-                          title="Print / Save PDF"
-                        >
-                          <Printer className="w-3.5 h-3.5 text-slate-500" />
-                        </button>
-                      </>
-                    )}
+                            <span>{paper.pdfUrl ? 'View Paper & PDF' : 'View Solutions'}</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                          {paper.pdfUrl && (
+                            <a
+                              href={paper.pdfUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              download
+                              className="py-2 px-2.5 rounded-xl bg-white hover:bg-[#EAF1F6] text-[#16325C] border border-[#DCE5EC] text-xs font-semibold flex items-center gap-1 transition-colors"
+                              title="Download PDF"
+                            >
+                              <Download className="w-3.5 h-3.5 text-[#4A7B9D]" />
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => handleQuickPrint(e, paper)}
+                            className="py-2 px-2.5 rounded-xl bg-white hover:bg-[#EAF1F6] text-[#16325C] border border-[#DCE5EC] text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                            title="Print / Save PDF"
+                          >
+                            <Printer className="w-3.5 h-3.5 text-[#4A7B9D]" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
+                );
+              })}
+            </div>
 
-                </div>
-              );
-            })}
-          </div>
+            {/* Clean Batch Load Controls */}
+            {filteredPapers.length > displayedPapers.length && (
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(prev => prev + 18)}
+                  className="px-5 py-2.5 rounded-xl bg-[#16325C] hover:bg-[#0F2445] text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer"
+                >
+                  Load More Papers ({filteredPapers.length - displayedPapers.length} remaining)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(filteredPapers.length)}
+                  className="px-4 py-2.5 rounded-xl bg-white hover:bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6] text-xs font-bold transition-colors cursor-pointer"
+                >
+                  Show All {filteredPapers.length}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
 
-      {/* Topper's Exam Strategy Callout */}
-      <div className="bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border border-amber-200 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      {/* Cohesive Brand Navy Strategy Callout */}
+      <div className="bg-[#16325C] border border-[#0F2445] rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 text-white shadow-xs">
         <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-900 uppercase tracking-wider">
-            <Flame className="w-4 h-4 text-orange-600" />
-            {enrolledClass === 'JEE Mains' || enrolledClass === 'NEET UG' || enrolledClass === 'JEE Advanced'
-              ? `${enrolledClass} High-Yield PYQ Strategy`
-              : 'CBSE 80/20 Board Strategy'}
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white/10 border border-white/15 text-[11px] font-bold text-[#8DB4C9] uppercase tracking-wider">
+            <Sparkles className="w-3.5 h-3.5" />
+            {isCompetitiveTrack ? `${activeTrack} High-Yield PYQ Strategy` : 'CBSE 80/20 Board Strategy'}
           </div>
-          <h3 className="text-xl sm:text-2xl font-black text-amber-950">
-            Why solving last 5 years' full papers boosts rank & score:
+          <h3 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+            Why solving past full papers locks in top scores
           </h3>
-          <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-            {enrolledClass === 'JEE Mains' || enrolledClass === 'NEET UG' || enrolledClass === 'JEE Advanced'
-              ? `Practicing full-length official ${enrolledClass} papers builds stamina, exposes exact negative-marking traps, and locks in core archetypes that repeat across shifts.`
-              : 'Over 75% of CBSE Board questions repeat standard problem archetypes with just different numerical values. Mastering official marking schemes protects every half-mark.'}
+          <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            {isCompetitiveTrack
+              ? `Practicing full-length official ${activeTrack} papers builds exam stamina, exposes negative-marking traps, and reinforces recurring high-weightage archetypes.`
+              : 'Over 75% of CBSE Board questions repeat core problem archetypes with fresh numericals. Mastering step-marking rubrics protects every half-mark.'}
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => {
-            const firstFree = filteredPapers.find(p => p.isFree) || allPapers.find(p => p.isFree);
-            if (firstFree) handleOpenPaper(firstFree);
+            if (firstFreePaper) handleOpenPaper(firstFreePaper);
           }}
-          className="shrink-0 px-6 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-black hover:bg-slate-800 transition-all shadow-md shadow-slate-900/10 flex items-center gap-2"
+          disabled={!firstFreePaper}
+          className="shrink-0 px-5 py-3 rounded-xl bg-white hover:bg-[#EAF1F6] text-[#16325C] text-xs sm:text-sm font-extrabold transition-colors shadow-xs flex items-center gap-2 cursor-pointer"
         >
-          <BookOpen className="w-4 h-4 text-amber-400" />
-          {enrolledClass === 'JEE Mains' || enrolledClass === 'NEET UG' || enrolledClass === 'JEE Advanced'
-            ? `Solve Full ${enrolledClass} Paper Now`
-            : 'Solve Model Paper Now'}
+          <BookOpen className="w-4 h-4 text-[#4A7B9D]" />
+          <span>{isCompetitiveTrack ? `Solve ${activeTrack} Paper Now` : 'Solve Free Model Paper'}</span>
         </button>
       </div>
 
@@ -860,7 +1102,7 @@ export function PyqHubPage() {
         isOpen={paywallOpen}
         onClose={() => setPaywallOpen(false)}
         featureName="5-Year PYQ Solution Vault & Marking Schemes"
-        featureDescription="Unlock the complete 5-Year past board examination papers with step-by-step examiner scoring keys, CBSE top-ranker answer analysis, and unlimited PDF print downloads."
+        featureDescription="Unlock the complete archive of past examination papers with step-by-step examiner scoring keys, top-ranker answer analysis, and unlimited PDF print downloads."
       />
 
     </div>

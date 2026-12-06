@@ -10,6 +10,7 @@ import {
   syncLearnSubscriptionStorage,
 } from '../../../lib/learn-api';
 import { toast } from 'sonner';
+import { DetailStudySkeleton } from '@/components/ui/PageSkeletons';
 import { TopicAiNotesView } from '../../../components/learn/TopicAiNotesView';
 import { findTopicMetadata } from '../../../data/curriculumData';
 
@@ -1744,9 +1745,7 @@ export function TopicStudyPage() {
         {/* Content */}
         <div className="p-4 sm:p-6 min-h-[480px]">
           {loading ? (
-            <div className="flex items-center justify-center h-64">
-              <Loader2 className="w-8 h-8 animate-spin text-[#16325C]" />
-            </div>
+            <DetailStudySkeleton />
           ) : (
             <>
               {/* VIDEO TAB */}

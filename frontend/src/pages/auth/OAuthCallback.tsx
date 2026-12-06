@@ -1,83 +1,125 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { LoadingOverlay } from '@/components/layout/LoadingOverlay';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { XCircle } from 'lucide-react';
-import { AuthLayout } from '@/layouts/AuthLayout';
-import { useAuth } from '@/features/auth/hooks/useAuth';
+import { useState, useEffect } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { LoadingOverlay } from "@/components/layout/LoadingOverlay";
+import { Button } from "@/components/ui/button";
+import { XCircle } from "lucide-react";
+import { AuthLayout } from "@/layouts/AuthLayout";
+import {
+  clearAllAuthSessionStorage,
+  learnApi,
+  resolveLearnSubscriptionStatus,
+  syncLearnSubscriptionStorage,
+} from "@/lib/learn-api";
+import { getStreakData } from "@/lib/lockerStorage";
 
 export function OAuthCallback() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { login } = useAuth(); // We'll just mock logging them in using the auth context
-  
-  const [error, setError] = useState('');
+
+  const portal = searchParams.get("portal") === "learn" ? "student" : "developer";
+  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const handleOAuthCallback = async () => {
-      const token = searchParams.get('token');
-      const errorParam = searchParams.get('error');
+    let cancelled = false;
+    const token = searchParams.get("token");
+    const errorParam = searchParams.get("error");
+    const isLearnPortal = searchParams.get("portal") === "learn";
 
-      if (errorParam) {
-        setIsLoading(false);
-        setError(`Authentication failed: ${errorParam}`);
-        return;
-      }
+    if (errorParam) {
+      setIsLoading(false);
+      setError(`Authentication failed: ${errorParam}`);
+      return;
+    }
 
-      if (!token) {
-        setIsLoading(false);
-        setError('No authorization token found in the request.');
-        return;
-      }
+    if (!token) {
+      setIsLoading(false);
+      setError("No authorization token found in the request.");
+      return;
+    }
 
+    const completeLogin = async () => {
       try {
-        localStorage.setItem('preplens_access_token', token);
-        
-        // Force a page reload to '/dashboard' so AuthProvider picks up the new token
-        window.location.href = '/dashboard';
+        clearAllAuthSessionStorage();
+
+        if (isLearnPortal) {
+          localStorage.setItem("learn_token", token);
+          try {
+            const response = await learnApi.get("/auth/me", {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            const { examGoal, fullName, email } = response.data || {};
+            if (examGoal) localStorage.setItem("learn_exam_goal", examGoal);
+            syncLearnSubscriptionStorage(resolveLearnSubscriptionStatus(response.data));
+            if (fullName) localStorage.setItem("learn_user_name", fullName);
+            if (email) localStorage.setItem("learn_user_email", email);
+          } catch {
+            // Even if profile hydration lags, learn_token is valid for protected routes
+          }
+
+          const freshStreak = getStreakData();
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("preplens_streak_updated", { detail: freshStreak }));
+          }
+
+          if (!cancelled) {
+            window.location.href = "/learn/plan";
+          }
+          return;
+        }
+
+        localStorage.setItem("preplens_access_token", token);
+        if (!cancelled) {
+          window.location.href = "/dashboard";
+        }
       } catch {
-        setIsLoading(false);
-        setError('Failed to authenticate with provider. Please try again.');
+        if (!cancelled) {
+          setIsLoading(false);
+          setError("Failed to authenticate with provider. Please try again.");
+        }
       }
     };
 
-    handleOAuthCallback();
-  }, [searchParams, navigate, login]);
+    completeLogin();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams]);
 
   if (isLoading) {
-    return <LoadingOverlay message="Authenticating..." fullscreen />;
+    return <LoadingOverlay message="Completing sign-in..." fullscreen />;
   }
 
   return (
-    <AuthLayout>
-      <Card className="w-full max-w-md mx-auto bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/75 border-muted/60 shadow-xl text-center">
-        <CardHeader className="space-y-2 pb-4">
-          <div className="flex justify-center mb-4">
-            <div className="flex items-center justify-center mb-2">
-              <XCircle className="h-12 w-12 text-destructive" strokeWidth={1.5} />
-            </div>
-          </div>
-          <CardTitle className="text-2xl font-bold tracking-tight">Authentication Failed</CardTitle>
-          <CardDescription className="text-muted-foreground text-base">
-            {error || 'An unexpected error occurred during authentication.'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button onClick={() => navigate('/login')} className="w-full">
-            Back to Login
-          </Button>
-        </CardContent>
-        <CardFooter className="flex justify-center border-t border-muted/50 p-6">
-          <p className="text-sm text-muted-foreground">
-            Having trouble?{' '}
-            <a href="/support" className="font-medium text-primary hover:underline">
-              Contact Support
-            </a>
+    <AuthLayout portal={portal}>
+      <div className="space-y-4 text-center">
+        <div className="flex justify-center">
+          <XCircle className="h-11 w-11 text-destructive" strokeWidth={1.5} />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold text-[#16325C] tracking-tight mb-1">
+            Authentication Failed
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600">
+            {error || "An unexpected error occurred during authentication."}
           </p>
-        </CardFooter>
-      </Card>
+        </div>
+
+        <Button
+          onClick={() => navigate(portal === "student" ? "/learn/login" : "/login")}
+          className="w-full h-11 rounded-full font-bold text-sm bg-brand-coral hover:bg-[#e55d4b] text-white shadow-[0_8px_20px_rgba(240,110,93,0.28)] cursor-pointer transition-all"
+        >
+          {portal === "student" ? "Back to Student Login" : "Back to Developer Login"}
+        </Button>
+
+        <p className="text-center text-xs text-slate-500 pt-1">
+          Having trouble?{" "}
+          <Link to="/faq" className="font-bold text-[#16325C] hover:text-brand-coral hover:underline">
+            Visit Support &amp; FAQ
+          </Link>
+        </p>
+      </div>
     </AuthLayout>
   );
 }

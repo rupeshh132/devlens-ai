@@ -71,15 +71,13 @@ export function DashboardLayout() {
   
   return (
     <ErrorBoundary>
-      <div className="flex min-h-screen w-full bg-background relative">
+      <div className="flex h-screen w-full bg-background relative overflow-hidden">
         
-        <div className="flex flex-1 flex-col">
+        <div className="flex flex-1 flex-col min-w-0 min-h-0">
           <Navbar>
-            <div className="flex items-center gap-2 px-4">
-              <NavbarBrand>
-                <Logo size="md" hideTextOnMobile={true} />
-              </NavbarBrand>
-            </div>
+            <NavbarBrand>
+              <Logo size="md" hideTextOnMobile={true} />
+            </NavbarBrand>
             <NavbarActions>
               <Link
                 to="/dev-pricing"
@@ -122,8 +120,8 @@ export function DashboardLayout() {
             </NavbarActions>
           </Navbar>
           
-          <ContentArea scrollable className="p-6 md:p-8 lg:px-14 lg:py-10">
-            <div className="max-w-6xl mx-auto w-full pb-28">
+          <ContentArea scrollable className="px-3 sm:px-4 py-4 sm:py-5">
+            <div className="w-full pb-28">
               <Outlet />
             </div>
           </ContentArea>

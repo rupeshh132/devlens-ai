@@ -10,16 +10,33 @@ export interface InterviewSession {
 export interface InterviewSessionData {
   questions: InterviewQuestion[];
   isTemplateFallback?: boolean;
+  source?: string;
+  mode?: 'ROLE' | 'DSA' | string;
+  roundFocus?: string;
+  difficultyFilter?: string;
+  practiceSet?: number;
 }
 
 export interface InterviewQuestion {
+  id?: string;
+  title?: string;
   question: string;
   expectedAnswer: string;
   difficulty: 'Easy' | 'Medium' | 'Hard';
+  round?: string;
+  hint?: string;
+  starterJava?: string;
+  starterPython?: string;
+  starterJs?: string;
 }
 
 export interface InterviewRequest {
+  mode?: 'ROLE' | 'DSA';
   targetRole: string;
+  questionCount?: number;
+  roundFocus?: string;
+  difficultyFilter?: string;
+  practiceSet?: number | null;
 }
 
 export interface AnswerItem {

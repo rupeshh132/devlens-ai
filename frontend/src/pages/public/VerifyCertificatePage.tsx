@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { api } from '@/lib/api';
-import { ShieldCheck, XCircle, Award, ExternalLink, Calendar, Briefcase, GraduationCap, Loader2 } from 'lucide-react';
+import { ShieldCheck, XCircle, Award, ExternalLink, Calendar, Briefcase, GraduationCap } from 'lucide-react';
+import { DetailStudySkeleton } from '@/components/ui/PageSkeletons';
 
 interface VerificationPayload {
   id: string;
@@ -39,11 +40,7 @@ export function VerifyCertificatePage() {
   }, [id]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <DetailStudySkeleton fullscreen />;
   }
 
   if (notFound || !data || !data.verified) {

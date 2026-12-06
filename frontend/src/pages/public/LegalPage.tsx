@@ -1,87 +1,175 @@
-import { PublicLayout } from "@/layouts/PublicLayout"
-import ReactMarkdown from "react-markdown"
+import { Link } from "react-router-dom";
+import ReactMarkdown from "react-markdown";
+import { PublicLayout } from "@/layouts/PublicLayout";
+import { cn } from "@/lib/utils";
+
+const OFFICIAL_CONTACT_EMAIL = "preplens.in@gmail.com";
+
+const POLICY_TABS = [
+  { title: "Privacy Policy", label: "Privacy Policy", to: "/privacy" },
+  { title: "Terms of Service", label: "Terms & Conditions", to: "/terms" },
+  { title: "Refund & Cancellation Policy", label: "Refund Policy", to: "/refund" },
+  { title: "Disclaimer", label: "Disclaimer", to: "/disclaimer" },
+  { title: "Cookie Policy", label: "Cookie Policy", to: "/cookies" },
+];
 
 const privacyContent = `
 # Privacy Policy
 
-**Effective Date: ${new Date().toISOString().split('T')[0]}**
+**Effective Date: ${new Date().toISOString().split("T")[0]}**
 
-Your privacy is important to us. It is PrepLens's policy to respect your privacy regarding any information we may collect from you across our website, [https://preplens.in](https://preplens.in), and other sites we own and operate.
+Your privacy is important to us. It is PrepLens's policy to respect your privacy regarding any information we may collect from you across our website, [https://preplens.in](https://preplens.in), including both **PrepLens Learn** (Student Portal) and the **PrepLens Developer Suite**.
 
 ## 1. Information We Collect
 
-### Log Data
-When you visit our website, our servers may automatically log the standard data provided by your web browser. It may include your computer’s Internet Protocol (IP) address, your browser type and version, the pages you visit, the time and date of your visit, the time spent on each page, and other details.
+### Account & Profile Information
+When you register for PrepLens Learn or the Developer Suite, we may collect:
+- Name and email address (via email/OTP or Google/GitHub OAuth)
+- Academic target class or exam goal (e.g., Class 9–12, NEET UG, JEE)
+- Optional phone/WhatsApp number for study plan reminders and support
 
-### Personal Information
-We may ask for personal information, such as your:
-- Name
-- Email
-- GitHub Profile Data (when connecting via OAuth)
+### GitHub Repository Analysis (Transient Processing)
+When developers connect GitHub over OAuth for repository audits, PrepLens inspects code modularity and architecture **transiently in-memory**. We do not permanently store proprietary source code or use your private repositories to train external AI models.
 
-## 2. Security
+### Usage & Learning Progress Data
+We store quiz attempts, Mistake Locker items, streaks, leaderboard XP, and track completion progress strictly to power your personal study experience.
 
-We take security seriously and use industry-standard practices to protect your data. However, be aware that no method of transmission over the internet, or method of electronic storage is 100% secure.
+## 2. Payments & Security
+All paid passes and Career Track enrollments are processed securely via **Razorpay**. PrepLens does not store full card numbers or UPI PINs on our servers.
 
 ## 3. Contact Us
-If you have any questions about how we handle user data and personal information, feel free to contact us at support@preplens.in.
-`
+If you have any questions regarding privacy or wish to request data deletion, please email us at [${OFFICIAL_CONTACT_EMAIL}](mailto:${OFFICIAL_CONTACT_EMAIL}).
+`;
 
 const termsContent = `
-# Terms of Service
+# Terms & Conditions
 
-**Effective Date: ${new Date().toISOString().split('T')[0]}**
+**Effective Date: ${new Date().toISOString().split("T")[0]}**
 
-## 1. Terms
+By accessing [https://preplens.in](https://preplens.in), you agree to be bound by these Terms & Conditions and all applicable laws of India.
 
-By accessing the website at [https://preplens.in](https://preplens.in), you are agreeing to be bound by these terms of service, all applicable laws and regulations, and agree that you are responsible for compliance with any applicable local laws.
+## 1. Dual-Wing Platform Access
+- **PrepLens Learn** provides structured CBSE/NCERT chapters, Smart PYQs, mock tests, Mistake Locker drills, and study plans for students.
+- **Developer Suite** provides GitHub code audits, ATS resume matching, AI technical interviews, and 12 mentored Career Tracks.
 
-## 2. Use License
+## 2. Acceptable Use & Account Integrity
+- Accounts are for individual learner use only; sharing paid accounts, scraping question banks, or automating leaderboard XP via bots is strictly prohibited.
+- Verified leaderboard cash prizes (₹2,100 / ₹1,100 / ₹500) are subject to fair-play verification and active Premium eligibility rules.
 
-Permission is granted to temporarily download one copy of the materials (information or software) on PrepLens's website for personal, non-commercial transitory viewing only.
+## 3. Capstone Review & Certificates
+Developer Virtual Internship certificates require genuine capstone repository submissions. Admin reviewers provide actionable feedback within 48 hours and reserve the right to reject plagiarized or incomplete submissions until corrected.
 
-## 3. Disclaimer
+## 4. Contact
+For account, billing, or compliance inquiries, reach out to [${OFFICIAL_CONTACT_EMAIL}](mailto:${OFFICIAL_CONTACT_EMAIL}).
+`;
 
-The materials on PrepLens's website are provided on an 'as is' basis. PrepLens makes no warranties, expressed or implied, and hereby disclaims and negates all other warranties including, without limitation, implied warranties or conditions of merchantability, fitness for a particular purpose, or non-infringement of intellectual property or other violation of rights.
+const refundContent = `
+# Refund & Cancellation Policy
 
-## 4. Limitations
+**Effective Date: ${new Date().toISOString().split("T")[0]}**
 
-In no event shall PrepLens or its suppliers be liable for any damages (including, without limitation, damages for loss of data or profit, or due to business interruption) arising out of the use or inability to use the materials on PrepLens's website.
-`
+PrepLens offers free guest exploration and free tier access across both portals so learners can evaluate the platform thoroughly before purchasing any paid plan.
+
+## 1. Paid Plans Covered
+- **Student Annual Passes** (PrepLens Learn — ₹999 to ₹1,499 per academic year)
+- **Developer Career Tracks** (₹999 per individual track)
+- **Developer Pro Membership** (₹499/month or ₹3,999/year)
+
+## 2. Eligibility for Refunds
+Because digital study materials, Smart PYQ vaults, AI credits, and track modules unlock immediately upon payment, purchases are generally non-refundable once accessed. However, **full refunds are issued** in the following verified cases:
+1. **Duplicate Payment / Accidental Double Charge**: Automatic or verified refund of the duplicate transaction.
+2. **Failed Provisioning / Technical Defect**: If payment was deducted via Razorpay and access was not activated or a blocking platform defect cannot be resolved by our support team within 48 hours of reporting.
+3. **Unaccessed Cancellation Request**: Requests raised within **48 hours of purchase** where paid modules, mock tests, or AI audits have not been consumed.
+
+## 3. Subscription Cancellation
+Monthly or annual plans do not auto-trap users with hidden cancellation fees. You may request cancellation anytime before renewal by writing to [${OFFICIAL_CONTACT_EMAIL}](mailto:${OFFICIAL_CONTACT_EMAIL}).
+
+## 4. Refund Processing Timeline
+Approved refunds are processed back to the original UPI/card/bank source via Razorpay within **5–7 business days**. To request a review, email your registered account email and Razorpay Payment ID to [${OFFICIAL_CONTACT_EMAIL}](mailto:${OFFICIAL_CONTACT_EMAIL}).
+`;
+
+const disclaimerContent = `
+# Disclaimer
+
+**Effective Date: ${new Date().toISOString().split("T")[0]}**
+
+## 1. Educational Purpose & Official Examination Bodies
+PrepLens Learn is an independent digital learning platform. **PrepLens is not affiliated with, endorsed by, or officially connected to CBSE, NCERT, NTA (National Testing Agency), NMC, or any IIT/AIIMS institution.** Previous Year Questions (PYQs), marking schemes, and syllabus maps are compiled strictly for educational practice and exam preparation.
+
+## 2. Results, Scores & Career Outcomes
+While PrepLens tools (Mistake Locker, Smart PYQs, Self-Healing Study Plans, GitHub Audits, and Career Tracks) are designed to improve preparation discipline and engineering quality, **PrepLens does not guarantee specific board percentages, NEET/JEE ranks, or job placements.** Outcomes depend on consistent individual effort.
+
+## 3. AI-Assisted Explanations & Code Feedback
+AI doubt explanations, ATS resume suggestions, and technical mock interview feedback are assistive tools. Students and developers should verify critical exam guidelines or production security decisions against official documentation and human review.
+
+## 4. Questions or Corrections
+Spotted an error in a question, answer key, or evaluation report? Please report it immediately to [${OFFICIAL_CONTACT_EMAIL}](mailto:${OFFICIAL_CONTACT_EMAIL}).
+`;
 
 const cookieContent = `
 # Cookie Policy
 
-**Effective Date: ${new Date().toISOString().split('T')[0]}**
+**Effective Date: ${new Date().toISOString().split("T")[0]}**
 
-We use cookies to help improve your experience of [https://preplens.in](https://preplens.in). This cookie policy is part of PrepLens's privacy policy, and covers the use of cookies between your device and our site.
+We use cookies and local browser storage to keep your PrepLens workspace fast, secure, and personalized on [https://preplens.in](https://preplens.in).
 
-## What is a cookie?
-A cookie is a small piece of data that a website stores on your device when you visit, typically containing information about the website itself, a unique identifier that allows the site to recognize your web browser when you return, additional data that serves the purpose of the cookie, and the lifespan of the cookie itself.
+## How We Use Cookies & Storage
+- **Authentication & Security**: To keep you securely signed in across sessions and validate OAuth callbacks.
+- **Exam Goal & Study Preferences**: To remember your selected class/exam goal (Class 9–12, NEET UG, JEE) and Focus Timer preferences.
 
-## How we use cookies
-We use cookies for the following purposes:
-- **Authentication**: To keep you logged in across sessions.
-- **Preferences**: To remember your dark mode or light mode settings.
+## Managing Preferences
+You can clear or restrict cookies anytime through your browser settings. Note that disabling essential session tokens may log you out of protected student or developer dashboards.
 
-If you do not wish to accept cookies from us, you should instruct your browser to refuse cookies from [https://preplens.in](https://preplens.in).
-`
+For questions, contact [${OFFICIAL_CONTACT_EMAIL}](mailto:${OFFICIAL_CONTACT_EMAIL}).
+`;
 
 export function LegalPage({ title }: { title: string }) {
-  const content = title === "Privacy Policy" ? privacyContent
-    : title === "Terms of Service" ? termsContent
-    : title === "Cookie Policy" ? cookieContent
-    : `# ${title}\n\nContent coming soon.`;
+  const content =
+    title === "Privacy Policy"
+      ? privacyContent
+      : title === "Terms of Service"
+        ? termsContent
+        : title === "Refund & Cancellation Policy"
+          ? refundContent
+          : title === "Disclaimer"
+            ? disclaimerContent
+            : title === "Cookie Policy"
+              ? cookieContent
+              : `# ${title}\n\nFor assistance, contact [${OFFICIAL_CONTACT_EMAIL}](mailto:${OFFICIAL_CONTACT_EMAIL}).`;
 
   return (
     <PublicLayout>
-      <div className="container mx-auto px-4 py-16 md:py-24 max-w-3xl">
-        <div className="prose prose-slate dark:prose-invert prose-brand prose-headings:text-brand-navy prose-a:text-brand-coral hover:prose-a:text-brand-coral/80 max-w-none">
-          <ReactMarkdown>
-            {content}
-          </ReactMarkdown>
+      <div className="bg-[#FBF9F5] border-b border-[#E6E3DC] py-6">
+        <div className="container mx-auto px-4 sm:px-6 max-w-4xl">
+          <div className="flex flex-wrap items-center gap-2">
+            {POLICY_TABS.map((tab) => {
+              const isActive = tab.title === title;
+              return (
+                <Link
+                  key={tab.to}
+                  to={tab.to}
+                  className={cn(
+                    "rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors",
+                    isActive
+                      ? "bg-[#16325C] text-white shadow-2xs"
+                      : "bg-white border border-[#DCE5EC] text-[#16325C] hover:border-brand-coral hover:text-brand-coral"
+                  )}
+                >
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-4 sm:px-6 py-12 md:py-16 max-w-4xl">
+        <div className="bg-white rounded-3xl border border-[#DCE5EC] p-6 sm:p-10 shadow-2xs">
+          <div className="prose prose-slate prose-brand prose-headings:font-serif prose-headings:text-brand-navy prose-headings:leading-[1.3] prose-p:leading-[1.7] prose-a:text-brand-coral hover:prose-a:text-brand-coral/80 max-w-none">
+            <ReactMarkdown>{content}</ReactMarkdown>
+          </div>
         </div>
       </div>
     </PublicLayout>
-  )
+  );
 }

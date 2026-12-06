@@ -1,10 +1,28 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Crown, ArrowLeft } from 'lucide-react';
+import { Check, X, Crown, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useDevPremium } from '@/hooks/useDevPremium';
 import { toast } from 'sonner';
+
+const FREE_FEATURES = [
+  { label: '1 Repository Scan (Max 3 files)', included: true },
+  { label: '1 Basic ATS Resume Review', included: true },
+  { label: '1 Skill Gap & Roadmap Report', included: true },
+  { label: '1 AI Mock Interview Session', included: true },
+  { label: 'AI Job Description Resume Tailoring', included: false },
+  { label: 'Deep Code Security Audit', included: false },
+];
+
+const PRO_FEATURES = [
+  { strong: 'Unlimited', rest: 'Repository Code Scans' },
+  { strong: 'Deep AI Code Security', rest: '& Bug Audits' },
+  { strong: 'AI Resume Tailoring', rest: 'for Any Job Description' },
+  { strong: 'Unlimited', rest: 'AI Technical Mock Interviews' },
+  { strong: 'Unlimited', rest: 'Skill Gap Reports & Project Ideas' },
+  { strong: 'Priority AI Queue', rest: '(Fastest Generation)' },
+];
 
 export function DevPricingPage() {
   const [billing, setBilling] = useState<'monthly' | 'yearly'>('yearly');
@@ -22,148 +40,206 @@ export function DevPricingPage() {
       navigate('/dashboard');
       return;
     }
-    toast.info('Online Dev Pro self-serve billing is launching soon. Contact support to activate Dev Pro for your account.');
+    toast.info(
+      'Online Dev Pro self-serve billing is launching soon. Contact support to activate Dev Pro for your account.'
+    );
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
-      {/* Top Bar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
-            <button
-              onClick={() => navigate('/dashboard')}
-              className="flex items-center gap-2 text-slate-600 hover:text-slate-900 transition-colors text-sm font-semibold"
-            >
-              <ArrowLeft className="w-4 h-4" /> Back to Dashboard
-            </button>
+    <div className="min-h-screen bg-[#F7F6F2] text-slate-900 font-sans">
+      {/* Compact Sticky Top Bar */}
+      <header className="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-30">
+        <div className="w-full pl-2.5 sm:pl-4 pr-4 sm:pr-6 h-14 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            className="inline-flex items-center gap-1.5 text-slate-600 hover:text-[#142D55] transition-colors text-xs sm:text-sm font-semibold cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Dashboard
+          </button>
 
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-gradient-to-r from-amber-500 to-orange-500 rounded-lg flex items-center justify-center text-white shadow-sm">
-                <Crown className="w-4 h-4" />
-              </div>
-              <span className="text-xl font-bold text-slate-900 tracking-tight">
-                PrepLens <span className="text-blue-600">Dev Pro</span>
-              </span>
-            </div>
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/preplens-logo.jpg"
+              alt="PrepLens"
+              className="w-7 h-7 rounded-full object-cover border border-slate-200"
+            />
+            <span className="text-base font-bold text-[#142D55] tracking-tight">
+              PrepLens
+            </span>
+            <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+              <Crown className="w-3 h-3 text-amber-600" />
+              Dev Pro
+            </span>
           </div>
         </div>
       </header>
 
-      {/* Hero Header */}
-      <div className="bg-gradient-to-b from-white to-slate-50 border-b border-slate-200/80 py-16 px-4 text-center">
-        <div className="max-w-4xl mx-auto">
-          <div className="inline-flex items-center gap-2 bg-amber-50 text-amber-800 border border-amber-200 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-4 shadow-sm">
-            <Crown className="w-3.5 h-3.5 text-amber-600" /> Power Tools for Software Engineers
-          </div>
-          <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-4">
+      {/* Main Content Container */}
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-7 pb-14">
+        {/* Tight Hero + Billing Toggle */}
+        <div className="text-center max-w-2xl mx-auto mb-7">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-coral mb-1.5">
+            Developer Engineering Suite
+          </p>
+          <h1 className="text-2xl sm:text-3xl md:text-[34px] font-bold text-[#142D55] tracking-tight leading-tight">
             Supercharge Your Engineering Career
           </h1>
-          <p className="text-slate-600 text-lg max-w-2xl mx-auto">
-            Automate codebase security audits, tailor ATS resumes for any job description, and master technical mock interviews.
+          <p className="text-slate-600 text-sm mt-2 leading-relaxed">
+            Automate codebase security audits, tailor ATS resumes to any JD, and run unlimited technical mock interviews.
           </p>
 
-          {/* Billing Toggle */}
-          <div className="mt-8 inline-flex items-center bg-slate-200/70 p-1 rounded-xl border border-slate-300">
+          {/* Segmented Billing Toggle */}
+          <div className="mt-5 inline-flex items-center bg-white p-1 rounded-xl border border-slate-200 shadow-2xs">
             <button
+              type="button"
               onClick={() => setBilling('monthly')}
-              className={`px-6 py-2.5 text-sm font-bold rounded-lg transition-all ${
-                billing === 'monthly' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                billing === 'monthly'
+                  ? 'bg-[#142D55] text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-[#142D55]'
               }`}
             >
               Monthly Billing
             </button>
             <button
+              type="button"
               onClick={() => setBilling('yearly')}
-              className={`px-6 py-2.5 text-sm font-bold rounded-lg transition-all flex items-center gap-2 ${
-                billing === 'yearly' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer ${
+                billing === 'yearly'
+                  ? 'bg-[#142D55] text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-[#142D55]'
               }`}
             >
               Yearly Billing
-              <span className="bg-emerald-600 text-white text-xs px-2.5 py-0.5 rounded-full font-extrabold">
+              <span
+                className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold ${
+                  billing === 'yearly'
+                    ? 'bg-emerald-500 text-white'
+                    : 'bg-emerald-100 text-emerald-800'
+                }`}
+              >
                 Save 33%
               </span>
             </button>
           </div>
         </div>
-      </div>
 
-      {/* Pricing Grid */}
-      <div className="max-w-5xl mx-auto px-4 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {/* Balanced 2-Column Pricing Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
           {/* Free Tier Card */}
-          <div className="bg-white border border-slate-200 rounded-3xl p-8 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 flex flex-col justify-between shadow-xs">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Free Tier</span>
-              <h3 className="text-2xl font-bold mt-1 text-slate-900">Developer Free</h3>
-              <p className="text-slate-500 text-sm mt-2">Essential tools for students & exploring dev tools.</p>
-              <div className="mt-6 mb-8">
-                <span className="text-5xl font-extrabold text-slate-900">₹0</span>
-                <span className="text-slate-500 text-sm"> / forever</span>
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Free Tier
+                </span>
+                <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
+                  Starter
+                </span>
               </div>
 
-              <ul className="space-y-3.5 text-sm text-slate-700 border-t border-slate-100 pt-6">
-                <li className="flex items-center gap-3"><Check className="w-4 h-4 text-emerald-500 flex-shrink-0" /> 1 Repository Scan (Max 3 files)</li>
-                <li className="flex items-center gap-3"><Check className="w-4 h-4 text-emerald-500 flex-shrink-0" /> 1 Basic ATS Resume Review</li>
-                <li className="flex items-center gap-3"><Check className="w-4 h-4 text-emerald-500 flex-shrink-0" /> 1 Skill Gap & Roadmap Report</li>
-                <li className="flex items-center gap-3"><Check className="w-4 h-4 text-emerald-500 flex-shrink-0" /> 1 AI Mock Interview Session</li>
-                <li className="flex items-center gap-3 text-slate-400 line-through">AI Job Description Resume Tailoring</li>
-                <li className="flex items-center gap-3 text-slate-400 line-through">Deep Code Security Audit</li>
+              <h2 className="text-xl font-bold mt-2 text-[#142D55]">Developer Free</h2>
+              <p className="text-slate-500 text-xs mt-1">
+                Essential limits for students exploring PrepLens developer tools.
+              </p>
+
+              <div className="mt-4 pb-4 border-b border-slate-100 flex items-baseline gap-1.5">
+                <span className="text-4xl font-extrabold text-[#142D55]">₹0</span>
+                <span className="text-slate-400 text-xs font-medium">/ forever</span>
+              </div>
+
+              <ul className="space-y-2.5 text-[13px] pt-4">
+                {FREE_FEATURES.map((item) => (
+                  <li
+                    key={item.label}
+                    className={`flex items-center gap-2.5 ${
+                      item.included ? 'text-slate-700' : 'text-slate-400'
+                    }`}
+                  >
+                    {item.included ? (
+                      <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                    ) : (
+                      <X className="w-4 h-4 text-slate-300 shrink-0" />
+                    )}
+                    <span className={!item.included ? 'line-through' : ''}>{item.label}</span>
+                  </li>
+                ))}
               </ul>
             </div>
 
             <Button
+              type="button"
               onClick={() => navigate('/dashboard')}
               variant="outline"
-              className="w-full mt-8 py-6 rounded-xl font-bold text-slate-700 border-slate-300 hover:bg-slate-50"
+              className="w-full mt-6 h-11 rounded-xl font-bold text-xs text-[#142D55] border-slate-300 hover:bg-slate-50 cursor-pointer"
             >
               Continue Free
             </Button>
           </div>
 
-          {/* Dev Pro Card */}
-          <div className="relative bg-white border-2 border-blue-600 rounded-3xl p-8 flex flex-col justify-between shadow-xl shadow-blue-100">
-            <div className="absolute -top-3.5 right-6 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-extrabold text-xs px-3.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
-              👑 RECOMMENDED FOR ENGINEERS
-            </div>
-
+          {/* Dev Pro Featured Card */}
+          <div className="bg-[#142D55] text-white border border-[#1E3F73] rounded-2xl p-6 sm:p-7 flex flex-col justify-between shadow-[0_18px_40px_-14px_rgba(20,45,85,0.35)]">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Pro Tier</span>
-              <h3 className="text-2xl font-bold mt-1 text-slate-900">Dev Pro</h3>
-              <p className="text-slate-600 text-sm mt-2">Unlimited access to full developer suite & AI tools.</p>
-              <div className="mt-6 mb-8">
-                <span className="text-5xl font-extrabold text-slate-900">
-                  ₹{billing === 'yearly' ? '3,999' : '499'}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  Pro Tier
                 </span>
-                <span className="text-slate-500 text-sm">
-                  {billing === 'yearly' ? ' / year' : ' / month'}
+                <span className="inline-flex items-center gap-1 bg-brand-coral/20 border border-brand-coral/50 text-[#FFD0C9] text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                  Recommended
                 </span>
-                {billing === 'yearly' && (
-                  <p className="text-xs text-emerald-600 font-bold mt-1">
-                    ≈ ₹333/month · Billed once annually
-                  </p>
-                )}
               </div>
 
-              <ul className="space-y-3.5 text-sm text-slate-800 border-t border-slate-100 pt-6">
-                <li className="flex items-center gap-3"><Check className="w-4 h-4 text-blue-600 flex-shrink-0 font-bold" /> <strong>Unlimited</strong> Repository Code Scans</li>
-                <li className="flex items-center gap-3"><Check className="w-4 h-4 text-blue-600 flex-shrink-0 font-bold" /> <strong>Deep AI Code Security</strong> & Bug Audits</li>
-                <li className="flex items-center gap-3"><Check className="w-4 h-4 text-blue-600 flex-shrink-0 font-bold" /> <strong>AI Resume Tailoring</strong> for Any Job Description</li>
-                <li className="flex items-center gap-3"><Check className="w-4 h-4 text-blue-600 flex-shrink-0 font-bold" /> <strong>Unlimited AI Technical Mock Interviews</strong></li>
-                <li className="flex items-center gap-3"><Check className="w-4 h-4 text-blue-600 flex-shrink-0 font-bold" /> <strong>Unlimited Skill Gap Reports</strong> & Project Ideas</li>
-                <li className="flex items-center gap-3"><Check className="w-4 h-4 text-blue-600 flex-shrink-0 font-bold" /> Priority AI Queue (Fastest Generation)</li>
+              <h2 className="text-xl font-bold mt-2 text-white">Dev Pro</h2>
+              <p className="text-slate-300 text-xs mt-1">
+                Unlimited access to the complete AI code audit, resume &amp; interview suite.
+              </p>
+
+              <div className="mt-4 pb-4 border-b border-white/10">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-4xl font-extrabold text-white">
+                    ₹{billing === 'yearly' ? '3,999' : '499'}
+                  </span>
+                  <span className="text-slate-300 text-xs font-medium">
+                    {billing === 'yearly' ? '/ year' : '/ month'}
+                  </span>
+                </div>
+                <p className="text-xs font-semibold mt-1 text-emerald-300">
+                  {billing === 'yearly'
+                    ? '≈ ₹333/month · Save ₹1,989 billed annually'
+                    : 'Flexible monthly billing · Switch to yearly to save 33%'}
+                </p>
+              </div>
+
+              <ul className="space-y-2.5 text-[13px] pt-4 text-slate-100">
+                {PRO_FEATURES.map((item) => (
+                  <li key={item.strong + item.rest} className="flex items-center gap-2.5">
+                    <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>
+                      <strong className="font-semibold text-white">{item.strong}</strong> {item.rest}
+                    </span>
+                  </li>
+                ))}
               </ul>
             </div>
 
             <Button
+              type="button"
               onClick={handleUpgrade}
-              className="w-full mt-8 py-6 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md shadow-blue-200 hover:scale-[1.01] transition-all"
+              className="w-full mt-6 h-11 bg-brand-coral hover:bg-[#e55d4b] text-white font-bold text-xs rounded-xl shadow-[0_8px_20px_rgba(240,110,93,0.3)] transition-all cursor-pointer"
             >
-              {isDevPro ? '✓ Active on Dev Pro (Go to Dashboard)' : '🚀 Upgrade to Dev Pro Now'}
+              {isDevPro ? 'Active on Dev Pro — Go to Dashboard' : 'Upgrade to Dev Pro'}
             </Button>
           </div>
         </div>
-      </div>
+
+        {/* Footer Reassurance */}
+        <p className="text-center text-xs text-slate-500 mt-6 inline-flex items-center justify-center gap-1.5 w-full">
+          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+          Instant activation on upgrade · Individual Career Tracks are available separately inside PrepLens Academy
+        </p>
+      </main>
     </div>
   );
 }
