@@ -1654,7 +1654,7 @@ export function TopicStudyPage() {
   const pdfs = contentItems.filter(i => i.type === 'NOTES_PDF');
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="w-full space-y-6">
       <button
         onClick={() => navigate('/learn/syllabus')}
         className="flex items-center text-slate-500 hover:text-slate-800 transition-colors"
@@ -1750,7 +1750,7 @@ export function TopicStudyPage() {
             <>
               {/* VIDEO TAB */}
               {activeTab === 'video' && (
-                <div className="space-y-5 max-w-5xl mx-auto">
+                <div className="space-y-5 w-full">
                   {videos.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-14 text-center bg-[#F4F7FA] border border-dashed border-[#C9DAE6] rounded-2xl p-8">
                       <div className="w-14 h-14 rounded-2xl bg-[#EAF1F6] border border-[#C9DAE6] flex items-center justify-center mb-3">
@@ -1822,7 +1822,7 @@ export function TopicStudyPage() {
 
               {/* NOTES TAB */}
               {activeTab === 'notes' && (
-                <div className="space-y-5 max-w-5xl mx-auto">
+                <div className="space-y-5 w-full">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#EAF1F6] p-5 rounded-2xl border border-[#C9DAE6]">
                     <div className="flex items-center gap-3.5">
                       <div className="w-11 h-11 rounded-xl bg-white border border-[#C9DAE6] flex items-center justify-center shrink-0">

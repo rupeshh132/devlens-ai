@@ -793,7 +793,7 @@ export function StudentProfilePage() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 text-slate-900 font-sans">
+    <div className="w-full space-y-6 text-slate-900 font-sans">
       <WeeklyDigestModal isOpen={weeklyDigestOpen} onClose={() => setWeeklyDigestOpen(false)} />
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

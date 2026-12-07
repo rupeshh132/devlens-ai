@@ -394,7 +394,7 @@ export function LearnLayout() {
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 print:max-w-none print:p-0">
+      <main className="flex-1 w-full px-3 sm:px-5 py-5 print:max-w-none print:p-0">
         <Outlet />
       </main>
       <div className="print:hidden">
@@ -403,7 +403,7 @@ export function LearnLayout() {
       
       {/* Simple Footer */}
       <footer className="bg-white border-t border-slate-200 mt-auto print:hidden">
-        <div className="max-w-7xl mx-auto py-5 px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-500">
+        <div className="w-full py-4 px-3 sm:px-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-500">
           <p>&copy; {new Date().getFullYear()} PrepLens Learn. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-4">
             <Link to="/privacy" className="hover:text-[#16325C] transition-colors">Privacy</Link>

@@ -135,7 +135,7 @@ export function LandingPage() {
           }}
         />
 
-        <div className="container relative mx-auto px-4 sm:px-6 max-w-screen-2xl">
+        <div className="relative w-full px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left 6 Cols: Open Editorial Typography with Generous Line-Height & Rhythm */}
             <div className="lg:col-span-6 min-w-0">
@@ -338,7 +338,7 @@ export function LandingPage() {
 
       {/* Flush Proof Ribbon — Bridges Hero to Content Without Dead Whitespace */}
       <section className="bg-[#16325C] text-white border-y border-[#234579]">
-        <div className="container mx-auto px-4 sm:px-6 max-w-screen-2xl">
+        <div className="w-full px-4 sm:px-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/15">
             <div className="py-4 pr-4 lg:px-6 lg:first:pl-0">
               <p className="text-sm sm:text-base font-bold text-white">7 Academic Tracks</p>
@@ -362,7 +362,7 @@ export function LandingPage() {
 
       {/* 2. High-Contrast Asymmetric Split: Distraction Chaos vs. PrepLens Navy OS */}
       <section className="py-10 md:py-14 bg-white border-b border-[#E6E3DC]">
-        <div className="container mx-auto px-4 sm:px-6 max-w-screen-2xl">
+        <div className="w-full px-4 sm:px-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
             <div className="max-w-2xl space-y-2">
               <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-brand-coral">
@@ -468,7 +468,7 @@ export function LandingPage() {
 
       {/* 3. Architectural Track Directory: 7 Academic Chips + Clean Dev Ledger */}
       <section className="py-10 md:py-14 bg-[#F7F5F0] border-b border-[#E6E3DC]">
-        <div className="container mx-auto px-4 sm:px-6 max-w-screen-2xl">
+        <div className="w-full px-4 sm:px-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
             <div className="max-w-2xl space-y-2">
               <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#4A7B9D]">
@@ -616,7 +616,7 @@ export function LandingPage() {
 
       {/* 4. Contrasting Verified Outcomes Band (Warm Scholar Awards vs. Dark Dev Capstone Studio) */}
       <section className="py-10 md:py-14 bg-white border-b border-[#E6E3DC]">
-        <div className="container mx-auto px-4 sm:px-6 max-w-screen-2xl">
+        <div className="w-full px-4 sm:px-6">
           <div className="grid md:grid-cols-2 gap-6">
             {/* Student Monthly Awards (Warm Editorial Highlight) */}
             <div className="min-w-0 rounded-3xl bg-[#FDF8EE] border border-[#EADBC0] p-6 sm:p-8 flex flex-col justify-between">
@@ -716,7 +716,7 @@ export function LandingPage() {
 
       {/* 5. Transparent INR Plans Card + Open Editorial FAQ */}
       <section className="py-10 md:py-14 bg-[#FBF9F5]">
-        <div className="container mx-auto px-4 sm:px-6 max-w-screen-2xl">
+        <div className="w-full px-4 sm:px-6">
           <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Left 5 Cols: Real INR Plans Summary */}
             <div className="lg:col-span-5 min-w-0 space-y-5">
@@ -809,7 +809,7 @@ export function LandingPage() {
 
       {/* 6. Crisp Navy Dual-Portal Footer CTA Band (Explicit text-white) */}
       <section className="py-10 bg-[#16325C] text-white border-t border-[#234579]">
-        <div className="container mx-auto px-4 sm:px-6 max-w-screen-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="w-full px-4 sm:px-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-1.5">
             <h2 className="font-serif text-2xl sm:text-3xl text-white tracking-[-0.01em] leading-[1.28]">
               Pick Your Wing and Start Free Today.

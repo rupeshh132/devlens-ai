@@ -57,7 +57,7 @@ export function LearnCategoryPage() {
       };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500 pb-12">
+    <div className="w-full space-y-8 animate-in fade-in duration-500 pb-12">
       {/* Header Section */}
       <div className="bg-gradient-to-br from-blue-900 to-indigo-800 rounded-3xl p-8 md:p-12 text-white shadow-xl relative overflow-hidden">
         {/* Decorative background element */}

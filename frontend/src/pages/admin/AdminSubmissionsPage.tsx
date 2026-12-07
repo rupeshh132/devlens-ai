@@ -315,7 +315,7 @@ export function AdminSubmissionsPage() {
   }, [submissions, searchTerm, selectedTrack]);
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-16">
+    <div className="space-y-6 w-full pb-16">
       
       {/* ─── Top Header Banner ──────────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-border/60">

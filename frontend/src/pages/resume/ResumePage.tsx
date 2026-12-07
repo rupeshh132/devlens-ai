@@ -78,7 +78,7 @@ export const ResumePage: React.FC = () => {
       />
 
       {/* Tab Switcher */}
-      <div className="max-w-4xl mx-auto">
+      <div className="w-full">
         <div className="flex gap-1 bg-muted p-1 rounded-xl w-fit">
           <button
             onClick={() => handleTabClick('analyze')}
@@ -101,7 +101,7 @@ export const ResumePage: React.FC = () => {
       {isLoading ? (
         <DashboardWorkspaceSkeleton statCount={3} />
       ) : (
-        <div className="max-w-4xl mx-auto mt-2">
+        <div className="w-full mt-2">
           {activeTab === 'analyze' ? (
             (!resume || isUploadingNew) ? (
               <div className="space-y-4">

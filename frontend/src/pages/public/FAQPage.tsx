@@ -153,7 +153,7 @@ export function FAQPage() {
   return (
     <PublicLayout>
       <div className="bg-brand-cream text-foreground">
-        <div className="container mx-auto px-4 max-w-screen-xl pt-6 pb-14 md:pt-8 md:pb-16">
+        <div className="w-full px-4 sm:px-6 pt-6 pb-14 md:pt-8 md:pb-16">
           {/* Compact 2-Column Top Hero */}
           <div className="grid lg:grid-cols-12 gap-5 items-stretch mb-6">
             <div className="lg:col-span-7 bg-white rounded-3xl border border-[#DCE5EC] p-6 sm:p-7 shadow-2xs flex flex-col justify-between">

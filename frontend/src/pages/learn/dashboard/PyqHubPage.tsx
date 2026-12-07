@@ -490,7 +490,7 @@ export function PyqHubPage() {
   const firstFreePaper = filteredPapers.find(p => p.isFree) || trackPapers.find(p => p.isFree);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 font-sans">
+    <div className="w-full space-y-6 font-sans">
 
       {/* Hero Header (2-Column Balanced PrepLens Brand Theme) */}
       <div className="rounded-2xl bg-white border border-[#DCE5EC] shadow-xs overflow-hidden">

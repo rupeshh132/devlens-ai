@@ -77,7 +77,7 @@ export function DevPricingPage() {
       </header>
 
       {/* Main Content Container */}
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-7 pb-14">
+      <main className="w-full px-4 sm:px-6 pt-6 pb-14">
         {/* Tight Hero + Billing Toggle */}
         <div className="text-center max-w-2xl mx-auto mb-7">
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-coral mb-1.5">

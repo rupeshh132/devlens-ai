@@ -587,8 +587,8 @@ export function CoursePlayerPage() {
           </div>
         </header>
 
-        {/* Centered Airy Container Matching TopicStudyPage.tsx */}
-        <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 pb-20">
+        {/* Full-Width Airy Workspace */}
+        <div className="w-full px-4 sm:px-6 py-6 space-y-6 pb-20">
           {/* VIDEO / LESSON MODULE CARD */}
           {isLessonModule && activeModule && (
             <div className="space-y-6">
@@ -684,9 +684,9 @@ export function CoursePlayerPage() {
                 </div>
 
                 {/* Inner Padded Tab Body */}
-                <div className="p-6 md:p-8 min-h-[460px]">
+                <div className="p-5 md:p-6 min-h-[460px]">
                   {activeLessonTab === 'video' && (
-                    <div className="space-y-6 max-w-4xl mx-auto">
+                    <div className="space-y-6 w-full">
                       {subtopics.length > 0 && (
                         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -842,7 +842,7 @@ export function CoursePlayerPage() {
                   )}
 
                   {activeLessonTab === 'notes' && (
-                    <div className="max-w-4xl mx-auto space-y-6">
+                    <div className="w-full space-y-6">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-5">
                         <div>
                           <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
@@ -1427,7 +1427,7 @@ function MasterPdfCard({
   onDownloadPdf: () => void;
 }) {
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6 w-full">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-2xl border border-blue-100">
         <div>
           <h3 className="text-xl font-bold text-blue-950 flex items-center gap-2">

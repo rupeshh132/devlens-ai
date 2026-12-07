@@ -37,7 +37,7 @@ export const RoadmapPage: React.FC = () => {
       {isLoading ? (
         <DashboardWorkspaceSkeleton statCount={3} />
       ) : (
-        <div className="max-w-4xl mx-auto space-y-10">
+        <div className="w-full space-y-8">
           <RoadmapView initialRoadmap={roadmap} onRoadmapGenerated={handleRoadmapGenerated} />
         </div>
       )}

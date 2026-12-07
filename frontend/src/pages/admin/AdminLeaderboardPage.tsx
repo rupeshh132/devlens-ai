@@ -145,7 +145,7 @@ export function AdminLeaderboardPage() {
   const daysRemainingInMonth = Math.max(0, daysInMonth - now.getDate());
 
   return (
-    <div className="p-8 max-w-7xl mx-auto">
+    <div className="w-full pb-16">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">Leaderboard Resolution</h1>

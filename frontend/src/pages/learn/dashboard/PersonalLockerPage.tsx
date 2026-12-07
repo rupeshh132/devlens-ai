@@ -276,7 +276,7 @@ export function PersonalLockerPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 font-sans print:max-w-none print:p-0 print:space-y-4">
+    <div className="w-full space-y-6 font-sans print:max-w-none print:p-0 print:space-y-4">
 
       {/* Printable Watermark & Official Revision Binder Banner */}
       <div className="hidden print:flex fixed inset-0 pointer-events-none z-0 items-center justify-center">

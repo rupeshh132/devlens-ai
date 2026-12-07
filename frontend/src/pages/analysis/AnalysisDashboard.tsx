@@ -141,7 +141,7 @@ export function AnalysisDashboard() {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
-      className="container mx-auto px-4 py-8 max-w-7xl"
+      className="w-full py-2"
     >
       {isAnalyzing ? (
         <AnalysisProgress 

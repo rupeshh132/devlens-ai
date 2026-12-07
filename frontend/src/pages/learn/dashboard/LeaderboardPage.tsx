@@ -109,19 +109,66 @@ export function LeaderboardPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      <div className="text-center max-w-3xl mx-auto mb-8">
-        <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight mb-4">
-          Wall of Fame
-        </h1>
-        <p className="text-lg text-slate-600">
-          Compete with peers nationwide based on your study dedication and progress!
-        </p>
+    <div className="w-full space-y-5">
+      {/* Wall of Fame Blended Airy Hero Banner */}
+      <div className="relative bg-white rounded-2xl border border-[#DCE5EC] shadow-xs overflow-hidden">
+        {/* Blended Scholar Photography (Right Side with Smooth Left & Right Feather Fade) */}
+        <div
+          className="hidden md:block absolute inset-y-0 right-0 w-[64%] pointer-events-none select-none"
+          style={{
+            WebkitMaskImage:
+              'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.65) 24%, rgba(0,0,0,0.96) 52%, rgba(0,0,0,0.9) 84%, transparent 100%)',
+            maskImage:
+              'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.65) 24%, rgba(0,0,0,0.96) 52%, rgba(0,0,0,0.9) 84%, transparent 100%)',
+          }}
+        >
+          <img
+            src="/images/learn-scholars-cohort.jpg"
+            alt="Scholar students studying together in a bright library"
+            className="w-full h-full object-cover object-center opacity-90"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-white via-white/35 to-white/40" />
+          <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white/55 to-transparent" />
+        </div>
+
+        {/* Left High-Contrast Airy Content */}
+        <div className="relative z-10 p-6 sm:p-8 md:max-w-[60%] space-y-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EAF1F6]/95 backdrop-blur-xs border border-[#C9DAE6] text-[11px] font-bold uppercase tracking-wider text-[#16325C]">
+            <Trophy className="w-3.5 h-3.5 text-amber-600" />
+            All-India Merit Cohort &bull; Class 9–12, NEET &amp; JEE
+          </div>
+
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-[#16325C] tracking-tight">
+              Wall of Fame
+            </h1>
+            <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed max-w-xl">
+              Compete with dedicated scholars nationwide based on verified focus hours, daily PYQ streaks, and mock test mastery.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50/95 border border-amber-200 font-bold text-amber-900">
+              <Crown className="w-3.5 h-3.5 text-amber-600" />
+              ₹3,700 Monthly Pool
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F4F7FA]/95 border border-[#DCE5EC] font-semibold text-[#16325C]">
+              <TrendingUp className="w-3.5 h-3.5 text-[#4A7B9D]" />
+              {leaderboard.length} Ranked Scholars
+            </span>
+            {myRankData?.daysRemaining !== undefined && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F4F7FA]/95 border border-[#DCE5EC] font-semibold text-slate-700">
+                <Clock className="w-3.5 h-3.5 text-amber-600" />
+                {myRankData.daysRemaining} Days Left
+              </span>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Personalized Competitive Standing Card (PrepLens Brand Theme) */}
       {myRankData && (
-        <div className="max-w-4xl mx-auto bg-white rounded-2xl border border-[#DCE5EC] shadow-xs overflow-hidden mb-8">
+        <div className="bg-white rounded-2xl border border-[#DCE5EC] shadow-xs overflow-hidden">
           <div className="h-1.5 w-full bg-gradient-to-r from-[#16325C] via-[#4A7B9D] to-[#8DB4C9]" />
           <div className="p-6 sm:p-7">
             {/* Top Header Row */}
@@ -376,7 +423,7 @@ export function LeaderboardPage() {
       )}
 
       {/* Prize Pool Section */}
-      <div className="max-w-4xl mx-auto mb-8">
+      <div>
         <div className="bg-white border border-amber-200/90 rounded-2xl overflow-hidden shadow-xs">
           <div className="h-1 w-full bg-amber-500" />
           <div className="p-6">
@@ -411,7 +458,7 @@ export function LeaderboardPage() {
       </div>
 
       {/* How to Earn Points Section */}
-      <div className="max-w-4xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-12">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
         <h3 className="text-lg font-bold text-slate-900 mb-6 text-center">
           How to Earn XP & Win Prizes?
         </h3>
@@ -591,7 +638,7 @@ export function LeaderboardPage() {
           </div>
 
           {/* Top 4 to 50 Leaderboard Table */}
-          <div className="max-w-4xl mx-auto">
+          <div>
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">

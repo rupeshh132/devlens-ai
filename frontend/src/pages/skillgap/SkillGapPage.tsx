@@ -38,7 +38,7 @@ export const SkillGapPage: React.FC = () => {
       {isLoading ? (
         <DashboardWorkspaceSkeleton statCount={4} />
       ) : (
-        <div className="max-w-6xl mx-auto space-y-10">
+        <div className="w-full space-y-8">
           <SkillGapDashboard initialAnalysis={analysis} onAnalysisGenerated={handleAnalysisGenerated} />
           
           {analysis && (

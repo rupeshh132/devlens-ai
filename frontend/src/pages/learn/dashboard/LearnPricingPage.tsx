@@ -429,10 +429,10 @@ export function LearnPricingPage() {
   const discountPct = codeDetails?.valid && codeDetails.discountPercentage ? codeDetails.discountPercentage : 0;
 
   return (
-    <div className="min-h-screen bg-[#F4F7FA] text-slate-900 font-sans pb-20">
+    <div className="w-full text-slate-900 font-sans pb-16 space-y-6">
       {/* Hero Section */}
-      <div className="bg-white border-b border-[#DCE5EC] pt-10 pb-12 px-4 text-center">
-        <div className="max-w-4xl mx-auto">
+      <div className="bg-white rounded-2xl border border-[#DCE5EC] pt-8 pb-10 px-6 text-center shadow-xs">
+        <div className="max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6] px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider mb-4">
             <Crown className="w-4 h-4 text-[#4A7B9D]" />
             <span>PrepLens Learn Plans</span>
@@ -456,7 +456,7 @@ export function LearnPricingPage() {
 
       {/* Active PRO Membership OR Plan Expired Renewal Banner */}
       {activeSubscription.isPaid ? (
-        <div className="max-w-4xl mx-auto px-4 mt-6">
+        <div className="w-full">
           <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
             <div className="flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
@@ -483,7 +483,7 @@ export function LearnPricingPage() {
           </div>
         </div>
       ) : activeSubscription.isExpired ? (
-        <div className="max-w-4xl mx-auto px-4 mt-6">
+        <div className="w-full">
           <div className="bg-amber-50 border border-amber-300 rounded-2xl p-5 flex items-start gap-3.5 shadow-xs">
             <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
               <AlertTriangle className="w-5 h-5" />
@@ -560,7 +560,7 @@ export function LearnPricingPage() {
       </div>
 
       {/* Pricing Cards Grid */}
-      <div className="max-w-6xl mx-auto px-4 py-8">
+      <div className="w-full py-2">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
           {plans.map((plan) => {
             const isLoading = loadingPlan === plan.tag;
@@ -666,7 +666,7 @@ export function LearnPricingPage() {
       </div>
 
       {/* Why Premium is Worth Every Rupee */}
-      <div className="max-w-5xl mx-auto px-4 pt-6">
+      <div className="w-full pt-4">
         <div className="text-center mb-10">
           <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             Why PrepLens Premium is Worth Every Rupee

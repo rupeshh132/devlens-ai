@@ -54,7 +54,7 @@ export function ResultsPage() {
     <PublicLayout>
       {/* Hero Banner */}
       <section className="bg-[radial-gradient(ellipse_at_top_right,_#E1EEF7_0%,_#FBF9F5_55%,_#FFFFFF_100%)] border-b border-[#E6E3DC] py-12 md:py-16">
-        <div className="container mx-auto px-4 sm:px-6 max-w-screen-2xl">
+        <div className="w-full px-4 sm:px-6">
           <div className="max-w-3xl space-y-5">
             <span className="inline-flex items-center gap-2 rounded-full bg-white border border-[#D4DFE9] px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#16325C]">
               <Trophy className="w-3.5 h-3.5 text-brand-coral" />
@@ -73,7 +73,7 @@ export function ResultsPage() {
 
       {/* Two Verified Outcome Engines */}
       <section className="py-12 md:py-14 bg-white border-b border-[#E6E3DC]">
-        <div className="container mx-auto px-4 sm:px-6 max-w-screen-2xl grid md:grid-cols-2 gap-6">
+        <div className="w-full px-4 sm:px-6 grid md:grid-cols-2 gap-6">
           {OUTCOME_PILLARS.map((card) => (
             <div
               key={card.title}
@@ -162,7 +162,7 @@ export function ResultsPage() {
 
       {/* Featured Student & Developer Testimonials Showcase Slot */}
       <section className="py-12 md:py-14 bg-[#FBF9F5]">
-        <div className="container mx-auto px-4 sm:px-6 max-w-screen-2xl">
+        <div className="w-full px-4 sm:px-6">
           <div className="rounded-3xl bg-white border border-[#DCE5EC] p-7 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
             <div className="max-w-2xl space-y-3">
               <div className="inline-flex items-center gap-2 rounded-full bg-[#EAF1F6] px-3 py-1 text-[11px] font-bold text-[#16325C]">
