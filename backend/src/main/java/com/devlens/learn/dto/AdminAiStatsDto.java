@@ -25,7 +25,17 @@ public class AdminAiStatsDto {
     private boolean killswitchActive;
     private int freeDoubtsDailyLimit;
     private int proDoubtsDailyLimit;
+    private int dailyXpCap;
     private List<Map<String, Object>> topTopics;
     private List<Map<String, Object>> modelBreakdown;
     private List<String> availableTopics;
+
+    // Platform-wide AI Cost Engineering metrics
+    private double platformTotalCostUsd;
+    private double platformTodayCostUsd;
+    private double dailyBudgetUsd;
+    private double budgetUsedPercent;
+    private double cacheHitRatePercent;
+    private long savedTokensFromCache;
+    private List<Map<String, Object>> featureCostBreakdown;
 }

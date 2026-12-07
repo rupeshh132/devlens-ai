@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, Target, CreditCard, Calendar, Clock, Award, CheckCircle, Loader2, Zap, ArrowRight, ShieldCheck, Trophy, BrainCircuit, X, Check, RefreshCw, AlertTriangle, Pencil, History, ExternalLink, FileText } from 'lucide-react';
 import { learnApi, fetchLearnProfileCached, invalidateLearnProfileCache, readCachedLearnProfileSnapshot, getLearnAuthToken } from '../../../lib/learn-api';
-import { syncPendingDailyChallengeWithBackend, isItemSaved, startRedemptionDrillWithQuota } from '../../../lib/lockerStorage';
+import { reconcileStreakWithServer, isItemSaved, startRedemptionDrillWithQuota } from '../../../lib/lockerStorage';
 import { saveMistakeToLocker } from '../../../lib/rankPredictor';
 import { MistakeRedemptionModal, type RedemptionQuestionItem } from '../../../components/learn/MistakeRedemptionModal';
 import { PaywallModal } from '../../../components/learn/PaywallModal';
@@ -740,9 +740,14 @@ export function StudentProfilePage() {
   }, []);
 
   useEffect(() => {
-    syncPendingDailyChallengeWithBackend().finally(() => {
-      fetchProfile(false);
-    });
+    fetchProfile(false);
+    if (getLearnAuthToken()) {
+      learnApi.get('/leaderboard/me').then((res) => {
+        if (res?.data) {
+          reconcileStreakWithServer(res.data);
+        }
+      }).catch(() => {});
+    }
 
     const handleSessionLogged = () => {
       fetchProfile(true);

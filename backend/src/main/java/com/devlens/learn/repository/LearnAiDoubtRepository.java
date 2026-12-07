@@ -45,7 +45,7 @@ public interface LearnAiDoubtRepository extends JpaRepository<LearnAiDoubt, UUID
     @Query("SELECT coalesce(sum(d.estimatedCostInr), 0) FROM LearnAiDoubt d")
     BigDecimal sumEstimatedCostInr();
 
-    @Query("SELECT coalesce(avg(d.latencyMs), 0.0) FROM LearnAiDoubt d WHERE d.latencyMs > 0")
+    @Query("SELECT avg(d.latencyMs) FROM LearnAiDoubt d WHERE d.latencyMs > 0")
     Double averageLatencyMs();
 
     @Query("SELECT d.topic AS topic, COUNT(d) AS count FROM LearnAiDoubt d " +

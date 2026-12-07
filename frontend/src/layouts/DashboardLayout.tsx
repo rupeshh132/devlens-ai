@@ -128,8 +128,8 @@ export function DashboardLayout() {
         </div>
 
         {/* Mac-Style Bottom Dock */}
-        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 max-w-[95vw] overflow-x-auto">
-          <div className="flex items-end gap-2 px-3 py-2 bg-background/90 backdrop-blur-xl border border-border shadow-[0_16px_40px_-12px_rgba(0,0,0,0.12)] rounded-2xl">
+        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-1rem)] sm:max-w-[95vw] overflow-x-auto no-scrollbar">
+          <div className="flex items-end gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 bg-background/90 backdrop-blur-xl border border-border shadow-[0_16px_40px_-12px_rgba(0,0,0,0.12)] rounded-2xl">
             <TooltipProvider delayDuration={0}>
               {navItems.map((item) => {
                 const isActive = location.pathname === item.url || location.pathname.startsWith(`${item.url}/`)
@@ -143,7 +143,7 @@ export function DashboardLayout() {
                           whileTap={{ scale: 0.95 }}
                           transition={{ type: "spring", stiffness: 400, damping: 25 }}
                           className={cn(
-                            "relative flex items-center justify-center w-11 h-11 rounded-xl transition-all duration-300",
+                            "relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-xl transition-all duration-300",
                             isActive 
                               ? "bg-brand-coral text-white shadow-md shadow-brand-coral/35" 
                               : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground hover:shadow-sm"

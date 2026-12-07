@@ -197,6 +197,15 @@
     }
   }
 
+  /* Hide scrollbars cleanly for mobile touch-scroll pill rows & bottom dock */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
 }
 
 @media print {

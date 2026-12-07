@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Search, X, BookOpen, FileText, Bookmark, Sparkles, Lock, ArrowRight, CornerDownLeft
 } from 'lucide-react';
+import { loadPyqVault } from '../../data/pyqs/pyqVaultLoader';
 import type { Topic } from '../../data/curriculumData';
 import type { FormulaItem } from '../../data/formulaData';
 import { getLockerItems } from '../../lib/lockerStorage';
@@ -80,40 +81,7 @@ export function GlobalSearchModal({
 
         const builtFormulas = formMod.getFormulasForClass(effectiveGoal);
 
-        let loadedPyqs: PyqPaper[] = [];
-        if (track === 'Class 9') {
-          loadedPyqs = (await import('../../data/pyqs/class9_pyq')).CLASS_9_PYQ_PAPERS;
-        } else if (track === 'Class 10') {
-          loadedPyqs = (await import('../../data/pyqs/class10_pyq')).CLASS_10_PYQ_PAPERS;
-        } else if (track === 'Class 11') {
-          loadedPyqs = (await import('../../data/pyqs/class11_pyq')).CLASS_11_PYQ_PAPERS;
-        } else if (track === 'JEE Mains') {
-          const [mJee, m12] = await Promise.all([
-            import('../../data/pyqs/jee_main_pyq'),
-            import('../../data/pyqs/class12_pyq'),
-          ]);
-          loadedPyqs = [
-            ...mJee.JEE_MAINS_PYQ_PAPERS,
-            ...m12.CLASS_12_PYQ_PAPERS.filter(p => ['Physics', 'Chemistry', 'Mathematics'].includes(p.subject)),
-          ];
-        } else if (track === 'NEET UG') {
-          const [mNeet, m12] = await Promise.all([
-            import('../../data/pyqs/neet_pyq'),
-            import('../../data/pyqs/class12_pyq'),
-          ]);
-          loadedPyqs = [
-            ...mNeet.NEET_UG_PYQ_PAPERS,
-            ...m12.CLASS_12_PYQ_PAPERS.filter(p => ['Biology', 'Physics', 'Chemistry'].includes(p.subject)),
-          ];
-        } else if (track === 'JEE Advanced') {
-          const [mAdv, mJee] = await Promise.all([
-            import('../../data/pyqs/jee_advanced_pyq'),
-            import('../../data/pyqs/jee_main_pyq'),
-          ]);
-          loadedPyqs = [...mAdv.JEE_ADVANCED_PYQ_PAPERS, ...mJee.JEE_MAINS_PYQ_PAPERS.slice(0, 6)];
-        } else {
-          loadedPyqs = (await import('../../data/pyqs/class12_pyq')).CLASS_12_PYQ_PAPERS;
-        }
+        const loadedPyqs = await loadPyqVault(track, 'ALL');
         if (active) {
           setTopicItems(builtTopics);
           setFormulaItems(builtFormulas);

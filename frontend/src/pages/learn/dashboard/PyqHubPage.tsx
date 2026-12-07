@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { 
   FileText, Search, Lock, 
@@ -6,12 +6,18 @@ import {
   ChevronRight, GraduationCap, Loader2, Download, Sparkles, ArrowRight
 } from 'lucide-react';
 import type { PyqPaper } from '../../../components/learn/PyqPaperViewerModal';
-import { PyqPaperViewerModal } from '../../../components/learn/PyqPaperViewerModal';
 import { usePremium } from '../../../hooks/usePremium';
-import { PaywallModal } from '../../../components/learn/PaywallModal';
 import { getSubjectsForClass } from '../../../data/curriculumData';
+import { loadPyqVault } from '../../../data/pyqs/pyqVaultLoader';
 import { normalizeTargetClass } from '../../../lib/dailyQuestionService';
 import { learnApi, getLearnAuthToken } from '../../../lib/learn-api';
+
+const PyqPaperViewerModal = lazy(() =>
+  import('../../../components/learn/PyqPaperViewerModal').then(m => ({ default: m.PyqPaperViewerModal }))
+);
+const PaywallModal = lazy(() =>
+  import('../../../components/learn/PaywallModal').then(m => ({ default: m.PaywallModal }))
+);
 
 function formatPaperDuration(mins: number): string {
   if (!mins || mins <= 0) return '3 Hrs';
@@ -80,7 +86,8 @@ export function PyqHubPage() {
     }
     const rawGoal = localStorage.getItem('learn_exam_goal');
     if (rawGoal) return normalizeTargetClass(rawGoal);
-    return 'ALL';
+    // Avoid fetching all 4 classes (~16 MB) eagerly on initial guest visit unless ?paperId= deep-link needs full scan
+    return targetPaperId ? 'ALL' : 'Class 10';
   });
 
   // Ensure enrolled class is strictly locked for enrolled student, or honor URL ?track= for guests
@@ -150,75 +157,14 @@ export function PyqHubPage() {
     return () => { isMounted = false; };
   }, []);
 
-  // Lazy-load class-specific PYQ vault chunks so bundle stays fast per class
+  // Lazy-load only the active track + subject PYQ chunks to keep mobile downloads fast
   useEffect(() => {
     let active = true;
     const effectiveClass = enrolledClass || selectedClass;
 
     const loadClassVault = async () => {
       try {
-        let loaded: PyqPaper[] = [];
-        if (effectiveClass === 'Class 9') {
-          const m = await import('../../../data/pyqs/class9_pyq');
-          loaded = m.CLASS_9_PYQ_PAPERS;
-        } else if (effectiveClass === 'Class 10') {
-          const m = await import('../../../data/pyqs/class10_pyq');
-          loaded = m.CLASS_10_PYQ_PAPERS;
-        } else if (effectiveClass === 'Class 11') {
-          const m = await import('../../../data/pyqs/class11_pyq');
-          loaded = m.CLASS_11_PYQ_PAPERS;
-        } else if (effectiveClass === 'JEE Mains') {
-          const [mJee, m12] = await Promise.all([
-            import('../../../data/pyqs/jee_main_pyq'),
-            import('../../../data/pyqs/class12_pyq'),
-          ]);
-          loaded = [
-            ...mJee.JEE_MAINS_PYQ_PAPERS,
-            ...m12.CLASS_12_PYQ_PAPERS.filter(p =>
-              ['Physics', 'Chemistry', 'Mathematics'].includes(p.subject)
-            ),
-          ];
-        } else if (effectiveClass === 'NEET UG') {
-          const [mNeet, m12] = await Promise.all([
-            import('../../../data/pyqs/neet_pyq'),
-            import('../../../data/pyqs/class12_pyq'),
-          ]);
-          loaded = [
-            ...mNeet.NEET_UG_PYQ_PAPERS,
-            ...m12.CLASS_12_PYQ_PAPERS.filter(p =>
-              ['Biology', 'Physics', 'Chemistry'].includes(p.subject)
-            ),
-          ];
-        } else if (effectiveClass === 'JEE Advanced') {
-          const [mAdv, mJee, m12] = await Promise.all([
-            import('../../../data/pyqs/jee_advanced_pyq'),
-            import('../../../data/pyqs/jee_main_pyq'),
-            import('../../../data/pyqs/class12_pyq'),
-          ]);
-          loaded = [
-            ...mAdv.JEE_ADVANCED_PYQ_PAPERS,
-            ...mJee.JEE_MAINS_PYQ_PAPERS.slice(0, 6),
-            ...m12.CLASS_12_PYQ_PAPERS.filter(p =>
-              ['Physics', 'Chemistry', 'Mathematics'].includes(p.subject)
-            ),
-          ];
-        } else if (effectiveClass === 'Class 12') {
-          const m = await import('../../../data/pyqs/class12_pyq');
-          loaded = m.CLASS_12_PYQ_PAPERS;
-        } else {
-          const [m10, m9, m11, m12] = await Promise.all([
-            import('../../../data/pyqs/class10_pyq'),
-            import('../../../data/pyqs/class9_pyq'),
-            import('../../../data/pyqs/class11_pyq'),
-            import('../../../data/pyqs/class12_pyq'),
-          ]);
-          loaded = [
-            ...m10.CLASS_10_PYQ_PAPERS,
-            ...m9.CLASS_9_PYQ_PAPERS,
-            ...m11.CLASS_11_PYQ_PAPERS,
-            ...m12.CLASS_12_PYQ_PAPERS,
-          ];
-        }
+        const loaded = await loadPyqVault(effectiveClass, selectedSubject);
         if (active) setLocalPapers(loaded);
       } catch (err) {
         console.warn('Failed to load local PYQ vault chunk:', err);
@@ -227,7 +173,7 @@ export function PyqHubPage() {
 
     loadClassVault();
     return () => { active = false; };
-  }, [enrolledClass, selectedClass]);
+  }, [enrolledClass, selectedClass, selectedSubject]);
 
   // Combine live backend papers with curated local papers
   const allPapers = useMemo(() => {
@@ -495,7 +441,7 @@ export function PyqHubPage() {
       {/* Hero Header (2-Column Balanced PrepLens Brand Theme) */}
       <div className="rounded-2xl bg-white border border-[#DCE5EC] shadow-xs overflow-hidden">
         <div className="h-1.5 w-full bg-gradient-to-r from-[#16325C] via-[#4A7B9D] to-[#8DB4C9]" />
-        <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div className="p-4 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-center">
           <div className="lg:col-span-8 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-bold bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6]">
@@ -660,9 +606,9 @@ export function PyqHubPage() {
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-[#DCE5EC]">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-bold text-slate-500 mr-1 flex items-center gap-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 border-b border-[#DCE5EC]">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0 sm:flex-wrap min-w-0">
+              <span className="text-xs font-bold text-slate-500 mr-1 flex items-center gap-1.5 shrink-0">
                 <GraduationCap className="w-4 h-4 text-[#4A7B9D]" /> Track:
               </span>
               {[
@@ -765,14 +711,14 @@ export function PyqHubPage() {
 
         {/* Subject, Category & Access Filter Row (Unified Navy Theme) */}
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-3 border-t border-[#DCE5EC]">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-bold text-slate-500 mr-1">Subject:</span>
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0 sm:flex-wrap min-w-0">
+            <span className="text-xs font-bold text-slate-500 mr-1 shrink-0">Subject:</span>
             {classSubjects.map(sub => (
               <button
                 key={sub.id}
                 type="button"
                 onClick={() => setSelectedSubject(sub.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   selectedSubject === sub.id
                     ? 'bg-[#16325C] text-white shadow-2xs'
                     : 'bg-[#F4F7FA] text-slate-600 hover:bg-[#EAF1F6] hover:text-[#16325C]'
@@ -1088,22 +1034,30 @@ export function PyqHubPage() {
       </div>
 
       {/* PYQ Paper Viewer Modal */}
-      <PyqPaperViewerModal
-        paper={activePaper}
-        isOpen={isViewerOpen}
-        onClose={() => {
-          setIsViewerOpen(false);
-          setActivePaper(null);
-        }}
-      />
+      {isViewerOpen && (
+        <Suspense fallback={null}>
+          <PyqPaperViewerModal
+            paper={activePaper}
+            isOpen={isViewerOpen}
+            onClose={() => {
+              setIsViewerOpen(false);
+              setActivePaper(null);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Paywall Modal for Locked Papers */}
-      <PaywallModal
-        isOpen={paywallOpen}
-        onClose={() => setPaywallOpen(false)}
-        featureName="5-Year PYQ Solution Vault & Marking Schemes"
-        featureDescription="Unlock the complete archive of past examination papers with step-by-step examiner scoring keys, top-ranker answer analysis, and unlimited PDF print downloads."
-      />
+      {paywallOpen && (
+        <Suspense fallback={null}>
+          <PaywallModal
+            isOpen={paywallOpen}
+            onClose={() => setPaywallOpen(false)}
+            featureName="5-Year PYQ Solution Vault & Marking Schemes"
+            featureDescription="Unlock the complete archive of past examination papers with step-by-step examiner scoring keys, top-ranker answer analysis, and unlimited PDF print downloads."
+          />
+        </Suspense>
+      )}
 
     </div>
   );

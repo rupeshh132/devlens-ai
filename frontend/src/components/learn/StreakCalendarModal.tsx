@@ -6,8 +6,9 @@ import {
 } from 'lucide-react';
 import { 
   getStreakData, subscribeToStreakUpdates, 
-  getTodayDateString, syncPendingDailyChallengeWithBackend, type StreakState, type DailyActivityRecord 
+  getTodayDateString, reconcileStreakWithServer, hasAuthToken, type StreakState, type DailyActivityRecord 
 } from '../../lib/lockerStorage';
+import { learnApi } from '../../lib/learn-api';
 import { getQuestionForDate, getQuestionById, type DailyQuestionItem } from '../../lib/dailyQuestionService';
 
 interface StreakCalendarModalProps {
@@ -81,8 +82,14 @@ export function StreakCalendarModal({
       const today = getTodayDateString();
       setSelectedDateStr(today);
       setViewDate(new Date());
-      // Reconcile any uncommitted Daily PYQ XP with backend database
-      syncPendingDailyChallengeWithBackend();
+      // Sync calendar view strictly with verified PostgreSQL records
+      if (hasAuthToken()) {
+        learnApi.get('/leaderboard/me').then((res) => {
+          if (res?.data) {
+            setStreakData(reconcileStreakWithServer(res.data));
+          }
+        }).catch(() => {});
+      }
     }
   }, [isOpen]);
 

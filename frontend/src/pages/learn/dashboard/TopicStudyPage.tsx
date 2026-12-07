@@ -1356,17 +1356,17 @@ function AITutorWidget({ topicName }: { topicId?: string, topicName: string }) {
     <>
       <button 
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 bg-[#16325C] hover:bg-[#0F2445] text-white p-3.5 rounded-full shadow-lg border border-[#8DB4C9]/40 hover:scale-105 transition-all z-40 flex items-center justify-center group cursor-pointer"
+        className="fixed bottom-4 right-3 sm:bottom-6 sm:right-6 bg-[#16325C] hover:bg-[#0F2445] text-white p-3 sm:p-3.5 rounded-full shadow-lg border border-[#8DB4C9]/40 hover:scale-105 transition-all z-40 flex items-center justify-center group cursor-pointer"
         aria-label="Ask AI Tutor"
       >
         <Sparkles className="w-5 h-5 text-amber-300" />
-        <span className="absolute right-full mr-3 bg-[#16325C] text-white text-xs font-semibold px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-sm">
+        <span className="hidden sm:inline-block absolute right-full mr-3 bg-[#16325C] text-white text-xs font-semibold px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-sm">
           Ask Study Tutor
         </span>
       </button>
 
       {isOpen && (
-        <div className="fixed bottom-6 right-6 w-[calc(100vw-2.5rem)] sm:w-[440px] h-[580px] max-h-[85vh] bg-white shadow-2xl border border-[#DCE5EC] rounded-2xl z-[60] flex flex-col overflow-hidden animate-in slide-in-from-bottom-5">
+        <div className="fixed inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[440px] h-[78dvh] sm:h-[580px] max-h-[85vh] bg-white shadow-2xl border border-[#DCE5EC] rounded-2xl z-[60] flex flex-col overflow-hidden animate-in slide-in-from-bottom-5">
           <div className="bg-[#EAF1F6] border-b border-[#C9DAE6] p-4 flex justify-between items-center text-[#16325C]">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-[#16325C] text-white flex items-center justify-center shrink-0">
@@ -1684,7 +1684,7 @@ export function TopicStudyPage() {
           <button
             type="button"
             onClick={() => setActiveTab('video')}
-            className={`flex-1 min-w-[140px] py-3.5 px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
+            className={`flex-1 min-w-[115px] sm:min-w-[140px] py-3 sm:py-3.5 px-2.5 sm:px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
               activeTab === 'video' ? 'border-[#16325C] text-[#16325C] bg-white font-bold' : 'border-transparent text-slate-600 hover:bg-white/60 font-medium'
             }`}
           >
@@ -1701,7 +1701,7 @@ export function TopicStudyPage() {
           <button
             type="button"
             onClick={() => setActiveTab('ai-notes')}
-            className={`flex-1 min-w-[170px] py-3.5 px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
+            className={`flex-1 min-w-[130px] sm:min-w-[170px] py-3 sm:py-3.5 px-2.5 sm:px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
               activeTab === 'ai-notes' 
                 ? 'border-[#16325C] text-[#16325C] bg-white font-bold' 
                 : 'border-transparent text-slate-600 hover:bg-white/60 font-medium'
@@ -1709,7 +1709,7 @@ export function TopicStudyPage() {
           >
             <Sparkles className="w-4 h-4 text-[#4A7B9D] shrink-0" /> 
             <span>Smart Notes</span>
-            <span className="bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6] text-[9px] font-bold uppercase px-1.5 py-0.5 rounded">
+            <span className="hidden sm:inline-block bg-[#EAF1F6] text-[#16325C] border border-[#C9DAE6] text-[9px] font-bold uppercase px-1.5 py-0.5 rounded">
               Fast Revision
             </span>
           </button>
@@ -1717,12 +1717,13 @@ export function TopicStudyPage() {
           <button
             type="button"
             onClick={() => setActiveTab('notes')}
-            className={`flex-1 min-w-[170px] py-3.5 px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
+            className={`flex-1 min-w-[140px] sm:min-w-[170px] py-3 sm:py-3.5 px-2.5 sm:px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
               activeTab === 'notes' ? 'border-[#16325C] text-[#16325C] bg-white font-bold' : 'border-transparent text-slate-600 hover:bg-white/60 font-medium'
             }`}
           >
             <FileText className="w-4 h-4 shrink-0" />
-            <span>Full Chapter Notes (PDF)</span>
+            <span className="sm:hidden">Notes (PDF)</span>
+            <span className="hidden sm:inline">Full Chapter Notes (PDF)</span>
             {pdfs.length > 0 && (
               <span className={`text-[11px] font-bold rounded-full w-5 h-5 flex items-center justify-center ${activeTab === 'notes' ? 'bg-[#16325C] text-white' : 'bg-[#DCE5EC] text-[#16325C]'}`}>
                 {pdfs.length}
@@ -1733,7 +1734,7 @@ export function TopicStudyPage() {
           <button
             type="button"
             onClick={() => setActiveTab('quiz')}
-            className={`flex-1 min-w-[120px] py-3.5 px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
+            className={`flex-1 min-w-[95px] sm:min-w-[120px] py-3 sm:py-3.5 px-2.5 sm:px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
               activeTab === 'quiz' ? 'border-[#16325C] text-[#16325C] bg-white font-bold' : 'border-transparent text-slate-600 hover:bg-white/60 font-medium'
             }`}
           >

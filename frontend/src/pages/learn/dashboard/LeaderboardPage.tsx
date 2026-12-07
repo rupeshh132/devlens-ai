@@ -4,7 +4,7 @@ import { Trophy, Medal, Award, Star, UserPlus, Zap, Flame, Target, Crown, ArrowR
 import { toast } from 'sonner';
 import { learnApi } from '../../../lib/learn-api';
 import { useAuth } from '../../../features/auth/hooks/useAuth';
-import { getStreakData, subscribeToStreakUpdates } from '../../../lib/lockerStorage';
+import { getStreakData, subscribeToStreakUpdates, reconcileStreakWithServer } from '../../../lib/lockerStorage';
 import { DashboardWorkspaceSkeleton } from '@/components/ui/PageSkeletons';
 
 interface RankedUser {
@@ -37,6 +37,12 @@ interface MyRankData {
   referralCount?: number;
   referralXpEarned?: number;
   referralHistory?: ReferralLog[];
+  dailyPyqSolvedToday?: boolean;
+  dailyPyqStreak?: number;
+  dailyPyqLongestStreak?: number;
+  dailyPyqLastSolvedDate?: string | null;
+  dailyPyqTotalSolved?: number;
+  dailyPyqSolvedDates?: Record<string, number>;
 }
 
 export function LeaderboardPage() {
@@ -63,6 +69,10 @@ export function LeaderboardPage() {
         try {
           const myRes = await learnApi.get('/leaderboard/me');
           setMyRankData(myRes.data);
+          if (myRes.data) {
+            const reconciled = reconcileStreakWithServer(myRes.data);
+            setStreakData(reconciled);
+          }
         } catch(e) { } // Ignore if not logged in
         
       } catch (err) {
@@ -132,7 +142,7 @@ export function LeaderboardPage() {
         </div>
 
         {/* Left High-Contrast Airy Content */}
-        <div className="relative z-10 p-6 sm:p-8 md:max-w-[60%] space-y-4">
+        <div className="relative z-10 p-4 sm:p-8 md:max-w-[65%] lg:max-w-[60%] space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EAF1F6]/95 backdrop-blur-xs border border-[#C9DAE6] text-[11px] font-bold uppercase tracking-wider text-[#16325C]">
             <Trophy className="w-3.5 h-3.5 text-amber-600" />
             All-India Merit Cohort &bull; Class 9–12, NEET &amp; JEE
@@ -301,17 +311,17 @@ export function LeaderboardPage() {
                   <Link
                     to="/learn/plan"
                     className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${
-                      streakData.solvedToday
+                      (myRankData?.dailyPyqSolvedToday ?? streakData.solvedToday)
                         ? 'bg-emerald-50 hover:bg-emerald-100/80 text-emerald-800 border border-emerald-200'
                         : 'bg-[#F4F7FA] hover:bg-[#EAF1F6] text-[#16325C] border border-[#DCE5EC]'
                     }`}
                     title={
-                      streakData.solvedToday
+                      (myRankData?.dailyPyqSolvedToday ?? streakData.solvedToday)
                         ? "Today's PYQ challenge completed! Click to view question or streak calendar."
                         : "Solve today's question to earn +50 XP and maintain your streak."
                     }
                   >
-                    {streakData.solvedToday ? (
+                    {(myRankData?.dailyPyqSolvedToday ?? streakData.solvedToday) ? (
                       <>
                         <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                         <span>Today's PYQ Completed</span>
@@ -509,18 +519,18 @@ export function LeaderboardPage() {
       ) : (
         <>
           {/* Top 3 Podium */}
-          <div className="flex justify-center items-end gap-3 sm:gap-6 md:gap-10 mb-16 pt-8">
+          <div className="flex justify-center items-end gap-2 sm:gap-6 md:gap-10 mb-12 sm:mb-16 pt-6 sm:pt-8">
             {/* Rank 2 */}
             {top3[1] && (
-              <div className="flex flex-col items-center w-28 sm:w-36 md:w-44">
+              <div className="flex flex-col items-center w-24 sm:w-36 md:w-44">
                 <div className="relative">
-                  <div className="w-16 h-16 md:w-20 md:h-20 bg-slate-200 rounded-full flex items-center justify-center border-4 border-slate-300 z-10 relative shadow-sm">
-                    <span className="text-2xl font-bold text-slate-500">{top3[1].name.charAt(0)}</span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-slate-200 rounded-full flex items-center justify-center border-4 border-slate-300 z-10 relative shadow-sm">
+                    <span className="text-xl sm:text-2xl font-bold text-slate-500">{top3[1].name.charAt(0)}</span>
                   </div>
-                  <Medal className="w-8 h-8 text-slate-400 absolute -bottom-3 -right-3" />
+                  <Medal className="w-7 h-7 sm:w-8 sm:h-8 text-slate-400 absolute -bottom-2.5 -right-2.5 sm:-bottom-3 sm:-right-3" />
                 </div>
-                <div className="h-24 md:h-32 w-24 sm:w-28 md:w-32 bg-gradient-to-t from-slate-200 to-slate-100 mt-4 rounded-t-2xl flex flex-col justify-end items-center pb-4 shadow-sm border-t border-x border-slate-300/50">
-                  <span className="text-2xl font-black text-slate-400">2</span>
+                <div className="h-20 sm:h-24 md:h-32 w-20 sm:w-28 md:w-32 bg-gradient-to-t from-slate-200 to-slate-100 mt-3 sm:mt-4 rounded-t-2xl flex flex-col justify-end items-center pb-3 sm:pb-4 shadow-sm border-t border-x border-slate-300/50">
+                  <span className="text-xl sm:text-2xl font-black text-slate-400">2</span>
                 </div>
 
                 {/* Student Details */}
@@ -554,15 +564,15 @@ export function LeaderboardPage() {
 
             {/* Rank 1 */}
             {top3[0] && (
-              <div className="flex flex-col items-center w-32 sm:w-40 md:w-48">
+              <div className="flex flex-col items-center w-28 sm:w-40 md:w-48">
                 <div className="relative">
-                  <div className="w-20 h-20 md:w-24 md:h-24 bg-yellow-100 rounded-full flex items-center justify-center border-4 border-yellow-400 z-10 relative shadow-md">
-                    <span className="text-3xl font-bold text-yellow-600">{top3[0].name.charAt(0)}</span>
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 bg-yellow-100 rounded-full flex items-center justify-center border-4 border-yellow-400 z-10 relative shadow-md">
+                    <span className="text-2xl sm:text-3xl font-bold text-yellow-600">{top3[0].name.charAt(0)}</span>
                   </div>
-                  <Trophy className="w-10 h-10 text-yellow-500 absolute -bottom-4 -right-4 drop-shadow-md" />
+                  <Trophy className="w-8 h-8 sm:w-10 sm:h-10 text-yellow-500 absolute -bottom-3 -right-3 sm:-bottom-4 sm:-right-4 drop-shadow-md" />
                 </div>
-                <div className="h-32 md:h-40 w-28 sm:w-32 md:w-36 bg-gradient-to-t from-yellow-200 to-yellow-100 mt-4 rounded-t-2xl flex flex-col justify-end items-center pb-4 shadow-inner border-t border-x border-yellow-300">
-                  <span className="text-3xl font-black text-yellow-600">1</span>
+                <div className="h-28 sm:h-32 md:h-40 w-24 sm:w-32 md:w-36 bg-gradient-to-t from-yellow-200 to-yellow-100 mt-3 sm:mt-4 rounded-t-2xl flex flex-col justify-end items-center pb-3 sm:pb-4 shadow-inner border-t border-x border-yellow-300">
+                  <span className="text-2xl sm:text-3xl font-black text-yellow-600">1</span>
                 </div>
 
                 {/* Student Details */}
@@ -596,15 +606,15 @@ export function LeaderboardPage() {
 
             {/* Rank 3 */}
             {top3[2] && (
-              <div className="flex flex-col items-center w-28 sm:w-36 md:w-44">
+              <div className="flex flex-col items-center w-24 sm:w-36 md:w-44">
                 <div className="relative">
-                  <div className="w-16 h-16 md:w-20 md:h-20 bg-amber-50 rounded-full flex items-center justify-center border-4 border-amber-600 z-10 relative shadow-sm">
-                    <span className="text-2xl font-bold text-amber-700">{top3[2].name.charAt(0)}</span>
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-amber-50 rounded-full flex items-center justify-center border-4 border-amber-600 z-10 relative shadow-sm">
+                    <span className="text-xl sm:text-2xl font-bold text-amber-700">{top3[2].name.charAt(0)}</span>
                   </div>
-                  <Award className="w-8 h-8 text-amber-600 absolute -bottom-3 -right-3" />
+                  <Award className="w-7 h-7 sm:w-8 sm:h-8 text-amber-600 absolute -bottom-2.5 -right-2.5 sm:-bottom-3 sm:-right-3" />
                 </div>
-                <div className="h-20 md:h-28 w-24 sm:w-28 md:w-32 bg-gradient-to-t from-amber-200 to-amber-100 mt-4 rounded-t-2xl flex flex-col justify-end items-center pb-4 shadow-sm border-t border-x border-amber-300/50">
-                  <span className="text-2xl font-black text-amber-700">3</span>
+                <div className="h-16 sm:h-20 md:h-28 w-20 sm:w-28 md:w-32 bg-gradient-to-t from-amber-200 to-amber-100 mt-3 sm:mt-4 rounded-t-2xl flex flex-col justify-end items-center pb-3 sm:pb-4 shadow-sm border-t border-x border-amber-300/50">
+                  <span className="text-xl sm:text-2xl font-black text-amber-700">3</span>
                 </div>
 
                 {/* Student Details */}

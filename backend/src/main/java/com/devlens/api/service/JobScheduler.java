@@ -8,11 +8,14 @@ import com.devlens.api.analysis.AnalysisContext;
 import com.devlens.api.analysis.AnalysisResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -27,6 +30,9 @@ public class JobScheduler {
     private final AnalysisPipeline analysisPipeline;
     private final SseService sseService;
     private final com.devlens.api.service.GamificationService gamificationService;
+
+    @Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
     
     // Track running jobs to support cancellation on THIS node
     private final ConcurrentHashMap<UUID, Thread> runningJobs = new ConcurrentHashMap<>();
@@ -37,15 +43,28 @@ public class JobScheduler {
         log.info("Job {} submitted to database queue (Status = QUEUED)", jobId);
     }
 
-    @Transactional(readOnly = true)
-    public java.util.Optional<AnalysisJob> fetchNextPendingJob() {
-        java.util.Optional<AnalysisJob> jobOpt = jobRepository.findNextPendingJob();
+    public Optional<AnalysisJob> fetchNextPendingJob() {
+        if (transactionManager != null) {
+            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+            return tx.execute(status -> claimAndInitializeNextJob());
+        }
+        return claimAndInitializeNextJob();
+    }
+
+    private Optional<AnalysisJob> claimAndInitializeNextJob() {
+        Optional<AnalysisJob> jobOpt = jobRepository.findNextPendingJob();
         jobOpt.ifPresent(job -> {
             if (job.getRepository() != null) {
                 job.getRepository().getUrl();
                 if (job.getRepository().getUser() != null) {
                     job.getRepository().getUser().getId();
                 }
+            }
+            if (job.getStatus() != AnalysisJobStatus.CANCELLED) {
+                job.setStatus(AnalysisJobStatus.IN_PROGRESS);
+                job.setStartedAt(Instant.now());
+                job.setProgress(0);
+                jobRepository.save(job);
             }
         });
         return jobOpt;
@@ -70,11 +89,6 @@ public class JobScheduler {
             log.info("Job {} was cancelled before starting", jobId);
             return;
         }
-
-        job.setStatus(AnalysisJobStatus.IN_PROGRESS);
-        job.setStartedAt(Instant.now());
-        job.setProgress(0);
-        jobRepository.save(job);
         
         runningJobs.put(jobId, Thread.currentThread());
 
@@ -86,8 +100,10 @@ public class JobScheduler {
 
             AnalysisResult result = analysisPipeline.execute(context);
 
-            // Reload fresh job so changes saved inside ScannerService (@Transactional) are preserved
-            job = jobRepository.findById(jobId).orElse(job);
+            // Reload fresh job with repository & user fetched so ScannerService (@Transactional) updates are preserved cleanly
+            AnalysisJob fallbackJob = job;
+            job = jobRepository.findWithRepositoryAndUserById(jobId)
+                    .orElseGet(() -> jobRepository.findById(jobId).orElse(fallbackJob));
 
             if (result.isSuccessful()) {
                 job.setStatus(AnalysisJobStatus.COMPLETED);

@@ -1,12 +1,15 @@
 package com.devlens.learn.service;
 
 import com.devlens.api.exception.ResourceNotFoundException;
+import com.devlens.api.repository.AiUsageLogRepository;
+import com.devlens.api.service.AiCostGovernanceService;
 import com.devlens.learn.dto.AdminAiStatsDto;
 import com.devlens.learn.dto.AdminSettingsUpdateDto;
 import com.devlens.learn.entity.LearnAiDoubt;
 import com.devlens.learn.repository.LearnAiDoubtRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,6 +28,12 @@ public class AdminAiService {
     private final LearnAiDoubtRepository learnAiDoubtRepository;
     private final SystemSettingsService systemSettingsService;
 
+    @Autowired(required = false)
+    private AiUsageLogRepository aiUsageLogRepository;
+
+    @Autowired(required = false)
+    private AiCostGovernanceService aiCostGovernanceService;
+
     @Transactional(readOnly = true)
     public AdminAiStatsDto getTelemetryStats() {
         long totalQueries = learnAiDoubtRepository.count();
@@ -41,6 +50,7 @@ public class AdminAiService {
         boolean killswitch = systemSettingsService.getBooleanSetting("ai_emergency_killswitch", false);
         int freeLimit = systemSettingsService.getIntSetting("free_doubts_daily_limit", 5);
         int proLimit = systemSettingsService.getIntSetting("pro_doubts_daily_limit", 100);
+        int dailyXpCap = systemSettingsService.getIntSetting("daily_xp_cap", 1000);
 
         List<Map<String, Object>> topTopics = learnAiDoubtRepository.getTopTopics().stream()
                 .map(p -> Map.<String, Object>of("topic", p.getTopic() != null ? p.getTopic() : "General", "count", p.getCount()))
@@ -49,6 +59,56 @@ public class AdminAiService {
         List<Map<String, Object>> modelBreakdown = learnAiDoubtRepository.getModelBreakdown().stream()
                 .map(p -> Map.<String, Object>of("model", p.getModel() != null ? p.getModel() : "Default", "count", p.getCount()))
                 .toList();
+
+        double platformTotalCostUsd = costUsd;
+        double platformTodayCostUsd = 0.0;
+        try {
+            if (aiCostGovernanceService != null) {
+                platformTodayCostUsd = aiCostGovernanceService.getTodaySpendUsd();
+            }
+        } catch (Exception e) {
+            log.warn("Unable to read in-memory today AI spend: {}", e.getMessage());
+        }
+        double dailyBudgetUsd = aiCostGovernanceService != null ? aiCostGovernanceService.getDailyBudgetUsd() : AiCostGovernanceService.DEFAULT_DAILY_BUDGET_USD;
+        double cacheHitRatePercent = 0.0;
+        long savedTokensFromCache = 0L;
+        List<Map<String, Object>> featureCostBreakdown = List.of();
+
+        if (aiUsageLogRepository != null) {
+            try {
+                var totalCostSum = aiUsageLogRepository.sumTotalCostUsd();
+                if (totalCostSum != null && totalCostSum.doubleValue() > platformTotalCostUsd) {
+                    platformTotalCostUsd = totalCostSum.doubleValue();
+                }
+                var todayCostSum = aiUsageLogRepository.sumCostUsdSince(LocalDate.now().atStartOfDay());
+                if (todayCostSum != null && todayCostSum.doubleValue() > platformTodayCostUsd) {
+                    platformTodayCostUsd = todayCostSum.doubleValue();
+                }
+                long allCalls = aiUsageLogRepository.count();
+                long cacheHits = aiUsageLogRepository.countByCacheHitTrue();
+                if (allCalls > 0) {
+                    cacheHitRatePercent = Math.round(((double) cacheHits / allCalls) * 1000.0) / 10.0;
+                }
+                Long saved = aiUsageLogRepository.sumSavedTokens();
+                savedTokensFromCache = saved != null ? saved : 0L;
+
+                featureCostBreakdown = aiUsageLogRepository.getFeatureCostBreakdown().stream()
+                        .map(p -> Map.<String, Object>of(
+                                "feature", p.getFeature() != null ? p.getFeature() : "General AI",
+                                "calls", p.getCalls() != null ? p.getCalls() : 0L,
+                                "cacheHits", p.getCacheHits() != null ? p.getCacheHits() : 0L,
+                                "totalTokens", p.getTotalTokens() != null ? p.getTotalTokens() : 0L,
+                                "costUsd", p.getCostUsd() != null ? p.getCostUsd().doubleValue() : 0.0
+                        ))
+                        .toList();
+            } catch (Exception e) {
+                log.warn("AI usage ledger query unavailable (returning doubt-only telemetry): {}", e.getMessage());
+            }
+        }
+
+        double budgetUsedPercent = dailyBudgetUsd > 0
+                ? Math.min(100.0, Math.round((platformTodayCostUsd / dailyBudgetUsd) * 1000.0) / 10.0)
+                : 0.0;
 
         return AdminAiStatsDto.builder()
                 .totalQueries(totalQueries)
@@ -63,9 +123,17 @@ public class AdminAiService {
                 .killswitchActive(killswitch)
                 .freeDoubtsDailyLimit(freeLimit)
                 .proDoubtsDailyLimit(proLimit)
+                .dailyXpCap(dailyXpCap)
                 .topTopics(topTopics)
                 .modelBreakdown(modelBreakdown)
                 .availableTopics(learnAiDoubtRepository.findDistinctTopics())
+                .platformTotalCostUsd(platformTotalCostUsd)
+                .platformTodayCostUsd(platformTodayCostUsd)
+                .dailyBudgetUsd(dailyBudgetUsd)
+                .budgetUsedPercent(budgetUsedPercent)
+                .cacheHitRatePercent(cacheHitRatePercent)
+                .savedTokensFromCache(savedTokensFromCache)
+                .featureCostBreakdown(featureCostBreakdown)
                 .build();
     }
 
@@ -114,6 +182,9 @@ public class AdminAiService {
         }
         if (dto.getDailyXpCap() != null) {
             systemSettingsService.updateSetting("daily_xp_cap", String.valueOf(dto.getDailyXpCap()));
+        }
+        if (dto.getAiDailyBudgetUsd() != null && dto.getAiDailyBudgetUsd() >= 0) {
+            systemSettingsService.updateSetting(AiCostGovernanceService.SETTING_DAILY_BUDGET_USD, String.valueOf(dto.getAiDailyBudgetUsd()));
         }
         if (dto.getMaintenanceMode() != null) {
             systemSettingsService.updateSetting("maintenance_mode", String.valueOf(dto.getMaintenanceMode()));

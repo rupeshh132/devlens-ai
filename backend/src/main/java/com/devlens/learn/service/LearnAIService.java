@@ -1,10 +1,12 @@
 package com.devlens.learn.service;
 
+import com.devlens.api.service.AiCostGovernanceService;
 import com.devlens.api.service.GroqClientService;
 import com.devlens.learn.entity.LearnUser;
 import com.devlens.learn.repository.LearnUserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -20,6 +22,13 @@ public class LearnAIService {
     private final LearnTemplatePlanCache templatePlanCache;
     private final SystemSettingsService systemSettingsService;
     private final com.devlens.learn.repository.LearnAiDoubtRepository learnAiDoubtRepository;
+
+    @Autowired(required = false)
+    private AiCostGovernanceService aiCostGovernanceService;
+
+    private AiCostGovernanceService costGovernance() {
+        return aiCostGovernanceService != null ? aiCostGovernanceService : new AiCostGovernanceService();
+    }
 
     @lombok.Data
     @lombok.AllArgsConstructor
@@ -117,13 +126,13 @@ public class LearnAIService {
             result = groqClientService.solveDoubtWithUsage(topic, question);
         } catch (Exception ex) {
             long latency = System.currentTimeMillis() - startTime;
-            recordAiDoubt(user, topic, question, "ERROR: " + ex.getMessage(), "unknown", 0, 0, 0, latency, "FAILED");
+            recordAiDoubt(user, topic, question, "ERROR: " + ex.getMessage(), "unknown", 0, 0, 0, 0, latency, false, "FAILED");
             throw ex;
         }
 
         recordAiDoubt(user, topic, question, result.getContent(), result.getModel(),
-                result.getPromptTokens(), result.getCompletionTokens(), result.getTotalTokens(),
-                result.getLatencyMs(), "SUCCESS");
+                result.getPromptTokens(), result.getCompletionTokens(), result.getCachedTokens(),
+                result.getTotalTokens(), result.getLatencyMs(), result.isCacheHit(), "SUCCESS");
 
         int used = user.getDailyFreeDoubtsUsed() != null ? user.getDailyFreeDoubtsUsed() : 1;
         int remaining = Math.max(0, dailyLimit - used);
@@ -142,11 +151,12 @@ public class LearnAIService {
     }
 
     private void recordAiDoubt(LearnUser user, String topic, String question, String response,
-                              String model, int promptTokens, int completionTokens, int totalTokens,
-                              long latencyMs, String status) {
+                               String model, int promptTokens, int completionTokens, int cachedTokens,
+                               int totalTokens, long latencyMs, boolean cacheHit, String status) {
         try {
-            double costUsd = (promptTokens * 0.59 + completionTokens * 0.79) / 1_000_000.0;
-            double costInr = costUsd * 86.5;
+            AiCostGovernanceService governance = costGovernance();
+            double costUsd = cacheHit ? 0.0 : governance.estimateCostUsd(model, promptTokens, completionTokens, cachedTokens);
+            double costInr = governance.usdToInr(costUsd);
 
             com.devlens.learn.entity.LearnAiDoubt doubt = com.devlens.learn.entity.LearnAiDoubt.builder()
                     .userId(user != null ? user.getId() : null)

@@ -17,5 +17,6 @@ public class AdminSettingsUpdateDto {
     private Boolean aiEmergencyKillswitch;
     private Integer dailyXpCap;
     private Boolean maintenanceMode;
+    private Double aiDailyBudgetUsd;
     private Map<String, String> additionalSettings;
 }

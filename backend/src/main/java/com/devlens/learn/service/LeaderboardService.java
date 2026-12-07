@@ -283,6 +283,8 @@ public class LeaderboardService {
             }
         }
 
+        Map<String, Object> dailyPyqMeta = computeDailyPyqStreakState(userId);
+
         Map<String, Object> res = new HashMap<>();
         res.put("score", effectiveXp);
         res.put("myRank", myRank > 0 ? myRank : null);
@@ -297,7 +299,57 @@ public class LeaderboardService {
         res.put("referralCount", paidReferralCount);
         res.put("referralXpEarned", paidReferralCount * 200);
         res.put("referralHistory", referralHistory);
+        res.putAll(dailyPyqMeta);
         return res;
+    }
+
+    private Map<String, Object> computeDailyPyqStreakState(UUID userId) {
+        List<LearnXpLog> allLogs = xpLogRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        Map<String, Integer> solvedDatesXp = new LinkedHashMap<>();
+        TreeSet<LocalDate> uniqueDatesDesc = new TreeSet<>(Comparator.reverseOrder());
+
+        if (allLogs != null) {
+            for (LearnXpLog log : allLogs) {
+                if (log.getActivityType() == LearnXpLog.ActivityType.DAILY_PYQ && log.getCreatedAt() != null) {
+                    LocalDate date = log.getCreatedAt().toLocalDate();
+                    uniqueDatesDesc.add(date);
+                    int pts = log.getPointsAwarded() != null ? log.getPointsAwarded() : 50;
+                    solvedDatesXp.merge(date.toString(), pts, Math::max);
+                }
+            }
+        }
+
+        LocalDate today = LocalDate.now();
+        boolean solvedToday = uniqueDatesDesc.contains(today);
+
+        int currentStreak = 0;
+        LocalDate cursor = solvedToday ? today : (uniqueDatesDesc.contains(today.minusDays(1)) ? today.minusDays(1) : null);
+        while (cursor != null && uniqueDatesDesc.contains(cursor)) {
+            currentStreak++;
+            cursor = cursor.minusDays(1);
+        }
+
+        int longestStreak = 0;
+        int run = 0;
+        LocalDate prevAsc = null;
+        for (LocalDate d : uniqueDatesDesc.descendingSet()) {
+            if (prevAsc == null || prevAsc.plusDays(1).equals(d)) {
+                run++;
+            } else {
+                run = 1;
+            }
+            longestStreak = Math.max(longestStreak, run);
+            prevAsc = d;
+        }
+
+        Map<String, Object> meta = new HashMap<>();
+        meta.put("dailyPyqSolvedToday", solvedToday);
+        meta.put("dailyPyqStreak", currentStreak);
+        meta.put("dailyPyqLongestStreak", longestStreak);
+        meta.put("dailyPyqLastSolvedDate", uniqueDatesDesc.isEmpty() ? null : uniqueDatesDesc.first().toString());
+        meta.put("dailyPyqTotalSolved", uniqueDatesDesc.size());
+        meta.put("dailyPyqSolvedDates", solvedDatesXp);
+        return meta;
     }
 
     private Map<String, Object> calculateEffectiveXpAndStats(UUID userId, int targetMonth, int targetYear) {

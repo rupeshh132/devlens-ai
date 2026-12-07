@@ -653,18 +653,89 @@ export function getStreakData(): StreakState {
       localStorage.setItem(streakKey, JSON.stringify(state));
     }
 
-    // Background self-healing reconciliation if today was solved but not synced to backend
-    if (solvedToday && activityHistory[today] && !activityHistory[today].synced && hasAuthToken()) {
-      setTimeout(() => {
-        syncPendingDailyChallengeWithBackend();
-      }, 50);
-    }
-
     return state;
   } catch (e) {
     console.error('Error reading streak data', e);
     return fallback;
   }
+}
+
+export interface ServerStreakSnapshot {
+  dailyPyqSolvedToday?: boolean;
+  dailyPyqStreak?: number;
+  dailyPyqLongestStreak?: number;
+  dailyPyqLastSolvedDate?: string | null;
+  dailyPyqTotalSolved?: number;
+  dailyPyqSolvedDates?: Record<string, number>;
+}
+
+/**
+ * Reconciles browser localStorage streak state against PostgreSQL LearnXpLog (DAILY_PYQ).
+ * Prevents stale localStorage from falsely showing "Today's PYQ Completed" when DB has no entry.
+ */
+export function reconcileStreakWithServer(server: ServerStreakSnapshot | null | undefined): StreakState {
+  const local = getStreakData();
+  if (!server || typeof server.dailyPyqSolvedToday !== 'boolean') {
+    return local;
+  }
+
+  const today = getTodayDateString();
+  const streakKey = getStreakStorageKey();
+  const mergedHistory: Record<string, DailyActivityRecord> = { ...(local.activityHistory || {}) };
+
+  if (!server.dailyPyqSolvedToday) {
+    delete mergedHistory[today];
+  }
+
+  if (server.dailyPyqSolvedDates && typeof server.dailyPyqSolvedDates === 'object') {
+    for (const [dateStr, xp] of Object.entries(server.dailyPyqSolvedDates)) {
+      const existing = mergedHistory[dateStr];
+      mergedHistory[dateStr] = {
+        date: dateStr,
+        questionId: existing?.questionId,
+        subject: existing?.subject,
+        questionTitle: existing?.questionTitle,
+        completedAt: existing?.completedAt || `${dateStr}T12:00:00.000Z`,
+        xpEarned: Math.max(existing?.xpEarned || 0, typeof xp === 'number' ? xp : 50),
+        selectedOption: existing?.selectedOption,
+        synced: true,
+      };
+    }
+  }
+
+  const solvedToday = Boolean(server.dailyPyqSolvedToday);
+  const streak = typeof server.dailyPyqStreak === 'number' ? Math.max(0, server.dailyPyqStreak) : 0;
+  const longestStreak = Math.max(
+    typeof server.dailyPyqLongestStreak === 'number' ? server.dailyPyqLongestStreak : 0,
+    streak
+  );
+  const lastSolvedDate = solvedToday
+    ? today
+    : server.dailyPyqLastSolvedDate || null;
+  const totalSolved = Math.max(
+    Object.keys(mergedHistory).length,
+    typeof server.dailyPyqTotalSolved === 'number' ? server.dailyPyqTotalSolved : 0
+  );
+
+  const reconciled: StreakState = {
+    streak,
+    longestStreak,
+    lastSolvedDate,
+    solvedToday,
+    totalSolved,
+    activityHistory: mergedHistory,
+  };
+
+  try {
+    localStorage.setItem(streakKey, JSON.stringify(reconciled));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('preplens_streak_updated', { detail: reconciled }));
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  return reconciled;
 }
 
 export function recordDailyChallengeComplete(

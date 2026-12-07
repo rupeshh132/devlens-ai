@@ -1,0 +1,16 @@
+# Context hygiene exclusions for AI coding tools & agents
+# Keep large static PYQ datasets, build outputs, and secrets out of context windows.
+
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/src/data/pyqs/
+backend/target/
+backend/*.log
+backend/*.class
+*.jar
+scratch/
+.env
+.env.*
+backend/.env
+backend/.env.*

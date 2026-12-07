@@ -2,7 +2,6 @@ package com.devlens.api.security;
 
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
-import io.github.bucket4j.Refill;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,16 +17,21 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Filter to limit API requests per IP address using Bucket4j.
+ * Filter to limit API requests per IP address using Bucket4j with bounded memory eviction.
  * Standard endpoints: 100 requests / minute
- * AI/OTP endpoints: 5 requests / minute
+ * AI/Auth/OTP endpoints: 10 requests / minute
  */
 @Component
 @Slf4j
 public class RateLimitingFilter extends OncePerRequestFilter {
 
-    private final Map<String, Bucket> standardBuckets = new ConcurrentHashMap<>();
-    private final Map<String, Bucket> strictBuckets = new ConcurrentHashMap<>();
+    private static final int MAX_BUCKET_CACHE_SIZE = 10_000;
+    private static final long BUCKET_IDLE_EVICT_MS = Duration.ofMinutes(15).toMillis();
+
+    private record BucketEntry(Bucket bucket, long lastAccessMs) {}
+
+    private final Map<String, BucketEntry> standardBuckets = new ConcurrentHashMap<>();
+    private final Map<String, BucketEntry> strictBuckets = new ConcurrentHashMap<>();
 
     private Bucket createNewStandardBucket() {
         Bandwidth limit = Bandwidth.builder()
@@ -39,8 +43,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private Bucket createNewStrictBucket() {
         Bandwidth limit = Bandwidth.builder()
-                .capacity(5)
-                .refillGreedy(5, Duration.ofMinutes(1))
+                .capacity(10)
+                .refillGreedy(10, Duration.ofMinutes(1))
                 .build();
         return Bucket.builder().addLimit(limit).build();
     }
@@ -48,24 +52,30 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         String uri = request.getRequestURI();
-        
-        // Skip rate limiting for static assets or non-API routes if any
-        if (!uri.startsWith("/api/")) {
+
+        // Skip rate limiting for static assets or non-API routes
+        if (uri == null || !uri.startsWith("/api/")) {
             filterChain.doFilter(request, response);
             return;
         }
 
         String clientIp = getClientIP(request);
         boolean isStrictEndpoint = isStrictEndpoint(uri);
-        
-        Bucket bucket;
-        if (isStrictEndpoint) {
-            bucket = strictBuckets.computeIfAbsent(clientIp, k -> createNewStrictBucket());
-        } else {
-            bucket = standardBuckets.computeIfAbsent(clientIp, k -> createNewStandardBucket());
+        long now = System.currentTimeMillis();
+
+        Map<String, BucketEntry> targetMap = isStrictEndpoint ? strictBuckets : standardBuckets;
+        if (targetMap.size() >= MAX_BUCKET_CACHE_SIZE) {
+            evictStaleEntries(targetMap, now);
         }
 
-        if (bucket.tryConsume(1)) {
+        BucketEntry entry = targetMap.compute(clientIp, (k, existing) -> {
+            if (existing == null) {
+                return new BucketEntry(isStrictEndpoint ? createNewStrictBucket() : createNewStandardBucket(), now);
+            }
+            return new BucketEntry(existing.bucket(), now);
+        });
+
+        if (entry.bucket().tryConsume(1)) {
             filterChain.doFilter(request, response);
         } else {
             log.warn("Rate limit exceeded for IP: {} on endpoint: {}", clientIp, uri);
@@ -75,18 +85,42 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         }
     }
 
-    private boolean isStrictEndpoint(String uri) {
-        return uri.contains("/auth/request-otp") ||
-               uri.contains("/analysis") ||
-               uri.contains("/llm") ||
-               uri.contains("/interview");
+    private void evictStaleEntries(Map<String, BucketEntry> map, long now) {
+        map.entrySet().removeIf(e -> (now - e.getValue().lastAccessMs()) > BUCKET_IDLE_EVICT_MS);
+        if (map.size() >= MAX_BUCKET_CACHE_SIZE) {
+            map.clear();
+        }
     }
 
-    private String getClientIP(HttpServletRequest request) {
+    boolean isStrictEndpoint(String uri) {
+        return uri.contains("/auth/request-otp") ||
+               uri.contains("/auth/forgot-password") ||
+               uri.contains("/auth/reset-password") ||
+               uri.contains("/auth/login") ||
+               uri.contains("/analysis") ||
+               uri.contains("/llm") ||
+               uri.contains("/interview") ||
+               uri.contains("/learn/ai") ||
+               uri.contains("/resume") ||
+               uri.contains("/roadmap") ||
+               uri.contains("/skill-gap");
+    }
+
+    String getClientIP(HttpServletRequest request) {
         String xfHeader = request.getHeader("X-Forwarded-For");
-        if (xfHeader == null || xfHeader.isEmpty()) {
-            return request.getRemoteAddr();
+        String candidate = null;
+        if (xfHeader != null && !xfHeader.isBlank()) {
+            candidate = xfHeader.split(",")[0].trim();
+        } else {
+            String realIp = request.getHeader("X-Real-IP");
+            if (realIp != null && !realIp.isBlank()) {
+                candidate = realIp.trim();
+            }
         }
-        return xfHeader.split(",")[0];
+        if (candidate != null && !candidate.isBlank() && candidate.length() <= 64 && candidate.matches("[0-9a-fA-F.:]+")) {
+            return candidate;
+        }
+        String remote = request.getRemoteAddr();
+        return remote != null ? remote : "unknown";
     }
 }

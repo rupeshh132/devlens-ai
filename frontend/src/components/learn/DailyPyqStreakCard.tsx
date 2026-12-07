@@ -6,7 +6,7 @@ import {
 import { 
   getStreakData, recordDailyChallengeComplete, 
   saveLockerItem, isItemSaved, subscribeToStreakUpdates,
-  getTodayDateString, hasAuthToken, syncPendingDailyChallengeWithBackend, type StreakState
+  getTodayDateString, hasAuthToken, reconcileStreakWithServer, type StreakState
 } from '../../lib/lockerStorage';
 import { getDailyQuestion, type DailyQuestionItem } from '../../lib/dailyQuestionService';
 import { learnApi } from '../../lib/learn-api';
@@ -36,6 +36,7 @@ export function DailyPyqStreakCard({ targetClass = 'Class 11', onOpenCalendar }:
     if (todayRecord?.selectedOption) return todayRecord.selectedOption;
     return isAlreadySolvedToday ? todayQuestion.correctOption : null;
   });
+  const [pendingOption, setPendingOption] = useState<string | null>(null);
   const [showExplanation, setShowExplanation] = useState<boolean>(() => {
     return isAlreadySolvedToday;
   });
@@ -71,8 +72,8 @@ export function DailyPyqStreakCard({ targetClass = 'Class 11', onOpenCalendar }:
     if (rec && rec.questionId === todayQuestion.id) {
       setSelectedOption(rec.selectedOption || todayQuestion.correctOption);
       setShowExplanation(true);
-    } else if (streakData.solvedToday && streakData.lastSolvedDate === today && rec?.questionId === todayQuestion.id) {
-      setSelectedOption(todayQuestion.correctOption);
+    } else if (streakData.solvedToday && streakData.lastSolvedDate === today) {
+      setSelectedOption(rec?.selectedOption || todayQuestion.correctOption);
       setShowExplanation(true);
     } else if (!streakData.solvedToday || streakData.lastSolvedDate !== today) {
       setSelectedOption(null);
@@ -80,15 +81,30 @@ export function DailyPyqStreakCard({ targetClass = 'Class 11', onOpenCalendar }:
     }
   }, [todayQuestion.id, todayQuestion.correctOption, streakData]);
 
-  // Auto-reconcile un-synced daily challenges with server on mount
+  // Verify real DB status on mount so stale browser localStorage never fakes today's completion
   useEffect(() => {
-    if (isAlreadySolvedToday && todayRecord && !todayRecord.synced && hasAuthToken()) {
-      syncPendingDailyChallengeWithBackend();
-    }
-  }, [isAlreadySolvedToday, todayRecord]);
+    if (!hasAuthToken()) return;
+    let cancelled = false;
+    learnApi.get('/leaderboard/me').then((res) => {
+      if (!cancelled && res?.data) {
+        reconcileStreakWithServer(res.data);
+      }
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSelectOption = (optId: string) => {
+    if (selectedOption !== null) return;
+    setPendingOption(optId);
+  };
+
+  const handleConfirmSubmit = () => {
+    if (!pendingOption || selectedOption !== null) return;
+    const optId = pendingOption;
     setSelectedOption(optId);
+    setPendingOption(null);
     setShowExplanation(true);
 
     const isCorrect = optId === todayQuestion.correctOption;
@@ -256,6 +272,7 @@ export function DailyPyqStreakCard({ targetClass = 'Class 11', onOpenCalendar }:
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
             {todayQuestion.options.map((opt) => {
               const isSelected = selectedOption === opt.id;
+              const isPending = selectedOption === null && pendingOption === opt.id;
               const isCorrect = opt.id === todayQuestion.correctOption;
 
               let btnClass =
@@ -273,17 +290,20 @@ export function DailyPyqStreakCard({ targetClass = 'Class 11', onOpenCalendar }:
                   btnClass = 'bg-slate-50/50 border-slate-200/80 text-slate-500';
                   letterClass = 'bg-slate-100 text-slate-400 border-slate-200/80';
                 }
-              } else if (isSelected) {
-                btnClass = 'bg-indigo-50 border-indigo-400 text-indigo-950 font-semibold';
-                letterClass = 'bg-indigo-600 text-white border-indigo-600';
+              } else if (isPending) {
+                btnClass = 'bg-[#EAF1F6] border-[#16325C] text-[#16325C] font-semibold ring-1 ring-[#16325C]/20';
+                letterClass = 'bg-[#16325C] text-white border-[#16325C]';
               }
 
               return (
                 <button
                   key={opt.id}
                   type="button"
+                  disabled={selectedOption !== null}
                   onClick={() => handleSelectOption(opt.id)}
-                  className={`p-3.5 rounded-xl border text-left text-xs sm:text-sm transition-colors flex items-start gap-3 cursor-pointer ${btnClass}`}
+                  className={`p-3.5 rounded-xl border text-left text-xs sm:text-sm transition-colors flex items-start gap-3 ${
+                    selectedOption === null ? 'cursor-pointer' : 'cursor-default'
+                  } ${btnClass}`}
                 >
                   <span
                     className={`w-6 h-6 rounded-lg border flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 ${letterClass}`}
@@ -295,6 +315,24 @@ export function DailyPyqStreakCard({ targetClass = 'Class 11', onOpenCalendar }:
               );
             })}
           </div>
+
+          {selectedOption === null && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p className="text-xs text-slate-500">
+                {pendingOption
+                  ? `Option ${pendingOption} selected — click Submit Answer to lock in your Daily PYQ.`
+                  : 'Select an option above, then submit to earn XP & save today’s streak.'}
+              </p>
+              <button
+                type="button"
+                disabled={!pendingOption}
+                onClick={handleConfirmSubmit}
+                className="px-4 py-2 rounded-xl bg-[#16325C] hover:bg-[#0F2445] disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+              >
+                Submit Answer (+50 XP)
+              </button>
+            </div>
+          )}
 
           {/* Explanation & Marking Scheme Reveal */}
           {selectedOption !== null && (

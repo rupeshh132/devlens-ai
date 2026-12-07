@@ -379,14 +379,14 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
         />
       </div>
 
-      <div className={`bg-white w-full ${isFullscreen ? 'h-screen w-screen max-w-none rounded-none border-none' : 'max-w-[96vw] xl:max-w-7xl h-[95vh] rounded-2xl shadow-2xl border border-[#DCE5EC]'} flex flex-col overflow-hidden transition-all duration-200 print:static print:block print:max-w-none print:h-auto print:max-h-none print:w-full print:rounded-none print:border-none print:shadow-none print:overflow-visible print:bg-white relative z-10`}>
+      <div className={`bg-white w-full ${isFullscreen ? 'h-screen w-screen max-w-none rounded-none border-none' : 'max-w-full sm:max-w-[96vw] xl:max-w-7xl h-[100dvh] sm:h-[95vh] rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border border-[#DCE5EC]'} flex flex-col overflow-hidden transition-all duration-200 print:static print:block print:max-w-none print:h-auto print:max-h-none print:w-full print:rounded-none print:border-none print:shadow-none print:overflow-visible print:bg-white relative z-10`}>
         {/* Subtle Brand Top Accent */}
         <div className="h-1 w-full bg-gradient-to-r from-[#16325C] via-[#4A7B9D] to-[#8DB4C9] shrink-0 print:hidden" />
 
         {/* 1. UNIFIED EDITORIAL STUDIO BAR */}
-        <header className="min-h-[58px] bg-white text-[#16325C] px-3 sm:px-5 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 border-b border-[#DCE5EC] shrink-0 select-none print:hidden">
+        <header className="min-h-[58px] bg-white text-[#16325C] px-3 sm:px-5 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 border-b border-[#DCE5EC] shrink-0 select-none print:hidden">
           {/* Left: Close & Paper Title */}
-          <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div className="flex items-center gap-2 min-w-0 flex-1 order-1">
             <button
               type="button"
               onClick={onClose}
@@ -420,7 +420,7 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
           </div>
 
           {/* Center: Clean Segmented View Switcher */}
-          <div className="flex items-center bg-[#F4F7FA] p-1 rounded-xl border border-[#DCE5EC] shrink-0">
+          <div className="flex items-center justify-center bg-[#F4F7FA] p-1 rounded-xl border border-[#DCE5EC] shrink-0 order-3 lg:order-2 w-full sm:w-auto overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => setViewMode('INTERACTIVE')}
@@ -467,7 +467,7 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
           </div>
 
           {/* Right: Clean Actions Toolbar */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 order-2 lg:order-3">
             {paper.pdfUrl && (
               <>
                 <a
@@ -531,11 +531,11 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
 
         {/* 2. INTERACTIVE SUB-HEADER (Light Editorial Toolbar) */}
         {(viewMode === 'INTERACTIVE' || viewMode === 'SOLVE') && (
-          <div className="bg-[#F4F7FA] border-b border-[#DCE5EC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0 select-none print:hidden">
+          <div className="bg-[#F4F7FA] border-b border-[#DCE5EC] px-3 sm:px-4 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs shrink-0 select-none print:hidden">
             {/* Subject & Section Pills */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible max-w-full pb-0.5 sm:pb-0">
               {availableSubjects.length > 1 && (
-                <div className="flex items-center gap-1 pr-2.5 border-r border-[#DCE5EC]">
+                <div className="flex items-center gap-1 pr-2.5 border-r border-[#DCE5EC] shrink-0">
                   <button
                     type="button"
                     onClick={() => setActiveSubjectFilter('ALL')}
@@ -567,7 +567,7 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
                 </div>
               )}
 
-              <div className="flex items-center gap-1 flex-wrap">
+              <div className="flex items-center gap-1 sm:flex-wrap shrink-0">
                 <span className="text-slate-500 font-bold mr-1 text-[11px] hidden sm:inline">Sections:</span>
                 <button
                   type="button"

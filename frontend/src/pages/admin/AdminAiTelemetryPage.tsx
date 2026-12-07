@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { api } from '../../lib/api';
 import { 
   Bot, Zap, DollarSign, Activity, AlertTriangle, 
@@ -23,9 +23,17 @@ interface AiStats {
   killswitchActive: boolean;
   freeDoubtsDailyLimit: number;
   proDoubtsDailyLimit: number;
+  dailyXpCap?: number;
   topTopics: { topic: string; count: number }[];
   modelBreakdown: { model: string; count: number }[];
   availableTopics: string[];
+  platformTotalCostUsd?: number;
+  platformTodayCostUsd?: number;
+  dailyBudgetUsd?: number;
+  budgetUsedPercent?: number;
+  cacheHitRatePercent?: number;
+  savedTokensFromCache?: number;
+  featureCostBreakdown?: { feature: string; calls: number; cacheHits: number; totalTokens: number; costUsd: number }[];
 }
 
 interface DoubtLogItem {
@@ -51,6 +59,8 @@ interface DoubtLogItem {
 export function AdminAiTelemetryPage() {
   const [stats, setStats] = useState<AiStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState<string | null>(null);
+  const isFirstSearchEffect = useRef(true);
 
   // Doubts stream state
   const [doubts, setDoubts] = useState<DoubtLogItem[]>([]);
@@ -77,6 +87,7 @@ export function AdminAiTelemetryPage() {
   const [freeLimitInput, setFreeLimitInput] = useState<number>(5);
   const [proLimitInput, setProLimitInput] = useState<number>(100);
   const [dailyXpCapInput, setDailyXpCapInput] = useState<number>(1000);
+  const [aiBudgetUsdInput, setAiBudgetUsdInput] = useState<number>(10);
   const [savingSettings, setSavingSettings] = useState(false);
 
   // Killswitch modal
@@ -87,13 +98,22 @@ export function AdminAiTelemetryPage() {
   const fetchStats = async () => {
     try {
       setStatsLoading(true);
+      setStatsError(null);
       const res = await api.get('/learn/admin/ai/stats');
       setStats(res.data);
       if (res.data) {
         setFreeLimitInput(res.data.freeDoubtsDailyLimit ?? 5);
         setProLimitInput(res.data.proDoubtsDailyLimit ?? 100);
+        if (typeof res.data.dailyXpCap === 'number') {
+          setDailyXpCapInput(res.data.dailyXpCap);
+        }
+        if (typeof res.data.dailyBudgetUsd === 'number') {
+          setAiBudgetUsdInput(res.data.dailyBudgetUsd);
+        }
       }
     } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Failed to load AI telemetry statistics';
+      setStatsError(msg);
       toast.error('Failed to load AI telemetry statistics');
     } finally {
       setStatsLoading(false);
@@ -132,8 +152,12 @@ export function AdminAiTelemetryPage() {
     fetchDoubts();
   }, [page, selectedTopic, flagFilter, statusFilter]);
 
-  // Debounced search
+  // Debounced search (skip duplicate initial mount call)
   useEffect(() => {
+    if (isFirstSearchEffect.current) {
+      isFirstSearchEffect.current = false;
+      return;
+    }
     const handler = setTimeout(() => {
       setPage(0);
       fetchDoubts();
@@ -165,7 +189,8 @@ export function AdminAiTelemetryPage() {
       await api.put('/learn/admin/ai/settings', {
         freeDoubtsDailyLimit: freeLimitInput,
         proDoubtsDailyLimit: proLimitInput,
-        dailyXpCap: dailyXpCapInput
+        dailyXpCap: dailyXpCapInput,
+        aiDailyBudgetUsd: aiBudgetUsdInput
       });
       toast.success('Platform limits updated successfully!');
       setSettingsOpen(false);
@@ -397,7 +422,7 @@ export function AdminAiTelemetryPage() {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="p-3.5 rounded-xl border border-border bg-card">
               <label className="text-xs font-bold text-foreground block">
                 Free Daily Doubts Limit
@@ -458,6 +483,27 @@ export function AdminAiTelemetryPage() {
                 <span className="text-xs text-muted-foreground font-semibold">XP/day</span>
               </div>
             </div>
+
+            <div className="p-3.5 rounded-xl border border-border bg-card">
+              <label className="text-xs font-bold text-foreground block">
+                Global Daily AI Budget
+              </label>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                Auto-pauses live AI calls above daily USD cap (0 disables).
+              </p>
+              <div className="mt-2.5 flex items-center gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  max="500"
+                  step="0.5"
+                  value={aiBudgetUsdInput}
+                  onChange={(e) => setAiBudgetUsdInput(parseFloat(e.target.value) || 0)}
+                  className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-sm font-bold text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/20"
+                />
+                <span className="text-xs text-muted-foreground font-semibold">USD/day</span>
+              </div>
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
@@ -479,6 +525,28 @@ export function AdminAiTelemetryPage() {
         </div>
       )}
 
+      {/* ─── Stats Error Banner (Never Silently Fake Zeroes) ───────────────── */}
+      {statsError && !statsLoading && (
+        <div className="p-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0" />
+            <div>
+              <h4 className="text-sm font-bold text-foreground">AI Telemetry Stats Unavailable</h4>
+              <p className="text-xs text-muted-foreground">
+                Could not fetch `/api/v1/learn/admin/ai/stats` ({statsError}). Restart the backend server if a new migration was just added.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={fetchStats}
+            className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 cursor-pointer"
+          >
+            Retry Stats
+          </button>
+        </div>
+      )}
+
       {/* ─── 4 Top KPI Telemetry Cards ────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Metric 1: Total Doubts */}
@@ -491,7 +559,7 @@ export function AdminAiTelemetryPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <h3 className="text-2xl font-black text-foreground tracking-tight">
-              {statsLoading ? '...' : (stats?.totalQueries ?? 0).toLocaleString()}
+              {statsLoading ? '...' : stats ? stats.totalQueries.toLocaleString() : '—'}
             </h3>
             {stats && (
               <span className="text-xs font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full">
@@ -501,7 +569,7 @@ export function AdminAiTelemetryPage() {
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-            <span>{stats?.successRatePercent ?? 100}% solver success rate</span>
+            <span>{stats ? `${stats.successRatePercent}% solver success rate` : 'Stats unavailable'}</span>
           </div>
         </div>
 
@@ -515,14 +583,14 @@ export function AdminAiTelemetryPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <h3 className="text-2xl font-black text-foreground tracking-tight">
-              {statsLoading ? '...' : formatCompact(stats?.totalTokens)}
+              {statsLoading ? '...' : stats ? formatCompact(stats.totalTokens) : '—'}
             </h3>
             <span className="text-xs font-semibold text-muted-foreground">tokens</span>
           </div>
           <div className="mt-2 text-xs text-muted-foreground flex items-center justify-between">
-            <span>In: {formatCompact(stats?.totalPromptTokens)}</span>
+            <span>In: {stats ? formatCompact(stats.totalPromptTokens) : '—'}</span>
             <span>•</span>
-            <span>Out: {formatCompact(stats?.totalCompletionTokens)}</span>
+            <span>Out: {stats ? formatCompact(stats.totalCompletionTokens) : '—'}</span>
           </div>
         </div>
 
@@ -536,14 +604,14 @@ export function AdminAiTelemetryPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <h3 className="text-2xl font-black text-foreground tracking-tight">
-              {statsLoading ? '...' : `₹${(stats?.totalCostInr ?? 0).toFixed(2)}`}
+              {statsLoading ? '...' : stats ? `₹${(stats.totalCostInr ?? 0).toFixed(2)}` : '—'}
             </h3>
             <span className="text-xs font-semibold text-muted-foreground">
-              (${stats?.totalCostUsd?.toFixed(4)} USD)
+              {stats ? `($${(stats.totalCostUsd ?? 0).toFixed(4)} USD)` : '($0.0000 USD)'}
             </span>
           </div>
           <div className="mt-2 text-xs text-muted-foreground">
-            {stats?.totalQueries && stats.totalQueries > 0
+            {stats && stats.totalQueries > 0
               ? `Approx ₹${((stats.totalCostInr || 0) / stats.totalQueries).toFixed(3)} per doubt solved`
               : 'Approx ₹0.00 per doubt solved'}
           </div>
@@ -559,7 +627,7 @@ export function AdminAiTelemetryPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <h3 className="text-2xl font-black text-foreground tracking-tight">
-              {statsLoading ? '...' : `${Math.round(stats?.avgLatencyMs ?? 0)} ms`}
+              {statsLoading ? '...' : stats ? `${Math.round(stats.avgLatencyMs ?? 0)} ms` : '—'}
             </h3>
             <span className="text-xs font-bold text-sky-500 bg-sky-500/10 px-2 py-0.5 rounded-full">
               Instant
@@ -601,6 +669,68 @@ export function AdminAiTelemetryPage() {
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* ─── Platform-Wide AI Cost Engineering & Feature Spend Guard ─────── */}
+      {stats && (
+        <div className="p-5 rounded-2xl border border-border bg-card/60 backdrop-blur-sm space-y-4 shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <DollarSign className="h-4 w-4 text-emerald-500" />
+                Platform-Wide AI Cost Engineering &amp; Spend Guardrails
+              </h3>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                Tracks all Dev &amp; Learn LLM calls, response cache hits, and automatic daily USD budget protection
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-bold">
+                Cache Hit Rate: {(stats.cacheHitRatePercent ?? 0).toFixed(1)}% ({formatCompact(stats.savedTokensFromCache ?? 0)} tokens saved)
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary border border-primary/20 font-bold">
+                All Features Total: ${(stats.platformTotalCostUsd ?? 0).toFixed(4)} USD
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span className="text-muted-foreground">Today&apos;s Live AI Spend vs Daily USD Budget</span>
+              <span className="text-foreground font-mono">
+                ${(stats.platformTodayCostUsd ?? 0).toFixed(4)} / ${(stats.dailyBudgetUsd ?? 10).toFixed(2)} USD ({(stats.budgetUsedPercent ?? 0).toFixed(1)}%)
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+              <div
+                className={`h-full transition-all duration-300 ${
+                  (stats.budgetUsedPercent ?? 0) >= 90
+                    ? 'bg-rose-500'
+                    : (stats.budgetUsedPercent ?? 0) >= 75
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500'
+                }`}
+                style={{ width: `${Math.min(100, stats.budgetUsedPercent ?? 0)}%` }}
+              />
+            </div>
+          </div>
+
+          {stats.featureCostBreakdown && stats.featureCostBreakdown.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {stats.featureCostBreakdown.map((fc) => (
+                <div
+                  key={fc.feature}
+                  className="px-3 py-1.5 rounded-xl border border-border bg-background text-xs flex items-center gap-2"
+                >
+                  <span className="font-bold text-foreground">{fc.feature}</span>
+                  <span className="text-muted-foreground font-mono text-[11px]">
+                    {fc.calls} calls &bull; ${Number(fc.costUsd || 0).toFixed(4)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

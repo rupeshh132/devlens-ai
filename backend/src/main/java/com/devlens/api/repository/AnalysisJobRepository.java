@@ -27,6 +27,9 @@ public interface AnalysisJobRepository extends JpaRepository<AnalysisJob, UUID> 
     
     Optional<AnalysisJob> findFirstByRepositoryIdOrderByCreatedAtDesc(UUID repositoryId);
 
+    @EntityGraph(attributePaths = {"repository", "repository.user"})
+    Optional<AnalysisJob> findWithRepositoryAndUserById(UUID id);
+
     @EntityGraph(attributePaths = {"repository"})
     List<AnalysisJob> findTop10ByRepositoryUserIdOrderByCreatedAtDesc(UUID userId);
 
