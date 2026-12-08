@@ -120,6 +120,7 @@ const router = createBrowserRouter([
   { path: '/cookies', element: <SuspenseWrapper><LegalPage title="Cookie Policy" /></SuspenseWrapper> },
   { path: '/public', element: <SuspenseWrapper><LandingPage /></SuspenseWrapper> },
   { path: '/verify/:id', element: <SuspenseWrapper><VerifyCertificatePage /></SuspenseWrapper> },
+  { path: '/oauth/callback', element: <SuspenseWrapper><OAuthCallback /></SuspenseWrapper> },
   
   // Auth routes
   {
@@ -130,7 +131,7 @@ const router = createBrowserRouter([
       { path: '/forgot-password', element: <SuspenseWrapper><ForgotPassword /></SuspenseWrapper> },
       { path: '/reset-password', element: <SuspenseWrapper><ResetPassword /></SuspenseWrapper> },
       { path: '/verify-email', element: <SuspenseWrapper><VerifyEmail /></SuspenseWrapper> },
-      { path: '/oauth/callback', element: <SuspenseWrapper><OAuthCallback /></SuspenseWrapper> },
+
     ],
   },
   

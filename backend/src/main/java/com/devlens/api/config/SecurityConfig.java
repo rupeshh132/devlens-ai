@@ -3,6 +3,7 @@ package com.devlens.api.config;
 import com.devlens.api.security.CustomUserDetailsService;
 import com.devlens.api.security.JwtAuthenticationFilter;
 import com.devlens.api.security.oauth2.CustomOidcUserService;
+import com.devlens.api.security.oauth2.HttpCookieOAuth2AuthorizationRequestRepository;
 import com.devlens.api.security.oauth2.OAuth2LoginSuccessHandler;
 import com.devlens.api.security.oauth2.OAuth2UserService;
 import com.devlens.api.security.oauth2.OAuthPortalContextFilter;
@@ -45,6 +46,7 @@ public class SecurityConfig {
     private final CustomOidcUserService customOidcUserService;
     private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
     private final OAuthPortalContextFilter oAuthPortalContextFilter;
+    private final HttpCookieOAuth2AuthorizationRequestRepository cookieAuthorizationRequestRepository;
     private final OAuthProperties oAuthProperties;
 
     @Bean
@@ -73,6 +75,9 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(oAuthPortalContextFilter, org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter.class)
             .oauth2Login(oauth2 -> oauth2
+                .authorizationEndpoint(authEndpoint -> authEndpoint
+                    .authorizationRequestRepository(cookieAuthorizationRequestRepository)
+                )
                 .userInfoEndpoint(userInfo -> userInfo
                     .userService(oAuth2UserService)
                     .oidcUserService(customOidcUserService)
@@ -81,6 +86,7 @@ public class SecurityConfig {
                 .failureHandler((request, response, exception) -> {
                     String portal = OAuthPortalContextFilter.readPortal(request);
                     OAuthPortalContextFilter.clearCookies(response);
+                    cookieAuthorizationRequestRepository.clearAuthorizationRequestCookie(request, response);
                     String errorMessage = exception != null && exception.getLocalizedMessage() != null
                             ? exception.getLocalizedMessage()
                             : "OAuth authentication failed";
@@ -88,6 +94,7 @@ public class SecurityConfig {
                             .fromUriString(oAuthProperties.getRedirectUri())
                             .queryParam("portal", portal)
                             .queryParam("error", errorMessage)
+                            .encode()
                             .build()
                             .toUriString();
                     response.sendRedirect(failureUrl);

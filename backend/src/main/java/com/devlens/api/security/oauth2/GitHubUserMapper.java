@@ -14,16 +14,20 @@ public class GitHubUserMapper {
     public User mapToUser(OAuth2User oAuth2User) {
         Map<String, Object> attributes = oAuth2User.getAttributes();
         
-        String email = (String) attributes.get("email");
-        if (email == null) {
-            // Some users hide their email on GitHub, use login + @github.com placeholder
-            String login = (String) attributes.get("login");
+        String email = attributes.get("email") instanceof String s ? s.trim().toLowerCase() : null;
+        if (email == null || email.isBlank()) {
+            // Some users hide their email on GitHub, use login + @users.noreply.github.com placeholder
+            String login = attributes.get("login") instanceof String l && !l.isBlank()
+                    ? l.trim().toLowerCase()
+                    : "github-user";
             email = login + "@users.noreply.github.com";
         }
 
-        String name = (String) attributes.get("name");
+        String name = attributes.get("name") instanceof String n ? n.trim() : null;
         if (name == null || name.isBlank()) {
-            name = (String) attributes.get("login");
+            name = attributes.get("login") instanceof String l && !l.isBlank()
+                    ? l.trim()
+                    : email.split("@")[0];
         }
 
         String[] nameParts = name.split(" ", 2);

@@ -41,6 +41,9 @@ spring:
           github:
             client-id: ${GITHUB_CLIENT_ID:mock-client-id}
             client-secret: ${GITHUB_CLIENT_SECRET:mock-client-secret}
+            scope:
+              - read:user
+              - user:email
           google:
             client-id: ${GOOGLE_CLIENT_ID:mock-google-client-id}
             client-secret: ${GOOGLE_CLIENT_SECRET:mock-google-client-secret}
@@ -73,6 +76,7 @@ app:
 
 server:
   port: ${PORT:8080}
+  forward-headers-strategy: framework
   error:
     include-message: never
     include-binding-errors: never
