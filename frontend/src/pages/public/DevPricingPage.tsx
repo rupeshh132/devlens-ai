@@ -46,17 +46,18 @@ export function DevPricingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] text-slate-900 font-sans">
+    <div className="min-h-[100dvh] bg-[#F7F6F2] text-slate-900 font-sans">
       {/* Compact Sticky Top Bar */}
       <header className="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-30">
-        <div className="w-full pl-2.5 sm:pl-4 pr-4 sm:pr-6 h-14 flex items-center justify-between">
+        <div className="w-full pl-2.5 sm:pl-4 pr-3 sm:pr-6 h-14 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => navigate('/dashboard')}
-            className="inline-flex items-center gap-1.5 text-slate-600 hover:text-[#142D55] transition-colors text-xs sm:text-sm font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-1 text-slate-600 hover:text-[#142D55] transition-colors text-xs sm:text-sm font-semibold cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Dashboard
+            <ArrowLeft className="w-4 h-4 shrink-0" />
+            <span className="hidden xs:inline">Back to Dashboard</span>
+            <span className="xs:hidden">Back</span>
           </button>
 
           <div className="flex items-center gap-2.5">
@@ -77,13 +78,13 @@ export function DevPricingPage() {
       </header>
 
       {/* Main Content Container */}
-      <main className="w-full px-4 sm:px-6 pt-6 pb-14">
+      <main className="w-full px-3 sm:px-6 pt-5 pb-12 sm:pt-6 sm:pb-14">
         {/* Tight Hero + Billing Toggle */}
-        <div className="text-center max-w-2xl mx-auto mb-7">
+        <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-7">
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-coral mb-1.5">
             Developer Engineering Suite
           </p>
-          <h1 className="text-2xl sm:text-3xl md:text-[34px] font-bold text-[#142D55] tracking-tight leading-tight">
+          <h1 className="fluid-h1 md:text-[34px] font-bold text-[#142D55] tracking-tight leading-tight">
             Supercharge Your Engineering Career
           </h1>
           <p className="text-slate-600 text-sm mt-2 leading-relaxed">
@@ -91,11 +92,11 @@ export function DevPricingPage() {
           </p>
 
           {/* Segmented Billing Toggle */}
-          <div className="mt-5 inline-flex items-center bg-white p-1 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="mt-4 sm:mt-5 inline-flex flex-wrap justify-center items-center bg-white p-1 rounded-xl border border-slate-200 shadow-2xs gap-1">
             <button
               type="button"
               onClick={() => setBilling('monthly')}
-              className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+              className={`px-3.5 sm:px-4 min-h-[44px] sm:min-h-0 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 billing === 'monthly'
                   ? 'bg-[#142D55] text-white shadow-2xs'
                   : 'text-slate-600 hover:text-[#142D55]'
@@ -106,7 +107,7 @@ export function DevPricingPage() {
             <button
               type="button"
               onClick={() => setBilling('yearly')}
-              className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-3.5 sm:px-4 min-h-[44px] sm:min-h-0 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer ${
                 billing === 'yearly'
                   ? 'bg-[#142D55] text-white shadow-2xs'
                   : 'text-slate-600 hover:text-[#142D55]'

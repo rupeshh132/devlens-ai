@@ -123,7 +123,7 @@ export function LandingPage() {
   return (
     <PublicLayout>
       {/* 1. Open-Canvas Dual-Wing Hero (Flush to Navbar Container, Zero Box-in-Box Clutter) */}
-      <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top_right,_#E1EEF7_0%,_#FBF9F5_55%,_#FFFFFF_100%)] pt-7 pb-9 lg:pt-10 lg:pb-11">
+      <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top_right,_#E1EEF7_0%,_#FBF9F5_55%,_#FFFFFF_100%)] py-6 sm:py-8 lg:pt-10 lg:pb-11">
         {/* Subtle Architectural Blueprint Grid */}
         <div
           aria-hidden="true"
@@ -135,13 +135,13 @@ export function LandingPage() {
           }}
         />
 
-        <div className="relative w-full px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <div className="relative w-full px-3 sm:px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
             {/* Left 6 Cols: Open Editorial Typography with Generous Line-Height & Rhythm */}
             <div className="lg:col-span-6 min-w-0">
               {/* Wing Switcher Pill */}
               <div
-                className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl sm:rounded-full bg-white/95 border border-[#D4DFE9] p-1.5 mb-6 shadow-2xs max-w-full"
+                className="flex flex-col sm:inline-flex sm:flex-row items-stretch sm:items-center gap-1.5 rounded-2xl sm:rounded-full bg-white/95 border border-[#D4DFE9] p-1.5 mb-5 sm:mb-6 shadow-2xs w-full sm:w-auto max-w-full"
                 role="tablist"
                 aria-label="Choose PrepLens experience"
               >
@@ -151,7 +151,7 @@ export function LandingPage() {
                   aria-selected={activeWing === "student"}
                   onClick={() => handleSwitchWing("student")}
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer",
+                    "inline-flex items-center justify-center sm:justify-start gap-2 rounded-xl sm:rounded-full px-3.5 sm:px-4 min-h-[44px] sm:min-h-0 py-2 text-xs font-bold transition-all cursor-pointer",
                     activeWing === "student"
                       ? "bg-[#16325C] text-white shadow-xs"
                       : "text-slate-600 hover:text-[#16325C]"
@@ -166,7 +166,7 @@ export function LandingPage() {
                   aria-selected={activeWing === "dev"}
                   onClick={() => handleSwitchWing("dev")}
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer",
+                    "inline-flex items-center justify-center sm:justify-start gap-2 rounded-xl sm:rounded-full px-3.5 sm:px-4 min-h-[44px] sm:min-h-0 py-2 text-xs font-bold transition-all cursor-pointer",
                     activeWing === "dev"
                       ? "bg-brand-coral text-white shadow-xs"
                       : "text-slate-600 hover:text-brand-navy"
@@ -184,12 +184,12 @@ export function LandingPage() {
                     Anti-Distraction Exam Preparation OS
                   </div>
 
-                  <h1 className="text-[2.35rem] sm:text-5xl xl:text-[3.4rem] font-serif text-brand-navy tracking-[-0.01em] leading-[1.24] mb-5">
+                  <h1 className="text-[clamp(1.55rem,4.4vw,3.4rem)] font-serif text-brand-navy tracking-[-0.01em] leading-[1.2] mb-3.5 sm:mb-5">
                     Crack Boards, NEET &amp;{" "}
                     <span className="text-brand-coral">JEE Without Distractions.</span>
                   </h1>
 
-                  <p className="text-[15px] sm:text-[17px] text-slate-600 leading-[1.72] max-w-xl mb-7">
+                  <p className="text-sm sm:text-base lg:text-[17px] text-slate-600 leading-[1.6] sm:leading-[1.72] max-w-xl mb-5 sm:mb-7">
                     Stop losing hours to YouTube shorts and messy watermarked Telegram PDFs. Study CBSE &amp; NCERT chapters, solve step-marking Smart PYQs, track Mistakes, and follow an adaptive roadmap in one clean workspace.
                   </p>
 
@@ -256,12 +256,12 @@ export function LandingPage() {
                     Engineering Intelligence &amp; Career Suite
                   </div>
 
-                  <h1 className="text-[2.35rem] sm:text-5xl xl:text-[3.4rem] font-serif text-brand-navy tracking-[-0.01em] leading-[1.24] mb-5">
+                  <h1 className="text-[clamp(1.55rem,4.4vw,3.4rem)] font-serif text-brand-navy tracking-[-0.01em] leading-[1.2] mb-3.5 sm:mb-5">
                     Prove Your Code.{" "}
                     <span className="text-brand-coral">Ship Your Career.</span>
                   </h1>
 
-                  <p className="text-[15px] sm:text-[17px] text-slate-600 leading-[1.72] max-w-xl mb-7">
+                  <p className="text-sm sm:text-base lg:text-[17px] text-slate-600 leading-[1.6] sm:leading-[1.72] max-w-xl mb-5 sm:mb-7">
                     Run transient in-memory GitHub code &amp; security audits, verify ATS resume claims against actual shipped repos, practice adaptive AI technical interviews, and earn human-reviewed Capstone certificates.
                   </p>
 
@@ -361,28 +361,28 @@ export function LandingPage() {
       </section>
 
       {/* 2. High-Contrast Asymmetric Split: Distraction Chaos vs. PrepLens Navy OS */}
-      <section className="py-10 md:py-14 bg-white border-b border-[#E6E3DC]">
-        <div className="w-full px-4 sm:px-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-            <div className="max-w-2xl space-y-2">
+      <section className="py-6 sm:py-10 md:py-14 bg-white border-b border-[#E6E3DC]">
+        <div className="w-full px-3 sm:px-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-8">
+            <div className="max-w-2xl space-y-1.5 sm:space-y-2">
               <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-brand-coral">
                 Why Good Students Still Lose Marks
               </span>
-              <h2 className="text-2xl sm:text-4xl font-serif text-brand-navy tracking-[-0.01em] leading-[1.25]">
+              <h2 className="fluid-h2 lg:text-4xl font-serif text-brand-navy tracking-[-0.01em] leading-[1.25]">
                 Replace Scattered Distractions with a Complete Study OS
               </h2>
             </div>
             <Link
               to="/features"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#16325C] hover:text-brand-coral shrink-0"
+              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 text-xs font-bold text-[#16325C] hover:text-brand-coral shrink-0"
             >
               Inspect all 12 platform tools <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="grid lg:grid-cols-12 gap-6 items-stretch">
+          <div className="grid lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
             {/* Chaos Side (Left 5 Cols) */}
-            <div className="lg:col-span-5 min-w-0 rounded-3xl bg-[#F7F5F0] border border-[#E6E0D4] p-6 sm:p-8 flex flex-col justify-between">
+            <div className="lg:col-span-5 min-w-0 rounded-2xl sm:rounded-3xl bg-[#F7F5F0] border border-[#E6E0D4] p-4 sm:p-6 lg:p-8 flex flex-col justify-between">
               <div>
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-100/80 border border-rose-200 px-3 py-1 text-[11px] font-bold text-rose-800 mb-4">
                   <X className="w-3.5 h-3.5" /> Typical YouTube &amp; Telegram Prep
@@ -409,15 +409,15 @@ export function LandingPage() {
             </div>
 
             {/* PrepLens OS Side (Right 7 Cols — Deep Navy Contrast Card) */}
-            <div className="lg:col-span-7 min-w-0 rounded-3xl bg-[#16325C] text-white p-6 sm:p-8 shadow-sm flex flex-col justify-between">
+            <div className="lg:col-span-7 min-w-0 rounded-2xl sm:rounded-3xl bg-[#16325C] text-white p-4 sm:p-6 lg:p-8 shadow-sm flex flex-col justify-between">
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-bold text-emerald-300 mb-4">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-bold text-emerald-300 mb-3 sm:mb-4">
                   <Check className="w-3.5 h-3.5" /> PrepLens Anti-Distraction OS
                 </div>
-                <h3 className="font-serif text-2xl sm:text-[1.75rem] text-white leading-[1.3] mb-5">
+                <h3 className="font-serif text-xl sm:text-[1.75rem] text-white leading-[1.3] mb-4 sm:mb-5">
                   Built to Keep You Locked In Till Exam Day
                 </h3>
-                <div className="grid sm:grid-cols-2 gap-4 text-sm leading-[1.65]">
+                <div className="mobile-swipe-row sm:grid sm:grid-cols-2 gap-3 sm:gap-4 text-sm leading-[1.65]">
                   {[
                     {
                       title: "All-in-One Topic Studio",
@@ -467,14 +467,14 @@ export function LandingPage() {
       </section>
 
       {/* 3. Architectural Track Directory: 7 Academic Chips + Clean Dev Ledger */}
-      <section className="py-10 md:py-14 bg-[#F7F5F0] border-b border-[#E6E3DC]">
-        <div className="w-full px-4 sm:px-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-            <div className="max-w-2xl space-y-2">
+      <section className="py-6 sm:py-10 md:py-14 bg-[#F7F5F0] border-b border-[#E6E3DC]">
+        <div className="w-full px-3 sm:px-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-8">
+            <div className="max-w-2xl space-y-1.5 sm:space-y-2">
               <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#4A7B9D]">
                 19 Structured Tracks Across 2 Independent Portals
               </span>
-              <h2 className="text-2xl sm:text-4xl font-serif text-brand-navy tracking-[-0.01em] leading-[1.25]">
+              <h2 className="fluid-h2 lg:text-4xl font-serif text-brand-navy tracking-[-0.01em] leading-[1.25]">
                 Jump Straight Into Your Track
               </h2>
             </div>
@@ -483,9 +483,9 @@ export function LandingPage() {
             </p>
           </div>
 
-          <div className="grid lg:grid-cols-12 gap-6 items-stretch">
+          <div className="grid lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
             {/* Academic Wing (Left 6 Cols) */}
-            <div className="lg:col-span-6 min-w-0 bg-white rounded-3xl border border-[#DCE5EC] p-6 sm:p-7 flex flex-col justify-between">
+            <div className="lg:col-span-6 min-w-0 bg-white rounded-2xl sm:rounded-3xl border border-[#DCE5EC] p-4 sm:p-6 lg:p-7 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-3 mb-5">
                   <div className="flex items-center gap-3">
@@ -509,13 +509,13 @@ export function LandingPage() {
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+                <div className="mobile-swipe-row sm:grid sm:grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3 mb-5 sm:mb-6">
                   {ACADEMIC_TRACK_CHIPS.map((track) => (
                     <button
                       key={track.goal}
                       type="button"
                       onClick={() => handleOpenAcademicTrack(track.goal)}
-                      className="rounded-2xl border border-[#DCE5EC] bg-[#F7FAFC] hover:bg-[#16325C] hover:text-white hover:border-[#16325C] p-3.5 text-left transition-all group cursor-pointer space-y-1"
+                      className="rounded-2xl border border-[#DCE5EC] bg-[#F7FAFC] hover:bg-[#16325C] hover:text-white hover:border-[#16325C] p-3.5 min-h-[44px] text-left transition-all group cursor-pointer space-y-1"
                     >
                       <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#4A7B9D] group-hover:text-[#A5C5DA]">
                         {track.badge}
@@ -544,7 +544,7 @@ export function LandingPage() {
             </div>
 
             {/* Developer Wing (Right 6 Cols — Clean Architectural Ledger Rows) */}
-            <div className="lg:col-span-6 min-w-0 bg-white rounded-3xl border border-[#DCE5EC] p-6 sm:p-7 flex flex-col justify-between">
+            <div className="lg:col-span-6 min-w-0 bg-white rounded-2xl sm:rounded-3xl border border-[#DCE5EC] p-4 sm:p-6 lg:p-7 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-3 mb-5">
                   <div className="flex items-center gap-3">
@@ -615,23 +615,23 @@ export function LandingPage() {
       </section>
 
       {/* 4. Contrasting Verified Outcomes Band (Warm Scholar Awards vs. Dark Dev Capstone Studio) */}
-      <section className="py-10 md:py-14 bg-white border-b border-[#E6E3DC]">
-        <div className="w-full px-4 sm:px-6">
-          <div className="grid md:grid-cols-2 gap-6">
+      <section className="py-6 sm:py-10 md:py-14 bg-white border-b border-[#E6E3DC]">
+        <div className="w-full px-3 sm:px-6">
+          <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
             {/* Student Monthly Awards (Warm Editorial Highlight) */}
-            <div className="min-w-0 rounded-3xl bg-[#FDF8EE] border border-[#EADBC0] p-6 sm:p-8 flex flex-col justify-between">
+            <div className="min-w-0 rounded-2xl sm:rounded-3xl bg-[#FDF8EE] border border-[#EADBC0] p-4 sm:p-6 lg:p-8 flex flex-col justify-between">
               <div>
-                <div className="inline-flex items-center gap-2 rounded-full bg-amber-100 border border-amber-300/60 px-3 py-1 text-[11px] font-bold text-amber-900 mb-4">
+                <div className="inline-flex items-center gap-2 rounded-full bg-amber-100 border border-amber-300/60 px-3 py-1 text-[11px] font-bold text-amber-900 mb-3 sm:mb-4">
                   <Trophy className="w-3.5 h-3.5 text-amber-700" /> Student Habit &amp; Cash Rewards
                 </div>
-                <h2 className="font-serif text-2xl sm:text-3xl text-brand-navy leading-[1.28] mb-3">
+                <h2 className="font-serif fluid-h2 sm:text-3xl text-brand-navy leading-[1.28] mb-2.5 sm:mb-3">
                   Daily Streaks That Reward Consistency
                 </h2>
-                <p className="text-sm text-slate-600 leading-[1.7] mb-6">
+                <p className="text-sm text-slate-600 leading-[1.6] sm:leading-[1.7] mb-4 sm:mb-6">
                   Consistent Daily PYQs, Mock Tests, and Mistake Locker drills earn Leaderboard XP. Top 3 monthly eligible Premium scholars win cash awards and trophies, plus +200 XP on referrals.
                 </p>
 
-                <div className="grid grid-cols-3 gap-3 mb-6 text-center">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-5 sm:mb-6 text-center">
                   <div className="rounded-2xl bg-white border border-[#EADBC0] p-3.5 space-y-1">
                     <p className="text-[11px] font-bold uppercase text-amber-700">1st Place</p>
                     <p className="text-xl font-black text-[#16325C]">₹2,100</p>
@@ -666,7 +666,7 @@ export function LandingPage() {
             </div>
 
             {/* Developer Capstone Review Studio (Deep Slate Contrast) */}
-            <div className="min-w-0 rounded-3xl bg-[#0F172A] text-white border border-slate-800 p-6 sm:p-8 flex flex-col justify-between">
+            <div className="min-w-0 rounded-2xl sm:rounded-3xl bg-[#0F172A] text-white border border-slate-800 p-4 sm:p-6 lg:p-8 flex flex-col justify-between">
               <div>
                 <div className="inline-flex items-center gap-2 rounded-full bg-brand-coral/20 border border-brand-coral/40 px-3 py-1 text-[11px] font-bold text-brand-coral mb-4">
                   <Award className="w-3.5 h-3.5" /> Mentored Developer Internships
@@ -715,9 +715,9 @@ export function LandingPage() {
       </section>
 
       {/* 5. Transparent INR Plans Card + Open Editorial FAQ */}
-      <section className="py-10 md:py-14 bg-[#FBF9F5]">
-        <div className="w-full px-4 sm:px-6">
-          <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+      <section className="py-6 sm:py-10 md:py-14 bg-[#FBF9F5]">
+        <div className="w-full px-3 sm:px-6">
+          <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-start">
             {/* Left 5 Cols: Real INR Plans Summary */}
             <div className="lg:col-span-5 min-w-0 space-y-5">
               <div className="space-y-2">
@@ -732,24 +732,24 @@ export function LandingPage() {
                 </p>
               </div>
 
-              <div className="bg-white rounded-3xl border border-[#DCE5EC] p-6 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#DCE5EC] p-4 sm:p-6 shadow-2xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 border-b border-slate-100 pb-4">
                   <div className="space-y-1">
                     <p className="text-[11px] font-bold text-[#4A7B9D] uppercase tracking-wider">Student Passes</p>
-                    <p className="font-serif text-xl text-brand-navy leading-snug">Class 9–12, JEE &amp; NEET</p>
+                    <p className="font-serif text-lg sm:text-xl text-brand-navy leading-snug">Class 9–12, JEE &amp; NEET</p>
                   </div>
-                  <div className="text-right shrink-0 space-y-0.5">
-                    <p className="text-xl font-black text-[#16325C]">₹999 – ₹1,499</p>
+                  <div className="sm:text-right shrink-0 space-y-0.5">
+                    <p className="text-lg sm:text-xl font-black text-[#16325C]">₹999 – ₹1,499</p>
                     <p className="text-xs text-slate-500">per academic year</p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-4 pb-1">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 pb-1">
                   <div className="space-y-1">
                     <p className="text-[11px] font-bold text-brand-coral uppercase tracking-wider">Developer Wing</p>
-                    <p className="font-serif text-xl text-brand-navy leading-snug">Career Tracks &amp; Dev Pro</p>
+                    <p className="font-serif text-lg sm:text-xl text-brand-navy leading-snug">Career Tracks &amp; Dev Pro</p>
                   </div>
-                  <div className="text-right shrink-0 space-y-0.5">
-                    <p className="text-xl font-black text-[#16325C]">₹999 / track</p>
+                  <div className="sm:text-right shrink-0 space-y-0.5">
+                    <p className="text-lg sm:text-xl font-black text-[#16325C]">₹999 / track</p>
                     <p className="text-xs text-slate-500">Dev Pro ₹499/mo · ₹3,999/yr</p>
                   </div>
                 </div>
@@ -808,8 +808,8 @@ export function LandingPage() {
       </section>
 
       {/* 6. Crisp Navy Dual-Portal Footer CTA Band (Explicit text-white) */}
-      <section className="py-10 bg-[#16325C] text-white border-t border-[#234579]">
-        <div className="w-full px-4 sm:px-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <section className="py-6 sm:py-10 bg-[#16325C] text-white border-t border-[#234579]">
+        <div className="w-full px-3 sm:px-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6">
           <div className="space-y-1.5">
             <h2 className="font-serif text-2xl sm:text-3xl text-white tracking-[-0.01em] leading-[1.28]">
               Pick Your Wing and Start Free Today.

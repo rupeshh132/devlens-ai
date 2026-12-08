@@ -17,9 +17,9 @@ export function AuthLayout({ children, portal = "developer" }: AuthLayoutProps) 
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen w-full bg-gradient-to-br from-[#EEF2F7] via-[#F4F7FA] to-[#E4ECF5] flex items-center justify-center p-3 sm:p-4 lg:p-5">
+      <div className="min-h-[100dvh] w-full bg-gradient-to-br from-[#EEF2F7] via-[#F4F7FA] to-[#E4ECF5] flex items-center justify-center p-2.5 sm:p-4 lg:p-5">
         {/* Floating Rounded Tablet Split Container (Viewport-Safe Fit) */}
-        <div className="relative w-full max-w-[980px] rounded-[26px] border-[3px] border-[#16325C] bg-white shadow-[0_24px_64px_rgba(22,50,92,0.16)] overflow-hidden grid lg:grid-cols-2 lg:min-h-[580px]">
+        <div className="relative w-full max-w-[980px] rounded-2xl sm:rounded-[26px] border-2 sm:border-[3px] border-[#16325C] bg-white shadow-[0_24px_64px_rgba(22,50,92,0.16)] overflow-hidden grid lg:grid-cols-2 lg:min-h-[580px]">
           {/* Subtle Top Tablet Notch Accent (Desktop) */}
           <div
             className="hidden lg:block absolute top-0 left-1/2 -translate-x-1/2 w-24 h-2.5 bg-[#16325C] rounded-b-xl z-20 pointer-events-none"
@@ -62,16 +62,16 @@ export function AuthLayout({ children, portal = "developer" }: AuthLayoutProps) 
           </aside>
 
           {/* Right Half: Minimalist Pure-White Form Surface */}
-          <div className="flex flex-col justify-between bg-white px-5 py-5 sm:px-8 sm:py-6">
+          <div className="flex flex-col justify-between bg-white px-4 py-4 sm:px-8 sm:py-6">
             {/* Mobile-only Quick Top Navigation */}
-            <div className="flex lg:hidden items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
-              <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#16325C]">
+            <div className="flex lg:hidden items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-100">
+              <Link to="/" className="inline-flex items-center gap-1.5 min-h-[44px] px-1 text-xs font-bold text-[#16325C]">
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Home
               </Link>
               <Link
                 to={switchHref}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4A7B9D] hover:text-[#16325C]"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-1 text-xs font-bold text-[#4A7B9D] hover:text-[#16325C]"
               >
                 {isStudent ? <Code2 className="w-3.5 h-3.5" /> : <GraduationCap className="w-3.5 h-3.5" />}
                 {switchLabel}
@@ -99,12 +99,12 @@ export function AuthLayout({ children, portal = "developer" }: AuthLayoutProps) 
             </div>
 
             {/* Subtle Bottom Quick-Link Icon Row */}
-            <div className="mt-4 pt-2.5 border-t border-slate-100 flex items-center justify-center gap-5 text-slate-400">
+            <div className="mt-4 pt-2 border-t border-slate-100 flex items-center justify-center gap-2 sm:gap-5 text-slate-400">
               <Link
                 to="/"
                 title="PrepLens Home"
                 aria-label="PrepLens Home"
-                className="hover:text-[#16325C] transition-colors"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 hover:text-[#16325C] transition-colors"
               >
                 <Home className="w-4 h-4" />
               </Link>
@@ -112,7 +112,7 @@ export function AuthLayout({ children, portal = "developer" }: AuthLayoutProps) 
                 to={isStudent ? "/login" : "/learn/login"}
                 title={isStudent ? "Developer Login" : "Student Login (PrepLens Learn)"}
                 aria-label={isStudent ? "Developer Login" : "Student Login"}
-                className="hover:text-[#16325C] transition-colors"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 hover:text-[#16325C] transition-colors"
               >
                 {isStudent ? <Code2 className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
               </Link>
@@ -120,7 +120,7 @@ export function AuthLayout({ children, portal = "developer" }: AuthLayoutProps) 
                 to="/courses"
                 title="12 Developer Career Tracks"
                 aria-label="Developer Career Tracks"
-                className="hover:text-[#16325C] transition-colors"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 hover:text-[#16325C] transition-colors"
               >
                 <Layers className="w-4 h-4" />
               </Link>
@@ -128,7 +128,7 @@ export function AuthLayout({ children, portal = "developer" }: AuthLayoutProps) 
                 to="/learn/pyq"
                 title="Smart PYQs Vault"
                 aria-label="Smart PYQs Vault"
-                className="hover:text-[#16325C] transition-colors"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 hover:text-[#16325C] transition-colors"
               >
                 <BookOpen className="w-4 h-4" />
               </Link>
@@ -136,7 +136,7 @@ export function AuthLayout({ children, portal = "developer" }: AuthLayoutProps) 
                 to="/faq"
                 title="Help & FAQ"
                 aria-label="Help and FAQ"
-                className="hover:text-brand-coral transition-colors"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 hover:text-brand-coral transition-colors"
               >
                 <HelpCircle className="w-4 h-4" />
               </Link>

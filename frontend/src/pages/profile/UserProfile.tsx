@@ -430,7 +430,7 @@ export const UserProfile: React.FC = () => {
                   <DialogTitle>Edit Developer Profile</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4 py-3">
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <Label>First Name</Label>
                       <Input
@@ -514,7 +514,7 @@ export const UserProfile: React.FC = () => {
           </div>
 
           {/* Quick Portfolio Metrics */}
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <Link
               to="/courses"
               className="rounded-xl border border-slate-200 hover:border-[#142D55]/40 p-3 text-center transition-colors bg-white"

@@ -159,14 +159,14 @@ export function FormulaCheatSheetModal({
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-5xl max-h-[92vh] bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden z-10 animate-in zoom-in-95 duration-200 print:static print:block print:max-w-none print:max-h-none print:h-auto print:w-full print:rounded-none print:shadow-none print:border-none print:overflow-visible">
+      <div className="relative w-full max-w-5xl max-h-[92dvh] bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden z-10 animate-in zoom-in-95 duration-200 print:static print:block print:max-w-none print:max-h-none print:h-auto print:w-full print:rounded-none print:shadow-none print:border-none print:overflow-visible">
         
         {/* Printable Centered PrepLens Watermark */}
         <div className="hidden print:flex fixed inset-0 pointer-events-none z-0 items-center justify-center">
           <img 
             src="/images/preplens_round_logo.png" 
             alt="PrepLens Watermark" 
-            className="w-[380px] h-[380px] object-contain opacity-[0.11] select-none"
+            className="w-[240px] h-[240px] sm:w-[380px] sm:h-[380px] object-contain opacity-[0.11] select-none"
           />
         </div>
 

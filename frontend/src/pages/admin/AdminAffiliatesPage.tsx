@@ -1160,7 +1160,7 @@ export function AdminAffiliatesPage() {
             </div>
 
             <form onSubmit={handleCreatePromo} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1 col-span-2 sm:col-span-1">
                   <label className="text-xs font-bold text-foreground">Coupon Code *</label>
                   <input
@@ -1188,7 +1188,7 @@ export function AdminAffiliatesPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1 col-span-2 sm:col-span-1">
                   <label className="text-xs font-bold text-foreground">Partner Commission (%)</label>
                   <input
@@ -1242,7 +1242,7 @@ export function AdminAffiliatesPage() {
                   Partner / Affiliate Metadata (Optional)
                 </span>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <input
                     type="text"
                     placeholder="Partner Full Name"

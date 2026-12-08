@@ -96,20 +96,44 @@
 
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
     font-family: 'Inter', system-ui, sans-serif;
+    font-size: clamp(0.875rem, 0.845rem + 0.14vw, 1rem);
+    line-height: 1.5;
     background-color: var(--color-background);
     color: var(--text-primary);
+    overflow-x: clip;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  img, video, canvas {
+    max-width: 100%;
   }
 
   :where(h1, h2, h3, h4, h5, h6) {
     color: var(--text-primary);
     font-weight: 700;
     letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  :where(p, li, td, th) {
+    overflow-wrap: anywhere;
+  }
+
+  h1 {
+    font-size: clamp(1.5rem, 1.15rem + 2.2vw, 3rem);
+    line-height: 1.22;
+  }
+
+  h2 {
+    font-size: clamp(1.25rem, 1.05rem + 1.15vw, 2rem);
+    line-height: 1.3;
   }
 }
 
@@ -156,7 +180,7 @@
     background-color: var(--color-surface-dark);
     color: #FAFAFA;
     border-radius: var(--radius-2xl);
-    padding: 40px;
+    padding: 18px;
   }
 
   /* Accent soft card (strengths, highlights) */
@@ -164,7 +188,85 @@
     background-color: var(--color-primary-soft);
     border: 1px solid rgba(255, 75, 56, 0.15);
     border-radius: var(--radius-2xl);
-    padding: 28px;
+    padding: 16px;
+  }
+
+  @media (min-width: 641px) {
+    .card-dark {
+      padding: 28px;
+    }
+    .card-accent {
+      padding: 22px;
+    }
+  }
+
+  @media (min-width: 1025px) {
+    .card-dark {
+      padding: 40px;
+    }
+    .card-accent {
+      padding: 28px;
+    }
+  }
+
+  /* Fluid H1 / H2 typography helpers (14px->16px body, 24px->48px H1, 20px->32px H2) */
+  .fluid-h1 {
+    font-size: clamp(1.5rem, 1.15rem + 2.2vw, 3rem);
+    line-height: 1.22;
+  }
+
+  .fluid-h2 {
+    font-size: clamp(1.25rem, 1.05rem + 1.15vw, 2rem);
+    line-height: 1.3;
+  }
+
+  /* Auto-fill responsive card grid */
+  .responsive-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: 12px;
+  }
+
+  @media (min-width: 1025px) {
+    .responsive-card-grid {
+      gap: 20px;
+    }
+  }
+
+  /* Mobile horizontal snap swipe strip (stacks back into grid on 641px+) */
+  @media (max-width: 640px) {
+    .mobile-swipe-row {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      gap: 12px !important;
+      padding-bottom: 6px;
+      margin-inline: -4px;
+      padding-inline: 4px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .mobile-swipe-row::-webkit-scrollbar {
+      display: none;
+    }
+    .mobile-swipe-row > * {
+      flex: 0 0 82%;
+      max-width: 82%;
+      scroll-snap-align: start;
+    }
+  }
+
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .responsive-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   /* Smooth PrepLens Skeleton Shimmer */

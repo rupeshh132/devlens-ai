@@ -516,11 +516,11 @@ export function PyqHubPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setSelectedAccess(prev => prev === 'FREE' ? 'ALL' : 'FREE')}
-                  className={`text-left rounded-xl p-3 border transition-colors cursor-pointer ${
+                  className={`min-h-[44px] text-left rounded-xl p-3 border transition-colors cursor-pointer ${
                     selectedAccess === 'FREE'
                       ? 'bg-[#16325C] border-[#16325C] text-white'
                       : 'bg-white border-[#DCE5EC] hover:border-[#4A7B9D]'
@@ -894,7 +894,7 @@ export function PyqHubPage() {
                       </h3>
 
                       {/* Exam Specs */}
-                      <div className="grid grid-cols-3 gap-2 py-2.5 px-3 bg-[#F4F7FA] rounded-xl text-center border border-[#DCE5EC]">
+                      <div className="grid grid-cols-3 gap-1.5 sm:gap-2 py-2 sm:py-2.5 px-2 sm:px-3 bg-[#F4F7FA] rounded-xl text-center border border-[#DCE5EC]">
                         <div>
                           <div className="text-[10px] uppercase tracking-wide font-bold text-slate-400">Marks</div>
                           <div className="text-xs font-extrabold text-[#16325C] mt-0.5">{paper.totalMarks} M</div>

@@ -1684,7 +1684,7 @@ export function TopicStudyPage() {
           <button
             type="button"
             onClick={() => setActiveTab('video')}
-            className={`flex-1 min-w-[115px] sm:min-w-[140px] py-3 sm:py-3.5 px-2.5 sm:px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
+            className={`flex-1 min-h-[44px] min-w-[115px] sm:min-w-[140px] py-3 sm:py-3.5 px-2.5 sm:px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
               activeTab === 'video' ? 'border-[#16325C] text-[#16325C] bg-white font-bold' : 'border-transparent text-slate-600 hover:bg-white/60 font-medium'
             }`}
           >
@@ -1701,7 +1701,7 @@ export function TopicStudyPage() {
           <button
             type="button"
             onClick={() => setActiveTab('ai-notes')}
-            className={`flex-1 min-w-[130px] sm:min-w-[170px] py-3 sm:py-3.5 px-2.5 sm:px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
+            className={`flex-1 min-h-[44px] min-w-[130px] sm:min-w-[170px] py-3 sm:py-3.5 px-2.5 sm:px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
               activeTab === 'ai-notes' 
                 ? 'border-[#16325C] text-[#16325C] bg-white font-bold' 
                 : 'border-transparent text-slate-600 hover:bg-white/60 font-medium'
@@ -1717,7 +1717,7 @@ export function TopicStudyPage() {
           <button
             type="button"
             onClick={() => setActiveTab('notes')}
-            className={`flex-1 min-w-[140px] sm:min-w-[170px] py-3 sm:py-3.5 px-2.5 sm:px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
+            className={`flex-1 min-h-[44px] min-w-[140px] sm:min-w-[170px] py-3 sm:py-3.5 px-2.5 sm:px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
               activeTab === 'notes' ? 'border-[#16325C] text-[#16325C] bg-white font-bold' : 'border-transparent text-slate-600 hover:bg-white/60 font-medium'
             }`}
           >
@@ -1734,7 +1734,7 @@ export function TopicStudyPage() {
           <button
             type="button"
             onClick={() => setActiveTab('quiz')}
-            className={`flex-1 min-w-[95px] sm:min-w-[120px] py-3 sm:py-3.5 px-2.5 sm:px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
+            className={`flex-1 min-h-[44px] min-w-[95px] sm:min-w-[120px] py-3 sm:py-3.5 px-2.5 sm:px-3 text-center text-xs sm:text-sm border-b-2 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A7B9D] ${
               activeTab === 'quiz' ? 'border-[#16325C] text-[#16325C] bg-white font-bold' : 'border-transparent text-slate-600 hover:bg-white/60 font-medium'
             }`}
           >
@@ -1744,7 +1744,7 @@ export function TopicStudyPage() {
         </div>
 
         {/* Content */}
-        <div className="p-4 sm:p-6 min-h-[480px]">
+        <div className="p-3.5 sm:p-6 min-h-[320px] sm:min-h-[480px]">
           {loading ? (
             <DetailStudySkeleton />
           ) : (

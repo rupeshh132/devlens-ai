@@ -1189,7 +1189,7 @@ export function AdminCoursesPage() {
                   </div>
 
                   {/* 2 Action Buttons */}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <a
                       href={`/course/${course.id}/play`}
                       target="_blank"
@@ -1285,8 +1285,8 @@ export function AdminCoursesPage() {
               <h2 className="text-lg font-bold">{editingModuleId ? 'Edit Module' : 'Add Module'}</h2>
               <button type="button" onClick={() => setIsModuleModalOpen(false)}><X className="h-5 w-5 text-muted-foreground" /></button>
             </div>
-            <form onSubmit={handleModuleSubmit} className="p-6 space-y-6">
-              <div className="grid grid-cols-2 gap-4">
+            <form onSubmit={handleModuleSubmit} className="p-4 sm:p-6 space-y-5 sm:space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">Title</label>
                   <input required type="text" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" value={moduleForm.title} onChange={e => setModuleForm({...moduleForm, title: e.target.value})} />

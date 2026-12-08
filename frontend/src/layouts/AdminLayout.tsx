@@ -60,7 +60,7 @@ export function AdminLayout() {
             key={item.path}
             to={item.path}
             onClick={() => isMobile && setMobileMenuOpen(false)}
-            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+            className={`flex items-center gap-3 px-3.5 min-h-[44px] py-2 rounded-xl text-xs font-semibold transition-all ${
               isActive 
                 ? 'bg-primary text-primary-foreground shadow-xs font-bold' 
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -75,25 +75,25 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-background">
+    <div className="flex flex-col md:flex-row min-h-[100dvh] bg-background overflow-x-clip">
       
       {/* ─── Mobile Sticky Topbar (Screen < 768px) ─────────────────────────── */}
-      <header className="sticky top-0 z-40 flex md:hidden items-center justify-between border-b border-border bg-card/95 backdrop-blur-md pl-2.5 pr-4 py-3 shadow-2xs">
-        <div className="flex items-center gap-2.5">
+      <header className="sticky top-0 z-40 flex md:hidden items-center justify-between border-b border-border bg-card/95 backdrop-blur-md pl-2.5 pr-3 py-2.5 shadow-2xs">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div className="h-9 w-9 rounded-full overflow-hidden shadow-xs border border-border shrink-0 bg-white ring-2 ring-primary/10">
             <img src="/preplens-logo.jpg" alt="PrepLens Admin" className="w-full h-full object-cover rounded-full" />
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-foreground tracking-tight leading-none">PrepLens Admin</h2>
-            <p className="text-[10px] text-muted-foreground mt-0.5">Developer Academy & CRM</p>
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-foreground tracking-tight leading-none truncate">PrepLens Admin</h2>
+            <p className="text-[10px] text-muted-foreground mt-0.5 truncate">Developer Academy & CRM</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {/* Mobile Bell Button */}
           <button
             onClick={() => setNotificationsOpen(true)}
-            className="relative p-2 rounded-xl border border-border bg-muted/50 text-foreground hover:bg-muted transition-colors focus:outline-hidden"
+            className="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 rounded-xl border border-border bg-muted/50 text-foreground hover:bg-muted transition-colors focus:outline-hidden"
             aria-label="Open notifications drawer"
           >
             <Bell className="h-5 w-5" />
@@ -107,7 +107,7 @@ export function AdminLayout() {
           {/* Hamburger Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(prev => !prev)}
-            className="p-2 rounded-xl border border-border bg-muted/50 text-foreground hover:bg-muted transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary/20"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 rounded-xl border border-border bg-muted/50 text-foreground hover:bg-muted transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary/20"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? (
@@ -171,7 +171,7 @@ export function AdminLayout() {
       )}
 
       {/* ─── Desktop Permanent Sidebar (Screen >= 768px) ────────────────────── */}
-      <aside className="w-64 border-r border-border bg-card hidden md:flex flex-col shrink-0 sticky top-0 h-screen overflow-hidden">
+      <aside className="w-64 border-r border-border bg-card hidden md:flex flex-col shrink-0 sticky top-0 h-[100dvh] overflow-hidden">
         {/* Fixed Header */}
         <div className="pl-3 pr-4 pt-4 pb-3 border-b border-border/40 shrink-0">
           <div className="flex items-center justify-between">
@@ -219,7 +219,7 @@ export function AdminLayout() {
       </aside>
 
       {/* ─── Main Content Area ──────────────────────────────────────────────── */}
-      <main className="flex-1 overflow-auto p-4 sm:p-6">
+      <main className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto p-3 sm:p-6">
         <Outlet />
       </main>
 

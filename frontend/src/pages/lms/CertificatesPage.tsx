@@ -363,7 +363,7 @@ export function CertificatesPage() {
                   <div className="mt-auto pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
                     <Link
                       to={`/certificate/${cert.id}`}
-                      className="flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 bg-[#142D55] hover:bg-[#1C3C6E] text-white py-2.5 px-4 rounded-xl font-bold text-xs transition-colors shadow-2xs"
+                      className="flex-1 min-h-[44px] min-w-0 sm:min-w-[170px] inline-flex items-center justify-center gap-2 bg-[#142D55] hover:bg-[#1C3C6E] text-white py-2.5 px-4 rounded-xl font-bold text-xs transition-colors shadow-2xs"
                     >
                       <Award className="h-3.5 w-3.5 text-[#F5DC8B]" />
                       View Official Certificate &amp; PDF

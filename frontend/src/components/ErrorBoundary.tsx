@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground">
+        <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-background text-foreground px-4">
           <h1 className="text-2xl font-bold mb-4">Something went wrong.</h1>
           <p className="text-destructive">{this.state.error?.message}</p>
         </div>

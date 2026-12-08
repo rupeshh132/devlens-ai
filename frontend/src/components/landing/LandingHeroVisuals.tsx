@@ -56,7 +56,7 @@ export function StudentStudyOsPreview() {
   return (
     <div className="w-full max-w-full min-w-0 bg-[#16325C] text-white rounded-3xl border border-[#2A4E85] shadow-[0_28px_60px_rgba(22,50,92,0.22)] overflow-hidden">
       {/* Workspace Top Bar */}
-      <div className="px-5 py-4 bg-[#0F2344] border-b border-white/10 flex items-center justify-between gap-3">
+      <div className="px-3.5 sm:px-5 py-3 sm:py-4 bg-[#0F2344] border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shrink-0" />
           <span className="text-xs font-semibold tracking-wide text-white truncate">
@@ -68,7 +68,7 @@ export function StudentStudyOsPreview() {
         </span>
       </div>
 
-      <div className="p-5 sm:p-6 space-y-4">
+      <div className="p-3.5 sm:p-6 space-y-3.5 sm:space-y-4">
         {/* Track Selector Inside Card */}
         <div className="flex flex-wrap items-center gap-2">
           {STUDENT_SAMPLE_PREVIEW.map((item, idx) => (
@@ -77,7 +77,7 @@ export function StudentStudyOsPreview() {
               type="button"
               onClick={() => setSelectedIdx(idx)}
               className={cn(
-                "rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer",
+                "rounded-full px-3 sm:px-3.5 min-h-[40px] sm:min-h-0 py-1.5 text-xs font-bold transition-colors cursor-pointer",
                 idx === selectedIdx
                   ? "bg-brand-coral text-white shadow-xs"
                   : "bg-white/10 text-white/80 hover:bg-white/15 hover:text-white"

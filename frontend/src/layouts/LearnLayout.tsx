@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Map, Trophy, Zap, LogOut, Crown, X, FileText, Bookmark, Flame, Menu, Search } from 'lucide-react';
+import { BookOpen, Map, Trophy, Zap, LogOut, Crown, X, FileText, Bookmark, Flame, Menu, Search, MoreHorizontal, User } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { api } from '../lib/api';
 import { FocusTimerWidget } from '../components/learn/FocusTimerWidget';
@@ -215,11 +215,11 @@ export function LearnLayout() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F7FA] flex flex-col font-sans overflow-x-clip">
+    <div className="min-h-[100dvh] bg-[#F4F7FA] flex flex-col font-sans overflow-x-clip">
       {/* Top Navbar */}
       <header className="bg-white border-b border-[#DCE5EC] sticky top-0 z-30 shadow-2xs print:hidden">
-        <div className="w-full pl-2.5 sm:pl-4 pr-3 sm:pr-5 max-w-full">
-          <div className="flex items-center justify-between h-16 gap-2">
+        <div className="w-full pl-2.5 sm:pl-4 pr-2.5 sm:pr-5 max-w-full">
+          <div className="flex items-center justify-between h-14 sm:h-16 gap-1.5 sm:gap-2">
             {/* 1. Left: Brand Logo (Links to PrepLens Home) */}
             <div className="flex items-center shrink-0">
               <Link
@@ -237,14 +237,14 @@ export function LearnLayout() {
               </Link>
             </div>
 
-            {/* 2. Middle: Navigation Links (Fits cleanly at 1280px without horizontal overflow) */}
-            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 mx-auto min-w-0">
+            {/* 2. Middle: Navigation Links (Fits cleanly at 1024px & 1280px+ without colliding) */}
+            <nav className="hidden lg:flex items-center justify-center gap-0.5 xl:gap-1 mx-auto min-w-0 flex-1 overflow-hidden">
               {navItems.map((item) => (
                 <Link
                   key={item.name}
                   to={item.href}
                   className={cn(
-                    "inline-flex items-center px-2 xl:px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[#4A7B9D]/40",
+                    "inline-flex items-center px-1.5 xl:px-2.5 py-1.5 text-[11px] xl:text-xs font-semibold rounded-lg transition-colors whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[#4A7B9D]/40",
                     location.pathname === item.href
                       ? "bg-[#EAF1F6] text-[#16325C] font-bold border border-[#C9DAE6]"
                       : "text-slate-600 hover:bg-[#F4F7FA] hover:text-[#16325C]"
@@ -259,11 +259,11 @@ export function LearnLayout() {
             </nav>
 
             {/* 3. Right: Action Badges & Student Profile */}
-            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setSearchModalOpen(true)}
-                className="inline-flex items-center gap-1.5 bg-[#F4F7FA] hover:bg-[#EAF1F6] border border-[#DCE5EC] text-[#16325C] p-2 sm:px-2.5 sm:py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                className="hidden sm:inline-flex items-center justify-center gap-1.5 bg-[#F4F7FA] hover:bg-[#EAF1F6] border border-[#DCE5EC] text-[#16325C] p-2 sm:px-2.5 sm:py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                 title="Quick Search (Ctrl+K)"
                 aria-label="Open Quick Search"
               >
@@ -275,29 +275,29 @@ export function LearnLayout() {
               {!isPro && (
                 <Link 
                   to="/learn/pricing" 
-                  className="inline-flex items-center gap-1 bg-[#16325C] hover:bg-[#0F2445] text-white text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-full shadow-2xs transition-colors whitespace-nowrap"
+                  className="hidden sm:inline-flex items-center justify-center gap-1 bg-[#16325C] hover:bg-[#0F2445] text-white text-xs font-bold px-2.5 xl:px-3 py-1.5 rounded-full shadow-2xs transition-colors whitespace-nowrap"
                 >
                   <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span className="hidden sm:inline">Upgrade to Pro</span>
-                  <span className="sm:hidden">Pro</span>
+                  <span className="hidden xl:inline">Upgrade to Pro</span>
+                  <span className="xl:hidden">Pro</span>
                 </Link>
               )}
               
               <button
                 type="button"
                 onClick={() => setStreakCalendarOpen(true)}
-                className="inline-flex items-center gap-1 sm:gap-1.5 bg-amber-50 hover:bg-amber-100/80 border border-amber-200/80 hover:border-amber-300 text-amber-900 px-2 sm:px-2.5 py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-amber-50 hover:bg-amber-100/80 border border-amber-200/80 hover:border-amber-300 text-amber-900 min-h-[44px] sm:min-h-0 px-2.5 sm:py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
                 title="Click to view Activity Streak Calendar"
               >
                 <Flame className="w-3.5 h-3.5 text-amber-600 fill-amber-500 shrink-0" />
-                <span>{streak}d<span className="hidden sm:inline"> Streak</span></span>
+                <span>{streak}d<span className="hidden xl:inline"> Streak</span></span>
               </button>
 
               {isAuthenticated ? (
                 <div className="flex items-center gap-1">
                   <Link 
                     to="/learn/profile" 
-                    className="flex items-center gap-1.5 sm:gap-2 text-xs xl:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 p-1 sm:px-3 sm:py-1.5 rounded-full border border-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+                    className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-xs xl:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 p-1 sm:px-3 sm:py-1.5 rounded-full border border-slate-200 transition-colors cursor-pointer whitespace-nowrap"
                     title="My Student Profile"
                   >
                     <div className="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-black shrink-0">
@@ -319,17 +319,17 @@ export function LearnLayout() {
                 <div className="flex-shrink-0">
                   <Link
                     to="/learn/login"
-                    className="relative inline-flex items-center px-3 sm:px-4 py-1.5 sm:py-2 border border-transparent text-xs sm:text-sm font-semibold rounded-lg text-white bg-blue-600 shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap"
+                    className="relative inline-flex items-center min-h-[44px] sm:min-h-0 px-3 sm:px-4 py-1.5 sm:py-2 border border-transparent text-xs sm:text-sm font-semibold rounded-full sm:rounded-lg text-white bg-blue-600 shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap"
                   >
                     Sign In
                   </Link>
                 </div>
               )}
 
-              {/* Mobile Menu Toggle Button */}
+              {/* Tablet Menu Toggle Button (641px-1023px; phone uses bottom tab bar + More sheet) */}
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 ml-1"
+                className="hidden sm:inline-flex lg:hidden items-center justify-center min-h-[44px] min-w-[44px] p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 ml-1"
                 aria-label="Toggle navigation menu"
               >
                 {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -338,16 +338,16 @@ export function LearnLayout() {
           </div>
         </div>
 
-        {/* Mobile dropdown menu */}
+        {/* Tablet dropdown menu (641px-1023px) */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-slate-200 bg-white px-4 pt-2 pb-4 space-y-1 shadow-lg animate-in fade-in slide-in-from-top-2 duration-150">
+          <div className="hidden sm:block lg:hidden border-t border-slate-200 bg-white px-4 pt-2 pb-4 space-y-1 shadow-lg animate-in fade-in slide-in-from-top-2 duration-150">
             {navItems.map((item) => (
               <Link
                 key={item.name}
                 to={item.href}
                 onClick={() => setMobileMenuOpen(false)}
                 className={cn(
-                  "flex items-center px-3 py-2 text-sm font-semibold rounded-lg transition-colors",
+                  "flex items-center min-h-[44px] px-3 py-2 text-sm font-semibold rounded-lg transition-colors",
                   location.pathname === item.href
                     ? "bg-blue-50 text-blue-700 font-bold"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -423,7 +423,7 @@ export function LearnLayout() {
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full px-3 sm:px-5 py-5 print:max-w-none print:p-0">
+      <main className="flex-1 w-full px-3 sm:px-5 py-4 sm:py-5 pb-20 sm:pb-5 print:max-w-none print:p-0">
         <Outlet />
       </main>
       <div className="print:hidden">
@@ -431,23 +431,154 @@ export function LearnLayout() {
       </div>
       
       {/* Simple Footer */}
-      <footer className="bg-white border-t border-slate-200 mt-auto print:hidden">
+      <footer className="bg-white border-t border-slate-200 mt-auto pb-20 sm:pb-0 print:hidden">
         <div className="w-full py-4 px-3 sm:px-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-500">
           <p>&copy; {new Date().getFullYear()} PrepLens Learn. All rights reserved.</p>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link to="/privacy" className="hover:text-[#16325C] transition-colors">Privacy</Link>
-            <Link to="/terms" className="hover:text-[#16325C] transition-colors">Terms</Link>
-            <Link to="/refund" className="hover:text-[#16325C] transition-colors">Refunds</Link>
-            <Link to="/disclaimer" className="hover:text-[#16325C] transition-colors">Disclaimer</Link>
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <Link to="/privacy" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-[#16325C] transition-colors">Privacy</Link>
+            <Link to="/terms" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-[#16325C] transition-colors">Terms</Link>
+            <Link to="/refund" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-[#16325C] transition-colors">Refunds</Link>
+            <Link to="/disclaimer" className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-[#16325C] transition-colors">Disclaimer</Link>
             <a
               href="mailto:preplens.in@gmail.com"
-              className="font-medium text-[#16325C] hover:text-brand-coral transition-colors"
+              className="min-h-[44px] sm:min-h-0 inline-flex items-center font-medium text-[#16325C] hover:text-brand-coral transition-colors"
             >
               preplens.in@gmail.com
             </a>
           </div>
         </div>
       </footer>
+
+      {/* Phone More Drawer (< 640px) */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 sm:hidden print:hidden">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div className="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t border-[#DCE5EC] bg-white p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl max-h-[82dvh] overflow-y-auto space-y-3 animate-in slide-in-from-bottom-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <span className="text-sm font-extrabold text-[#16325C]">PrepLens Learn Menu</span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl text-slate-500 hover:bg-slate-100"
+                aria-label="Close menu"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                to="/learn/locker"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 rounded-xl border border-[#DCE5EC] bg-[#F4F7FA] text-xs font-bold text-[#16325C]"
+              >
+                <Bookmark className="h-4 w-4 text-[#4A7B9D] shrink-0" />
+                <span>My Locker</span>
+              </Link>
+              <Link
+                to="/learn/leaderboard"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 rounded-xl border border-[#DCE5EC] bg-[#F4F7FA] text-xs font-bold text-[#16325C]"
+              >
+                <Trophy className="h-4 w-4 text-amber-500 shrink-0" />
+                <span>Leaderboard</span>
+              </Link>
+              <Link
+                to="/learn/pricing"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 rounded-xl border border-amber-200 bg-amber-50 text-xs font-bold text-amber-900"
+              >
+                <Crown className="h-4 w-4 text-amber-500 shrink-0" />
+                <span>{isPro ? 'Pro Pass Active' : 'Upgrade to Pro'}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setSearchModalOpen(true);
+                }}
+                className="flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 rounded-xl border border-[#DCE5EC] bg-white text-xs font-bold text-[#16325C]"
+              >
+                <Search className="h-4 w-4 text-[#4A7B9D] shrink-0" />
+                <span>Quick Search</span>
+              </button>
+            </div>
+            {isAuthenticated ? (
+              <div className="flex items-center gap-2 pt-1">
+                <Link
+                  to="/learn/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl bg-[#16325C] text-white text-xs font-bold"
+                >
+                  <User className="h-4 w-4" />
+                  <span>My Profile</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleLogout();
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-bold"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>Logout</span>
+                </button>
+              </div>
+            ) : (
+              <Link
+                to="/learn/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full inline-flex items-center justify-center min-h-[44px] rounded-xl bg-[#16325C] text-white text-xs font-bold"
+              >
+                Student Sign In
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Native-App Bottom Tab Bar (Phone < 640px) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed bottom-0 inset-x-0 z-40 flex sm:hidden items-center justify-around border-t border-[#DCE5EC] bg-white/95 backdrop-blur-md px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-[0_-4px_18px_rgba(22,50,92,0.08)] print:hidden"
+      >
+        {[
+          { name: 'Syllabus', href: '/learn/syllabus', icon: BookOpen },
+          { name: 'PYQs', href: '/learn/pyq', icon: FileText },
+          { name: 'Tests', href: '/learn/tests', icon: Zap },
+          { name: 'Plan', href: '/learn/plan', icon: Map },
+        ].map((tab) => {
+          const active = location.pathname === tab.href || location.pathname.startsWith(tab.href + '/');
+          return (
+            <Link
+              key={tab.href}
+              to={tab.href}
+              className={cn(
+                'flex flex-1 flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-xl px-1 py-1 text-[10px] font-bold transition-colors',
+                active ? 'text-[#16325C] bg-[#EAF1F6]' : 'text-slate-500 hover:text-[#16325C]'
+              )}
+            >
+              <tab.icon className={cn('h-4 w-4 shrink-0', active && 'text-brand-coral')} />
+              <span className="truncate">{tab.name}</span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          className={cn(
+            'flex flex-1 flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-xl px-1 py-1 text-[10px] font-bold transition-colors',
+            mobileMenuOpen ? 'text-[#16325C] bg-[#EAF1F6]' : 'text-slate-500 hover:text-[#16325C]'
+          )}
+          aria-label="Open more Learn pages"
+        >
+          <MoreHorizontal className="h-4 w-4 shrink-0" />
+          <span>More</span>
+        </button>
+      </nav>
 
       {/* Global Activity Streak Calendar Modal */}
       {streakCalendarOpen && (

@@ -79,16 +79,16 @@ export function PricingPage() {
   return (
     <PublicLayout>
       <div className="bg-brand-cream text-foreground">
-        <div className="w-full px-4 sm:px-6 pt-6 pb-14 md:pt-8 md:pb-16">
+        <div className="w-full px-3 sm:px-6 pt-5 pb-10 md:pt-8 md:pb-16">
           {/* Compact 2-Column Top Hero */}
-          <div className="grid lg:grid-cols-12 gap-5 items-stretch mb-6">
-            <div className="lg:col-span-7 bg-white rounded-3xl border border-[#DCE5EC] p-6 sm:p-7 shadow-2xs flex flex-col justify-between">
+          <div className="grid lg:grid-cols-12 gap-4 sm:gap-5 items-stretch mb-5 sm:mb-6">
+            <div className="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl border border-[#DCE5EC] p-4 sm:p-6 lg:p-7 shadow-2xs flex flex-col justify-between">
               <div>
                 <span className="inline-flex items-center gap-2 rounded-full border border-[#DCE5EC] bg-[#F4F7FA] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#16325C] mb-3">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                   Transparent INR Pricing · Secure Razorpay Checkout
                 </span>
-                <h1 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-serif text-brand-navy tracking-tight leading-[1.1] mb-2.5">
+                <h1 className="fluid-h1 lg:text-[2.65rem] font-serif text-brand-navy tracking-tight leading-[1.15] mb-2.5">
                   Plans Built for <span className="text-brand-coral">Your Track</span>
                 </h1>
                 <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
@@ -97,25 +97,25 @@ export function PricingPage() {
               </div>
 
               {/* Integrated Audience Switcher */}
-              <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+              <div className="mt-4 sm:mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setWing("learn")}
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer",
+                    "inline-flex items-center gap-2 rounded-full px-4 min-h-[44px] sm:min-h-0 py-2 text-xs font-bold transition-all cursor-pointer",
                     wing === "learn"
                       ? "bg-[#16325C] text-white shadow-2xs"
                       : "bg-[#F4F7FA] text-slate-600 hover:text-[#16325C] border border-[#DCE5EC]"
                   )}
                 >
-                  <GraduationCap className="w-4 h-4" />
+                  <GraduationCap className="w-4 h-4 shrink-0" />
                   Student Passes (Class 9–12, JEE &amp; NEET)
                 </button>
                 <button
                   type="button"
                   onClick={() => setWing("developer")}
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer",
+                    "inline-flex items-center gap-2 rounded-full px-4 min-h-[44px] sm:min-h-0 py-2 text-xs font-bold transition-all cursor-pointer",
                     wing === "developer"
                       ? "bg-brand-coral text-white shadow-2xs"
                       : "bg-brand-cream text-slate-600 hover:text-brand-navy border border-[#E2E0DB]"
@@ -129,7 +129,7 @@ export function PricingPage() {
 
             {/* Right Bento Card: Free Starter Account (Learn) OR Billing Switcher (Developer) */}
             {wing === "learn" ? (
-              <div className="lg:col-span-5 bg-[#16325C] text-white rounded-3xl p-6 border border-[#24477D] flex flex-col justify-between">
+              <div className="lg:col-span-5 bg-[#16325C] text-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-[#24477D] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2.5">
                     <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#8DB4C9]">
@@ -142,7 +142,7 @@ export function PricingPage() {
                   <h2 className="font-serif text-xl sm:text-2xl text-white leading-snug mb-3">
                     Explore PrepLens Learn Before Paying
                   </h2>
-                  <div className="grid grid-cols-2 gap-2 text-xs text-white/85">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-white/85">
                     <span className="inline-flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> First 2 Topics / ch
                     </span>
@@ -230,11 +230,11 @@ export function PricingPage() {
           {wing === "learn" ? (
             <div className="space-y-6">
               {/* 3 Annual Student Cards — Cleanly Above the Fold */}
-              <div className="grid md:grid-cols-3 gap-5 items-stretch">
+              <div className="mobile-swipe-row md:grid md:grid-cols-3 gap-3 sm:gap-5 items-stretch">
                 {LEARN_ANNUAL_PLANS.map((plan) => (
                   <div
                     key={plan.id}
-                    className="rounded-3xl p-6 flex flex-col justify-between transition-all bg-white text-brand-navy border border-[#DCE5EC] shadow-2xs hover:border-[#8DB4C9] hover:shadow-md"
+                    className="rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col justify-between transition-all bg-white text-brand-navy border border-[#DCE5EC] shadow-2xs hover:border-[#8DB4C9] hover:shadow-md"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">

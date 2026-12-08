@@ -233,13 +233,13 @@ export function CertificateViewPage() {
         }
       `}</style>
 
-      <div className="min-h-screen bg-[#ECEFF4] py-7 px-4 sm:px-6 print:p-0 print:bg-[#FCFBF7]">
+      <div className="min-h-[100dvh] bg-[#ECEFF4] py-4 sm:py-7 px-3 sm:px-6 print:p-0 print:bg-[#FCFBF7]">
         {/* Top Action Bar */}
-        <div className="no-print max-w-[980px] mx-auto mb-5 bg-white/90 backdrop-blur border border-slate-200/90 rounded-2xl px-4 sm:px-5 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-600">
+        <div className="no-print max-w-[980px] mx-auto mb-4 sm:mb-5 bg-white/90 backdrop-blur border border-slate-200/90 rounded-2xl px-3.5 sm:px-5 py-3 shadow-xs flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm text-slate-600">
             <Link
               to="/certificates"
-              className="inline-flex items-center gap-1.5 text-[#142D55] font-bold hover:text-blue-700 transition-colors"
+              className="min-h-[40px] inline-flex items-center gap-1.5 text-[#142D55] font-bold hover:text-blue-700 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Credentials
@@ -254,11 +254,11 @@ export function CertificateViewPage() {
             </code>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <Link
               to={`/verify/${cert.id}`}
               target="_blank"
-              className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl font-semibold text-xs transition-all"
+              className="min-h-[44px] sm:min-h-0 flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl font-semibold text-xs transition-all"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               Public Verify
@@ -266,7 +266,7 @@ export function CertificateViewPage() {
             <button
               type="button"
               onClick={handleCopyVerifyUrl}
-              className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-xl font-semibold text-xs shadow-2xs transition-all cursor-pointer"
+              className="min-h-[44px] sm:min-h-0 flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-xl font-semibold text-xs shadow-2xs transition-all cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'Copied' : 'Copy Verify URL'}
@@ -274,7 +274,7 @@ export function CertificateViewPage() {
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-2 bg-[#142D55] hover:bg-[#1C3C6E] text-white px-4 py-2 rounded-xl font-bold text-xs shadow-sm transition-all cursor-pointer"
+              className="min-h-[44px] sm:min-h-0 w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#142D55] hover:bg-[#1C3C6E] text-white px-4 py-2 rounded-xl font-bold text-xs shadow-sm transition-all cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               Download / Print PDF
@@ -303,7 +303,7 @@ export function CertificateViewPage() {
             {/* Gold Foil Inlay Frame */}
             <div className="relative border-[1.5px] border-[#C59B38] p-1">
               {/* Inner Architectural Hairline */}
-              <div className="relative border border-[#142D55]/25 px-6 sm:px-12 pt-7 pb-6 overflow-hidden">
+              <div className="relative border border-[#142D55]/25 px-3.5 sm:px-12 pt-5 sm:pt-7 pb-5 sm:pb-6 overflow-hidden">
                 <CornerOrnament position="tl" />
                 <CornerOrnament position="tr" />
                 <CornerOrnament position="bl" />
@@ -312,7 +312,7 @@ export function CertificateViewPage() {
                 {/* Subtle Central Crest Watermark */}
                 <svg
                   viewBox="0 0 260 260"
-                  className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[310px] h-[310px] text-[#142D55] opacity-[0.035]"
+                  className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[210px] h-[210px] sm:w-[310px] sm:h-[310px] text-[#142D55] opacity-[0.035]"
                   fill="none"
                   aria-hidden="true"
                 >
@@ -494,7 +494,7 @@ export function CertificateViewPage() {
                 </div>
 
                 {/* Authoritative 4-Column Footer */}
-                <div className="relative mt-7 pt-5 border-t border-[#142D55]/15 grid grid-cols-2 sm:grid-cols-4 gap-6 items-end">
+                <div className="relative mt-6 sm:mt-7 pt-5 border-t border-[#142D55]/15 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 items-end">
                   {/* Date of Issue */}
                   <div className="text-center pb-1">
                     <p className="font-serif text-sm sm:text-[15px] font-bold text-[#142D55] mb-2">

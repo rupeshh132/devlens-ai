@@ -378,7 +378,7 @@ export function CoursePlayerPage() {
   const isLessonModule = activeModule?.type === 'VIDEO' || activeModule?.type === 'LESSON';
 
   return (
-    <div className="flex h-screen w-full bg-slate-50 overflow-hidden fixed inset-0 z-[100] text-slate-900">
+    <div className="flex h-[100dvh] w-full bg-slate-50 overflow-hidden fixed inset-0 z-[100] text-slate-900">
       {isSidebarOpen && (
         <div
           className="md:hidden fixed inset-0 bg-slate-950/50 z-[110] backdrop-blur-xs"
@@ -638,13 +638,13 @@ export function CoursePlayerPage() {
                   <button
                     type="button"
                     onClick={() => setActiveLessonTab('video')}
-                    className={`flex-1 min-w-[150px] py-4 px-4 text-center text-sm font-medium border-b-2 transition-colors flex items-center justify-center gap-2 ${
+                    className={`flex-1 min-h-[44px] min-w-[130px] sm:min-w-[150px] py-3 sm:py-4 px-3 sm:px-4 text-center text-xs sm:text-sm font-medium border-b-2 transition-colors flex items-center justify-center gap-2 whitespace-nowrap ${
                       activeLessonTab === 'video'
                         ? 'border-blue-600 text-blue-600 bg-blue-50/50 font-bold'
                         : 'border-transparent text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    <PlayCircle className="w-4.5 h-4.5" />
+                    <PlayCircle className="w-4.5 h-4.5 shrink-0" />
                     <span>Video Lectures</span>
                     {subtopics.length > 0 && (
                       <span className="bg-blue-600 text-white text-[11px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
@@ -656,35 +656,35 @@ export function CoursePlayerPage() {
                   <button
                     type="button"
                     onClick={() => setActiveLessonTab('notes')}
-                    className={`flex-1 min-w-[170px] py-4 px-4 text-center text-sm font-medium border-b-2 transition-colors flex items-center justify-center gap-2 ${
+                    className={`flex-1 min-h-[44px] min-w-[145px] sm:min-w-[170px] py-3 sm:py-4 px-3 sm:px-4 text-center text-xs sm:text-sm font-medium border-b-2 transition-colors flex items-center justify-center gap-2 whitespace-nowrap ${
                       activeLessonTab === 'notes'
                         ? 'border-blue-600 text-blue-600 bg-blue-50/50 font-bold'
                         : 'border-transparent text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    <BookOpen className="w-4.5 h-4.5" />
+                    <BookOpen className="w-4.5 h-4.5 shrink-0" />
                     <span>Detailed Study Notes</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setActiveLessonTab('pdf')}
-                    className={`flex-1 min-w-[175px] py-4 px-4 text-center text-sm font-medium border-b-2 transition-colors flex items-center justify-center gap-2 ${
+                    className={`flex-1 min-h-[44px] min-w-[150px] sm:min-w-[175px] py-3 sm:py-4 px-3 sm:px-4 text-center text-xs sm:text-sm font-medium border-b-2 transition-colors flex items-center justify-center gap-2 whitespace-nowrap ${
                       activeLessonTab === 'pdf'
                         ? 'border-blue-600 text-blue-600 bg-blue-50/50 font-bold'
                         : 'border-transparent text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    <FileText className="w-4.5 h-4.5" />
+                    <FileText className="w-4.5 h-4.5 shrink-0" />
                     <span>Master Notes (PDF)</span>
-                    <span className="bg-blue-100 text-blue-800 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full">
+                    <span className="hidden sm:inline-block bg-blue-100 text-blue-800 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full">
                       Watermarked
                     </span>
                   </button>
                 </div>
 
                 {/* Inner Padded Tab Body */}
-                <div className="p-5 md:p-6 min-h-[460px]">
+                <div className="p-3.5 sm:p-5 md:p-6 min-h-[320px] sm:min-h-[460px]">
                   {activeLessonTab === 'video' && (
                     <div className="space-y-6 w-full">
                       {subtopics.length > 0 && (

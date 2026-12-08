@@ -213,21 +213,21 @@ export function StudyPlanDashboard() {
 
       {/* Free User Locked State */}
       {!premiumLoading && !isPremium && (
-        <div className="bg-white border border-slate-200 rounded-3xl p-10 shadow-sm text-center max-w-2xl mx-auto my-12">
+        <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-3xl p-5 sm:p-10 shadow-sm text-center max-w-2xl mx-auto my-6 sm:my-12">
           <div className="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-amber-200">
             <Lock className="w-8 h-8 text-amber-600" />
           </div>
           <span className="inline-block px-3 py-1 bg-amber-100 text-amber-800 text-xs font-semibold rounded-full uppercase tracking-wider mb-3">
             Pro Feature
           </span>
-          <h2 className="text-2xl font-bold text-slate-900 mb-3">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-3">
             Study Plan is available on Pro
           </h2>
-          <p className="text-slate-600 mb-8 max-w-lg mx-auto leading-relaxed">
+          <p className="text-slate-600 mb-6 sm:mb-8 max-w-lg mx-auto leading-relaxed">
             AI-generated Master Roadmap, auto-healing daily study schedule, and topic-wise progress tracking for <strong className="text-slate-900">{examGoal}</strong> are exclusively available to Pro members.
           </p>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-left mb-8 space-y-3">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-6 text-left mb-6 sm:mb-8 space-y-3">
             <div className="flex items-center gap-3 text-sm text-slate-700">
               <CheckCircle2 className="w-5 h-5 text-emerald-500 flex-shrink-0" />
               <span>Full syllabus breakdown tailored to {examGoal}</span>
@@ -244,7 +244,7 @@ export function StudyPlanDashboard() {
 
           <button
             onClick={() => setPaywallOpen(true)}
-            className="px-8 py-3.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 mx-auto"
+            className="min-h-[44px] px-6 sm:px-8 py-3.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 mx-auto w-full sm:w-auto"
           >
             <Sparkles className="w-5 h-5" />
             Upgrade to Pro
@@ -256,38 +256,38 @@ export function StudyPlanDashboard() {
       {isPremium && (
         <>
           {/* Analytics Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-              <div className="p-4 bg-blue-50 rounded-xl">
-                <Target className="w-8 h-8 text-blue-600" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+            <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3.5 sm:gap-4">
+              <div className="p-3 sm:p-4 bg-blue-50 rounded-xl shrink-0">
+                <Target className="w-7 h-7 sm:w-8 sm:h-8 text-blue-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-500">Target Goal</p>
-                <p className="text-xl font-bold text-slate-900">{examGoal}</p>
+                <p className="text-xs sm:text-sm font-medium text-slate-500">Target Goal</p>
+                <p className="text-lg sm:text-xl font-bold text-slate-900">{examGoal}</p>
               </div>
             </div>
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-              <div className="p-4 bg-emerald-50 rounded-xl">
-                <BookOpen className="w-8 h-8 text-emerald-600" />
+            <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3.5 sm:gap-4">
+              <div className="p-3 sm:p-4 bg-emerald-50 rounded-xl shrink-0">
+                <BookOpen className="w-7 h-7 sm:w-8 sm:h-8 text-emerald-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-500">Roadmap Progress</p>
-                <p className="text-xl font-bold text-slate-900">{progressPercent}% Completed</p>
+                <p className="text-xs sm:text-sm font-medium text-slate-500">Roadmap Progress</p>
+                <p className="text-lg sm:text-xl font-bold text-slate-900">{progressPercent}% Completed</p>
               </div>
             </div>
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-              <div className="p-4 bg-purple-50 rounded-xl">
-                <Clock className="w-8 h-8 text-purple-600" />
+            <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3.5 sm:gap-4 sm:col-span-2 lg:col-span-1">
+              <div className="p-3 sm:p-4 bg-purple-50 rounded-xl shrink-0">
+                <Clock className="w-7 h-7 sm:w-8 sm:h-8 text-purple-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-500">Estimated Duration</p>
-                <p className="text-xl font-bold text-slate-900">{isValidPlan ? plan.estimated_duration : 'N/A'}</p>
+                <p className="text-xs sm:text-sm font-medium text-slate-500">Estimated Duration</p>
+                <p className="text-lg sm:text-xl font-bold text-slate-900">{isValidPlan ? plan.estimated_duration : 'N/A'}</p>
               </div>
             </div>
           </div>
 
           {isValidPlan && totalTasks > 0 && (
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
               <div className="flex justify-between items-center mb-2">
                 <span className="font-semibold text-slate-700">Overall Progress</span>
                 <span className="font-bold text-blue-600">{completedTasks} / {totalTasks} Tasks</span>
@@ -300,25 +300,25 @@ export function StudyPlanDashboard() {
 
           {/* Plan Render */}
           {isValidPlan && (
-            <div className="mt-8 space-y-6">
+            <div className="mt-6 sm:mt-8 space-y-4 sm:space-y-6">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-6 h-6 text-blue-600" />
-                <h2 className="text-2xl font-bold text-slate-900">{plan.plan_title}</h2>
+                <Sparkles className="w-6 h-6 text-blue-600 shrink-0" />
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{plan.plan_title}</h2>
               </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                 {plan.modules?.map((mod, modIdx) => (
-                  <div key={modIdx} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+                  <div key={modIdx} className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-full h-1 bg-indigo-500"></div>
-                    <div className="flex justify-between items-start">
-                      <h3 className="text-lg font-bold text-slate-900">{mod.module_name}</h3>
+                    <div className="flex flex-wrap justify-between items-start gap-2">
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900">{mod.module_name}</h3>
                       <span className="text-xs font-semibold bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full">{mod.duration}</span>
                     </div>
 
-                    <ul className="mt-6 space-y-3">
+                    <ul className="mt-4 sm:mt-6 space-y-2.5 sm:space-y-3">
                       {mod.tasks?.map((task) => (
                         <li
                           key={task.id}
-                          className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${task.completed ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200 hover:border-blue-300'}`}
+                          className={`min-h-[44px] flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${task.completed ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200 hover:border-blue-300'}`}
                           onClick={() => toggleTask(modIdx, task.id)}
                         >
                           <div className="mt-0.5 flex-shrink-0">
@@ -342,10 +342,10 @@ export function StudyPlanDashboard() {
 
           {/* No Plan Generated Yet: Show Generator for Paid Users */}
           {!isValidPlan && !loading && (
-            <div className="mt-12 bg-white border border-slate-200 shadow-sm rounded-2xl p-8 max-w-2xl mx-auto text-center">
-              <Sparkles className="w-16 h-16 text-blue-500 mx-auto mb-4" />
-              <h3 className="text-2xl font-bold text-slate-900 mb-2">Create Your Master Roadmap</h3>
-              <p className="text-slate-500 mb-8">
+            <div className="mt-8 sm:mt-12 bg-white border border-slate-200 shadow-sm rounded-2xl p-5 sm:p-8 max-w-2xl mx-auto text-center">
+              <Sparkles className="w-12 h-12 sm:w-16 sm:h-16 text-blue-500 mx-auto mb-3 sm:mb-4" />
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2">Create Your Master Roadmap</h3>
+              <p className="text-sm sm:text-base text-slate-500 mb-6 sm:mb-8">
                 Tell us how much time you can dedicate daily, and our AI will generate a comprehensive syllabus roadmap tailored to {examGoal}.
               </p>
 
@@ -355,7 +355,7 @@ export function StudyPlanDashboard() {
                   <select
                     value={dailyHours}
                     onChange={(e) => setDailyHours(e.target.value)}
-                    className="w-full rounded-xl border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-slate-50 p-3 outline-none border"
+                    className="w-full min-h-[44px] rounded-xl border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 bg-slate-50 p-3 outline-none border"
                   >
                     <option value="1">1 Hour / Day</option>
                     <option value="2">2 Hours / Day</option>
@@ -367,7 +367,7 @@ export function StudyPlanDashboard() {
                 <button
                   onClick={generatePlan}
                   disabled={loading}
-                  className="w-full flex items-center justify-center px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-medium shadow-md hover:shadow-lg transition-all disabled:opacity-75"
+                  className="w-full min-h-[44px] flex items-center justify-center px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-medium shadow-md hover:shadow-lg transition-all disabled:opacity-75"
                 >
                   {loading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : 'Generate Master Roadmap'}
                 </button>

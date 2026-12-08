@@ -283,7 +283,7 @@ export function PersonalLockerPage() {
         <img
           src="/images/preplens_round_logo.png"
           alt="PrepLens Watermark"
-          className="w-[380px] h-[380px] object-contain opacity-[0.11] select-none"
+          className="w-[240px] h-[240px] sm:w-[380px] sm:h-[380px] object-contain opacity-[0.11] select-none"
         />
       </div>
       <div className="hidden print:flex items-center justify-between px-4 py-3 mb-4 rounded-xl bg-[#0F2454] text-white">
@@ -759,11 +759,11 @@ export function PersonalLockerPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateNewItem} className="p-5 space-y-4 text-xs">
+            <form onSubmit={handleCreateNewItem} className="p-4 sm:p-5 space-y-4 text-xs">
               {/* Type Switcher */}
               <div>
                 <label className="block text-slate-700 font-bold mb-1.5">Card Category:</label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {[
                     { id: 'FORMULA', label: '📐 Formula Card' },
                     { id: 'NOTE', label: '📝 Lecture Note' },
@@ -773,7 +773,7 @@ export function PersonalLockerPage() {
                       key={t.id}
                       type="button"
                       onClick={() => setNewItemForm(prev => ({ ...prev, type: t.id as any }))}
-                      className={`p-2 rounded-xl text-center font-bold border transition-all cursor-pointer ${
+                      className={`min-h-[44px] sm:min-h-0 p-2 rounded-xl text-center font-bold border transition-all cursor-pointer ${
                         newItemForm.type === t.id
                           ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                           : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'

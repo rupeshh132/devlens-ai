@@ -455,7 +455,7 @@ export function HowItWorksPage() {
                     </div>
 
                     {/* Core Workspace Modules Strip */}
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {[
                         { icon: FileText, label: "Smart PYQs", sub: "CBT + Official PDF" },
                         { icon: Target, label: "Weakness Heatmap", sub: "Post-Mock Analytics" },
@@ -543,7 +543,7 @@ export function HowItWorksPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 flex items-start gap-2">
                         <MessageSquareCode className="w-4 h-4 text-brand-coral shrink-0 mt-0.5" />
                         <div>

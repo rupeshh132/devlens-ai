@@ -1541,7 +1541,7 @@ export function AdminStudentsPage() {
             ) : activityData ? (
               <div className="space-y-6">
                 {/* Overview Cards */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                     <p className="text-xs text-slate-500 font-medium">Study Time</p>
                     <p className="text-lg font-bold text-slate-900">{formatStudyTime(activityData.studyMinutes || 0)}</p>
@@ -1768,7 +1768,7 @@ export function AdminStudentsPage() {
             <div className="space-y-3 text-xs">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Target Subscription Plan:</label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {(['FREE', 'PRO', 'UNLIMITED'] as const).map(p => (
                     <button
                       key={p}
@@ -1786,7 +1786,7 @@ export function AdminStudentsPage() {
                 <>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Duration Presets:</label>
-                    <div className="grid grid-cols-4 gap-1.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                       {[
                         { label: '30 Days', days: 30 },
                         { label: '90 Days', days: 90 },

@@ -497,7 +497,7 @@ export function Settings() {
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Link
                 to="/courses"
                 className="rounded-md border border-slate-200 hover:border-[#142D55]/40 p-3.5 transition-colors bg-[#FAFBFD]"

@@ -13,7 +13,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground overflow-x-clip selection:bg-primary/30">
+    <div className="flex min-h-[100dvh] flex-col bg-background text-foreground overflow-x-clip selection:bg-primary/30">
       <MarketingNavbar />
       <main className="flex-1 pt-16">{children}</main>
       <MarketingFooter />
@@ -23,7 +23,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
 
 function MarketingFooter() {
   return (
-    <footer className="relative overflow-hidden border-t border-[#234579] py-10 md:py-12 bg-[#0F2344] text-white">
+    <footer className="relative overflow-hidden border-t border-[#234579] py-6 sm:py-10 md:py-12 bg-[#0F2344] text-white">
       {/* Interactive WebGL Particles Background (Option A: Deep Navy Glow) */}
       <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
         <Particles
@@ -60,21 +60,21 @@ function MarketingFooter() {
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <a
               href="mailto:preplens.in@gmail.com"
-              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 hover:bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors backdrop-blur-xs"
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 hover:bg-white/15 px-3.5 min-h-[44px] sm:min-h-0 sm:py-1.5 text-xs font-semibold text-white transition-colors backdrop-blur-xs"
             >
               <Mail className="h-3.5 w-3.5 text-brand-coral shrink-0" />
               <span>preplens.in@gmail.com</span>
             </a>
             <Link
               to="/learn/login"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-[#EAF1F6] text-[#16325C] px-3.5 py-1.5 text-xs font-bold transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-[#EAF1F6] text-[#16325C] px-3.5 min-h-[44px] sm:min-h-0 sm:py-1.5 text-xs font-bold transition-colors shadow-xs"
             >
               <GraduationCap className="h-3.5 w-3.5 shrink-0" />
               <span>Student Login</span>
             </Link>
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 rounded-full bg-brand-coral hover:bg-[#e55d4b] text-white px-3.5 py-1.5 text-xs font-bold transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand-coral hover:bg-[#e55d4b] text-white px-3.5 min-h-[44px] sm:min-h-0 sm:py-1.5 text-xs font-bold transition-colors shadow-xs"
             >
               <Code2 className="h-3.5 w-3.5 shrink-0" />
               <span>Developer Login</span>
@@ -83,7 +83,7 @@ function MarketingFooter() {
         </div>
 
         {/* Clean 4-Column Educational & Developer Directory */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
           {/* Column 1: About PrepLens (Brand & Trust) */}
           <div>
             <h3 className="text-xs uppercase tracking-wider text-[#8DB4C9] font-bold mb-3.5">

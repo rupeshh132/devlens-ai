@@ -691,22 +691,26 @@ export function LearnPricingPage() {
         </div>
 
         {/* Complete 10-Row Free vs Premium Table */}
-        <div className="mt-14 bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-sm">
-          <div className="grid grid-cols-3 text-center bg-slate-100/70 border-b border-slate-200 px-6 py-4">
-            <div className="text-sm font-bold text-slate-600 text-left">Real Platform Feature</div>
-            <div className="text-sm font-bold text-slate-500">Free Tier</div>
-            <div className="text-sm font-extrabold text-indigo-600">PrepLens Premium</div>
-          </div>
-          {comparisonRows.map(([feature, free, premium]) => (
-            <div
-              key={feature}
-              className="grid grid-cols-3 text-center border-b border-slate-100 last:border-0 px-6 py-4 items-center gap-2"
-            >
-              <div className="text-xs sm:text-sm font-semibold text-slate-800 text-left">{feature}</div>
-              <div className="text-xs sm:text-sm text-slate-500 font-medium">{free}</div>
-              <div className="text-xs sm:text-sm font-bold text-indigo-600">{premium}</div>
+        <div className="mt-10 sm:mt-14 bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm">
+          <div className="responsive-table-wrap">
+            <div className="min-w-[520px]">
+              <div className="grid grid-cols-3 text-center bg-slate-100/70 border-b border-slate-200 px-4 sm:px-6 py-3.5 sm:py-4">
+                <div className="text-xs sm:text-sm font-bold text-slate-600 text-left">Real Platform Feature</div>
+                <div className="text-xs sm:text-sm font-bold text-slate-500">Free Tier</div>
+                <div className="text-xs sm:text-sm font-extrabold text-indigo-600">PrepLens Premium</div>
+              </div>
+              {comparisonRows.map(([feature, free, premium]) => (
+                <div
+                  key={feature}
+                  className="grid grid-cols-3 text-center border-b border-slate-100 last:border-0 px-4 sm:px-6 py-3.5 sm:py-4 items-center gap-2"
+                >
+                  <div className="text-xs sm:text-sm font-semibold text-slate-800 text-left">{feature}</div>
+                  <div className="text-xs sm:text-sm text-slate-500 font-medium">{free}</div>
+                  <div className="text-xs sm:text-sm font-bold text-indigo-600">{premium}</div>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       </div>
 
@@ -716,13 +720,13 @@ export function LearnPricingPage() {
         createPortal(
           <div
             style={{ zIndex: 9999 }}
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
             onClick={(e) => {
               if (e.target === e.currentTarget && !verifyingSandbox) setSandboxCheckout(null);
             }}
           >
-            <div className="bg-white rounded-2xl border border-[#DCE5EC] max-w-md w-full overflow-hidden shadow-2xl">
-              <div className="bg-[#EAF1F6] border-b border-[#C9DAE6] p-6 text-[#16325C] flex items-start justify-between gap-3">
+            <div className="bg-white rounded-2xl border border-[#DCE5EC] max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl">
+              <div className="bg-[#EAF1F6] border-b border-[#C9DAE6] p-4 sm:p-6 text-[#16325C] flex items-start justify-between gap-3">
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#4A7B9D]">
                     Dev Sandbox Checkout

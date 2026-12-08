@@ -348,7 +348,7 @@ export function MarketingNavbar() {
 
         {/* Center: Modernised Pill Navigation */}
         <nav
-          className="hidden lg:flex items-center gap-1 rounded-full border border-[#E2E0DB] bg-[#F7F6F2] p-1 shadow-2xs"
+          className="hidden lg:flex items-center gap-0.5 xl:gap-1 rounded-full border border-[#E2E0DB] bg-[#F7F6F2] p-1 shadow-2xs min-w-0"
           aria-label="Primary navigation"
         >
           {/* Categories Trigger */}
@@ -364,17 +364,17 @@ export function MarketingNavbar() {
               onClick={() => setOpenMenu((prev) => (prev === 'categories' ? null : 'categories'))}
               aria-expanded={openMenu === 'categories'}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all outline-none focus-visible:ring-2 focus-visible:ring-[#16325C]/25 cursor-pointer',
+                'inline-flex items-center gap-1 xl:gap-1.5 rounded-full px-2.5 xl:px-3.5 py-1.5 text-xs font-bold transition-all outline-none focus-visible:ring-2 focus-visible:ring-[#16325C]/25 cursor-pointer whitespace-nowrap',
                 openMenu === 'categories'
                   ? 'bg-[#16325C] text-white shadow-xs'
                   : 'text-slate-700 hover:bg-white hover:text-[#16325C]'
               )}
             >
-              <Layers className="h-3.5 w-3.5" />
+              <Layers className="h-3.5 w-3.5 shrink-0" />
               <span>Categories</span>
               <ChevronDown
                 className={cn(
-                  'h-3.5 w-3.5 transition-transform duration-150',
+                  'h-3.5 w-3.5 transition-transform duration-150 shrink-0',
                   openMenu === 'categories' && 'rotate-180'
                 )}
               />
@@ -394,13 +394,13 @@ export function MarketingNavbar() {
               onClick={() => setOpenMenu((prev) => (prev === 'courses' ? null : 'courses'))}
               aria-expanded={openMenu === 'courses'}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all outline-none focus-visible:ring-2 focus-visible:ring-[#16325C]/25 cursor-pointer',
+                'inline-flex items-center gap-1 xl:gap-1.5 rounded-full px-2.5 xl:px-3.5 py-1.5 text-xs font-bold transition-all outline-none focus-visible:ring-2 focus-visible:ring-[#16325C]/25 cursor-pointer whitespace-nowrap',
                 openMenu === 'courses'
                   ? 'bg-[#16325C] text-white shadow-xs'
                   : 'text-slate-700 hover:bg-white hover:text-[#16325C]'
               )}
             >
-              <GraduationCap className="h-3.5 w-3.5" />
+              <GraduationCap className="h-3.5 w-3.5 shrink-0" />
               <span>Courses</span>
               <span
                 className={cn(
@@ -414,14 +414,14 @@ export function MarketingNavbar() {
               </span>
               <ChevronDown
                 className={cn(
-                  'h-3.5 w-3.5 transition-transform duration-150',
+                  'h-3.5 w-3.5 transition-transform duration-150 shrink-0',
                   openMenu === 'courses' && 'rotate-180'
                 )}
               />
             </button>
           </div>
 
-          <div className="mx-1 h-4 w-px bg-[#E2E0DB]" />
+          <div className="mx-0.5 xl:mx-1 h-4 w-px bg-[#E2E0DB] shrink-0" />
 
           {staticNavLinks.map((item) => {
             const active = location.pathname === item.to;
@@ -430,7 +430,7 @@ export function MarketingNavbar() {
                 key={item.to}
                 to={item.to}
                 className={cn(
-                  'rounded-full px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[#16325C]/25',
+                  'rounded-full px-2 xl:px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-[#16325C]/25',
                   active
                     ? 'bg-white text-[#16325C] font-bold shadow-2xs border border-[#DCE5EC]'
                     : 'text-slate-600 hover:bg-white/80 hover:text-[#16325C]'
@@ -443,20 +443,22 @@ export function MarketingNavbar() {
         </nav>
 
         {/* Right: Actions + Mobile Toggle */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 xl:gap-2.5 shrink-0">
           <Link
             to="/learn/syllabus"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#C9DAE6] bg-[#EAF1F6] px-3 py-1.5 text-xs font-bold text-[#16325C] transition-colors hover:bg-[#DCE8F2]"
+            title="Student Hub"
+            aria-label="Student Hub"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#C9DAE6] bg-[#EAF1F6] px-2.5 xl:px-3 py-1.5 text-xs font-bold text-[#16325C] transition-colors hover:bg-[#DCE8F2] whitespace-nowrap"
           >
-            <BookOpen className="h-3.5 w-3.5 text-[#4A7B9D]" />
-            <span>Student Hub</span>
+            <BookOpen className="h-3.5 w-3.5 text-[#4A7B9D] shrink-0" />
+            <span className="hidden xl:inline">Student Hub</span>
           </Link>
 
           <Link to="/login" className="hidden sm:block">
             <Button
               variant="ghost"
               size="sm"
-              className="rounded-full font-bold text-[#16325C] hover:bg-[#F4F7FA] px-3.5 text-xs"
+              className="rounded-full font-bold text-[#16325C] hover:bg-[#F4F7FA] px-2.5 xl:px-3.5 text-xs whitespace-nowrap"
             >
               Log in
             </Button>
@@ -465,7 +467,7 @@ export function MarketingNavbar() {
           <Link to="/register">
             <Button
               size="sm"
-              className="bg-[#FF4B38] hover:bg-[#E8371E] text-white rounded-full font-bold text-xs px-4 shadow-sm transition-all flex items-center gap-1.5"
+              className="bg-[#FF4B38] hover:bg-[#E8371E] text-white rounded-full font-bold text-xs min-h-[44px] sm:min-h-0 px-3.5 sm:px-4 shadow-sm transition-all flex items-center gap-1.5"
             >
               <span>Get Started</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -475,7 +477,7 @@ export function MarketingNavbar() {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="lg:hidden inline-flex items-center justify-center rounded-xl border border-[#E2E0DB] bg-[#F7F6F2] p-2 text-[#16325C] hover:bg-white transition-colors"
+            className="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl border border-[#E2E0DB] bg-[#F7F6F2] p-2 text-[#16325C] hover:bg-white transition-colors"
             aria-label="Toggle navigation menu"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -721,13 +723,13 @@ export function MarketingNavbar() {
 
       {/* Mobile / Tablet Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden max-h-[82vh] overflow-y-auto border-t border-[#E2E0DB] bg-white px-4 py-4 space-y-4 shadow-xl">
+        <div className="lg:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-[#E2E0DB] bg-white px-3.5 sm:px-4 py-4 space-y-3 shadow-xl">
           {/* Categories Accordion */}
           <div className="rounded-xl border border-[#DCE5EC] bg-[#F4F7FA]/60 overflow-hidden">
             <button
               type="button"
               onClick={() => setMobileSection((s) => (s === 'categories' ? null : 'categories'))}
-              className="w-full flex items-center justify-between px-4 py-3 text-sm font-bold text-[#16325C]"
+              className="w-full min-h-[44px] flex items-center justify-between px-4 py-2.5 text-sm font-bold text-[#16325C]"
             >
               <span className="inline-flex items-center gap-2">
                 <Layers className="h-4 w-4 text-[#4A7B9D]" /> Categories
@@ -744,13 +746,13 @@ export function MarketingNavbar() {
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#4A7B9D] px-1">
                   School &amp; Entrance
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {['Class 9', 'Class 10', 'Class 11', 'Class 12', 'NEET UG', 'JEE Mains', 'JEE Advanced'].map((goal) => (
                     <button
                       key={goal}
                       type="button"
                       onClick={() => handleOpenAcademicTrack(goal)}
-                      className="rounded-lg border border-[#C9DAE6] bg-[#EAF1F6] px-2.5 py-1.5 text-xs font-bold text-[#16325C]"
+                      className="rounded-lg border border-[#C9DAE6] bg-[#EAF1F6] px-3 min-h-[44px] text-xs font-bold text-[#16325C]"
                     >
                       {goal}
                     </button>
@@ -759,13 +761,13 @@ export function MarketingNavbar() {
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#FF4B38] px-1 pt-2">
                   Developer Tracks
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {DEVELOPER_CATEGORIES.map((cat) => (
                     <button
                       key={cat.title}
                       type="button"
                       onClick={() => handleNavigateRoute(cat.href)}
-                      className="text-left rounded-lg border border-[#E2E0DB] bg-[#F7F6F2] px-3 py-2 text-xs font-bold text-[#16325C]"
+                      className="text-left rounded-lg border border-[#E2E0DB] bg-[#F7F6F2] px-3 min-h-[44px] py-2 text-xs font-bold text-[#16325C]"
                     >
                       {cat.title} ({cat.count})
                     </button>
@@ -780,7 +782,7 @@ export function MarketingNavbar() {
             <button
               type="button"
               onClick={() => setMobileSection((s) => (s === 'courses' ? null : 'courses'))}
-              className="w-full flex items-center justify-between px-4 py-3 text-sm font-bold text-[#16325C]"
+              className="w-full min-h-[44px] flex items-center justify-between px-4 py-2.5 text-sm font-bold text-[#16325C]"
             >
               <span className="inline-flex items-center gap-2">
                 <GraduationCap className="h-4 w-4 text-[#4A7B9D]" /> All Courses (19)
@@ -797,13 +799,13 @@ export function MarketingNavbar() {
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#4A7B9D] px-1">
                   PrepLens Learn (Class 9–12, NEET, JEE)
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {ALL_ACADEMIC_COURSES.map((c) => (
                     <button
                       key={c.id}
                       type="button"
                       onClick={() => handleOpenAcademicTrack(c.goal, c.href)}
-                      className="text-left rounded-lg border border-[#DCE5EC] bg-[#F4F7FA] px-3 py-2 text-xs font-bold text-[#16325C]"
+                      className="text-left rounded-lg border border-[#DCE5EC] bg-[#F4F7FA] px-3 min-h-[44px] py-2 text-xs font-bold text-[#16325C]"
                     >
                       {c.label}
                     </button>
@@ -812,13 +814,13 @@ export function MarketingNavbar() {
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#FF4B38] px-1">
                   Developer Master Tracks (12)
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {ALL_DEVELOPER_COURSES.map((c) => (
                     <button
                       key={c.id}
                       type="button"
                       onClick={() => handleNavigateRoute(c.href)}
-                      className="text-left rounded-lg border border-[#E2E0DB] bg-[#F7F6F2] px-3 py-2 text-xs font-bold text-[#16325C]"
+                      className="text-left rounded-lg border border-[#E2E0DB] bg-[#F7F6F2] px-3 min-h-[44px] py-2 text-xs font-bold text-[#16325C]"
                     >
                       {c.shortTitle}
                     </button>
@@ -828,31 +830,31 @@ export function MarketingNavbar() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {staticNavLinks.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-xl border border-[#E2E0DB] bg-[#F7F6F2] px-3 py-2.5 text-center text-xs font-bold text-[#16325C]"
+                className="rounded-xl border border-[#E2E0DB] bg-[#F7F6F2] px-3 min-h-[44px] flex items-center justify-center text-center text-xs font-bold text-[#16325C]"
               >
                 {item.label}
               </Link>
             ))}
           </div>
 
-          <div className="flex items-center gap-2 pt-1">
+          <div className="flex items-center gap-2.5 pt-1">
             <Link
               to="/learn/syllabus"
               onClick={() => setMobileOpen(false)}
-              className="flex-1 rounded-xl border border-[#C9DAE6] bg-[#EAF1F6] py-2.5 text-center text-xs font-bold text-[#16325C]"
+              className="flex-1 rounded-xl border border-[#C9DAE6] bg-[#EAF1F6] min-h-[44px] flex items-center justify-center text-center text-xs font-bold text-[#16325C]"
             >
               Student Hub
             </Link>
             <Link
               to="/login"
               onClick={() => setMobileOpen(false)}
-              className="flex-1 rounded-xl border border-[#E2E0DB] bg-white py-2.5 text-center text-xs font-bold text-[#16325C]"
+              className="flex-1 rounded-xl border border-[#E2E0DB] bg-white min-h-[44px] flex items-center justify-center text-center text-xs font-bold text-[#16325C]"
             >
               Log in
             </Link>

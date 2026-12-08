@@ -53,18 +53,18 @@ export function ResultsPage() {
   return (
     <PublicLayout>
       {/* Hero Banner */}
-      <section className="bg-[radial-gradient(ellipse_at_top_right,_#E1EEF7_0%,_#FBF9F5_55%,_#FFFFFF_100%)] border-b border-[#E6E3DC] py-12 md:py-16">
-        <div className="w-full px-4 sm:px-6">
-          <div className="max-w-3xl space-y-5">
+      <section className="bg-[radial-gradient(ellipse_at_top_right,_#E1EEF7_0%,_#FBF9F5_55%,_#FFFFFF_100%)] border-b border-[#E6E3DC] py-6 sm:py-12 md:py-16">
+        <div className="w-full px-3 sm:px-6">
+          <div className="max-w-3xl space-y-4 sm:space-y-5">
             <span className="inline-flex items-center gap-2 rounded-full bg-white border border-[#D4DFE9] px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#16325C]">
               <Trophy className="w-3.5 h-3.5 text-brand-coral" />
               Results &amp; Testimonials
             </span>
-            <h1 className="text-3xl sm:text-5xl font-serif text-brand-navy leading-[1.24] tracking-[-0.01em]">
+            <h1 className="fluid-h1 sm:text-5xl font-serif text-brand-navy leading-[1.24] tracking-[-0.01em]">
               Verifiable Outcomes Over{" "}
               <span className="text-brand-coral">Vanity Claims.</span>
             </h1>
-            <p className="text-base sm:text-[17px] text-slate-600 leading-[1.72]">
+            <p className="text-sm sm:text-[17px] text-slate-600 leading-[1.6] sm:leading-[1.72]">
               PrepLens never publishes unverified marketing numbers. Student consistency is tracked transparently on the National Leaderboard, and Developer Capstones carry public verification URLs.
             </p>
           </div>
@@ -72,15 +72,15 @@ export function ResultsPage() {
       </section>
 
       {/* Two Verified Outcome Engines */}
-      <section className="py-12 md:py-14 bg-white border-b border-[#E6E3DC]">
-        <div className="w-full px-4 sm:px-6 grid md:grid-cols-2 gap-6">
+      <section className="py-6 sm:py-12 md:py-14 bg-white border-b border-[#E6E3DC]">
+        <div className="w-full px-3 sm:px-6 grid md:grid-cols-2 gap-4 sm:gap-6">
           {OUTCOME_PILLARS.map((card) => (
             <div
               key={card.title}
               className={
                 card.dark
-                  ? "rounded-3xl bg-[#0F172A] text-white border border-slate-800 p-7 sm:p-8 flex flex-col justify-between space-y-6"
-                  : "rounded-3xl bg-[#FDF8EE] border border-[#EADBC0] p-7 sm:p-8 flex flex-col justify-between space-y-6"
+                  ? "rounded-2xl sm:rounded-3xl bg-[#0F172A] text-white border border-slate-800 p-4 sm:p-7 lg:p-8 flex flex-col justify-between space-y-5 sm:space-y-6"
+                  : "rounded-2xl sm:rounded-3xl bg-[#FDF8EE] border border-[#EADBC0] p-4 sm:p-7 lg:p-8 flex flex-col justify-between space-y-5 sm:space-y-6"
               }
             >
               <div className="space-y-4">

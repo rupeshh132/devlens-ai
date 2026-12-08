@@ -367,11 +367,12 @@ export function FocusTimerWidget() {
       <button
         type="button"
         onClick={() => setIsExpanded(true)}
-        className={`fixed bottom-4 left-3 sm:bottom-5 sm:left-5 text-white rounded-full px-3 sm:px-3.5 py-2 sm:py-2.5 shadow-lg border cursor-pointer transition-colors z-50 flex items-center gap-2 ${pillBg}`}
+        className={`fixed bottom-[4.75rem] right-3 sm:right-auto sm:bottom-5 sm:left-5 text-white rounded-full ${isActive ? 'px-3 sm:px-3.5' : 'w-11 h-11 justify-center sm:w-auto sm:px-3.5'} min-h-[44px] sm:min-h-0 py-2 sm:py-2.5 shadow-lg border cursor-pointer transition-colors z-40 sm:z-50 flex items-center gap-2 ${pillBg}`}
         title={isActive ? 'Expand Focus Mode' : 'Open PrepLens Focus Mode'}
+        aria-label={isActive ? 'Expand Focus Mode' : 'Open PrepLens Focus Mode'}
       >
         <Timer className="w-4 h-4 shrink-0" />
-        <span className="text-xs font-bold tracking-tight">
+        <span className={`text-xs font-bold tracking-tight ${isActive ? 'inline' : 'hidden sm:inline'}`}>
           {isActive ? formatTime(timeRemaining) : 'Focus'}
         </span>
         {isActive && !isPaused && (
@@ -408,7 +409,7 @@ export function FocusTimerWidget() {
   const avatarPalette = ['bg-[#16325C]', 'bg-[#4A7B9D]', 'bg-slate-700'];
 
   return (
-    <div className="fixed bottom-3 left-3 right-3 sm:right-auto sm:bottom-5 sm:left-5 sm:w-80 max-h-[82vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-[#C9DAE6] z-50 animate-in slide-in-from-bottom-4">
+    <div className="fixed bottom-[4.75rem] left-3 right-3 sm:right-auto sm:bottom-5 sm:left-5 sm:w-80 max-h-[75dvh] sm:max-h-[82dvh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-[#C9DAE6] z-50 animate-in slide-in-from-bottom-4">
       {/* Header (Explicit text-white to override global heading color) */}
       <div
         className={`px-4 py-3 text-white flex justify-between items-center cursor-pointer ${headerBg}`}

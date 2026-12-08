@@ -613,7 +613,7 @@ export function SyllabusPage() {
             {/* Smart Study Toggle */}
             <button
               onClick={() => setSmartStudyMode(!smartStudyMode)}
-              className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors border cursor-pointer ${
+              className={`min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors border cursor-pointer ${
                 smartStudyMode
                   ? 'bg-amber-600 text-white border-amber-600'
                   : 'bg-[#16325C] hover:bg-[#0F2445] text-white border-[#16325C]'
@@ -626,7 +626,7 @@ export function SyllabusPage() {
             {/* Formula Sheet Button */}
             <button
               onClick={() => setFormulaModalOpen(true)}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#EAF1F6] hover:bg-[#DCE9F1] text-[#16325C] border border-[#C9DAE6] transition-colors cursor-pointer"
+              className="min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#EAF1F6] hover:bg-[#DCE9F1] text-[#16325C] border border-[#C9DAE6] transition-colors cursor-pointer"
             >
               <span className="font-mono text-[#4A7B9D] font-black">fx</span>
               <span>Formula Cheat Sheet</span>
@@ -635,7 +635,7 @@ export function SyllabusPage() {
             {/* NCERT Line-Trap Drill */}
             <button
               onClick={() => setTrapModalOpen(true)}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 hover:bg-amber-100/80 text-amber-900 border border-amber-200 transition-colors cursor-pointer"
+              className="min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 hover:bg-amber-100/80 text-amber-900 border border-amber-200 transition-colors cursor-pointer"
             >
               <ShieldAlert className="w-4 h-4 text-amber-700" />
               <span>NCERT Line-Trap Drill</span>
@@ -644,7 +644,7 @@ export function SyllabusPage() {
             {/* Past Year Papers Shortcut */}
             <button
               onClick={() => navigate('/learn/pyq')}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-[#F4F7FA] text-[#16325C] border border-[#DCE5EC] transition-colors cursor-pointer"
+              className="min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-[#F4F7FA] text-[#16325C] border border-[#DCE5EC] transition-colors cursor-pointer"
             >
               <FileText className="w-4 h-4 text-[#4A7B9D]" />
               <span>Past Year Papers (PYQs)</span>
@@ -653,7 +653,7 @@ export function SyllabusPage() {
             {/* Personal Locker Shortcut */}
             <button
               onClick={() => navigate('/learn/locker')}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-[#F4F7FA] text-[#16325C] border border-[#DCE5EC] transition-colors cursor-pointer"
+              className="min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-[#F4F7FA] text-[#16325C] border border-[#DCE5EC] transition-colors cursor-pointer"
             >
               <Bookmark className="w-4 h-4 text-emerald-600" />
               <span>My Revision Locker</span>
@@ -698,7 +698,7 @@ export function SyllabusPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+        <div className="mobile-swipe-row sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:gap-4">
           {subjects.map((sub) => {
             const meta = resolveSubjectMetadata(sub);
             const IconComponent = sub.icon || meta.icon;
@@ -709,7 +709,7 @@ export function SyllabusPage() {
               <button
                 key={sub.id}
                 onClick={() => selectSubject(sub.id, sub.name)}
-                className={`relative p-4 sm:p-5 rounded-2xl border-2 text-left transition-colors flex flex-col justify-between overflow-hidden cursor-pointer ${
+                className={`relative p-3.5 sm:p-5 rounded-2xl border-2 text-left transition-colors flex flex-col justify-between overflow-hidden cursor-pointer ${
                   isSelected
                     ? 'bg-white border-[#16325C] shadow-sm'
                     : 'bg-white border-[#DCE5EC] hover:border-[#8DB4C9] hover:shadow-xs'
@@ -773,7 +773,7 @@ export function SyllabusPage() {
       </div>
 
       {/* ─── Chapters & Topics Hub ─────────────────────────────────────────── */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-8 space-y-6">
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm p-3.5 sm:p-8 space-y-5 sm:space-y-6">
         
         {/* Chapters Header with Search & Filter */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">

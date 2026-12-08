@@ -520,7 +520,7 @@ export function AdminUsersPage() {
 
       {/* ─── Filter & Search Bar ─────────────────────────────────────────────────── */}
       <div className="rounded-2xl border border-border bg-card/70 backdrop-blur-md p-3.5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shadow-xs">
-        <div className="relative flex-1 min-w-[260px]">
+        <div className="relative flex-1 min-w-0 sm:min-w-[260px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
             type="text"
@@ -924,7 +924,7 @@ export function AdminUsersPage() {
             </div>
 
             {/* Quick Stats Strip */}
-            <div className="grid grid-cols-4 gap-2 p-5 border-b border-border bg-card">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3.5 sm:p-5 border-b border-border bg-card">
               <div className="p-3 rounded-xl bg-muted/40 border border-border">
                 <span className="text-[10px] uppercase font-bold text-muted-foreground">Connected Repos</span>
                 <div className="text-lg font-black text-foreground mt-0.5 flex items-center gap-1.5">
@@ -1312,7 +1312,7 @@ export function AdminUsersPage() {
             <div className="mt-4 space-y-4">
               <div>
                 <label className="text-xs font-bold text-foreground block mb-1.5">Operation</label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setPointsOperation('ADD')}
@@ -1382,7 +1382,7 @@ export function AdminUsersPage() {
             <p className="text-xs text-muted-foreground mt-0.5">Update name and primary login email.</p>
 
             <div className="mt-4 space-y-3">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="text-[11px] font-bold text-muted-foreground block mb-1">First Name</label>
                   <input

@@ -70,7 +70,7 @@ export function SocialAuthButtons({
         disabled={disabled}
         onClick={() => launchProvider("google")}
         aria-label={mode === "register" ? "Create account with Google" : "Sign in with Google"}
-        className="w-full h-10 rounded-xl bg-white hover:bg-[#F4F7FA] border-slate-200 hover:border-[#16325C]/30 text-[#16325C] font-semibold text-xs sm:text-[13px] shadow-none cursor-pointer transition-colors"
+        className="w-full min-h-[44px] h-11 sm:h-10 rounded-xl bg-white hover:bg-[#F4F7FA] border-slate-200 hover:border-[#16325C]/30 text-[#16325C] font-semibold text-xs sm:text-[13px] shadow-none cursor-pointer transition-colors"
       >
         <svg viewBox="0 0 24 24" className="mr-2 h-4 w-4 shrink-0" aria-hidden="true">
           <path
@@ -100,7 +100,7 @@ export function SocialAuthButtons({
           disabled={disabled}
           onClick={() => launchProvider("github")}
           aria-label={mode === "register" ? "Create account with GitHub" : "Sign in with GitHub"}
-          className="w-full h-10 rounded-xl bg-white hover:bg-[#F4F7FA] border-slate-200 hover:border-[#16325C]/30 text-[#16325C] font-semibold text-xs sm:text-[13px] shadow-none cursor-pointer transition-colors"
+          className="w-full min-h-[44px] h-11 sm:h-10 rounded-xl bg-white hover:bg-[#F4F7FA] border-slate-200 hover:border-[#16325C]/30 text-[#16325C] font-semibold text-xs sm:text-[13px] shadow-none cursor-pointer transition-colors"
         >
           <svg
             role="img"

@@ -595,7 +595,7 @@ export function TestsPage() {
                     </h3>
 
                     {/* Test Meta Info */}
-                    <div className="grid grid-cols-2 gap-3 mt-auto pt-3 border-t border-slate-100 text-xs text-slate-600">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mt-auto pt-3 border-t border-slate-100 text-xs text-slate-600">
                       <div className="flex items-center">
                         <Clock className="w-3.5 h-3.5 mr-1.5 text-slate-400" />
                         <span className="font-semibold">{test.durationMins || 180} Mins</span>

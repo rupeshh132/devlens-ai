@@ -112,17 +112,17 @@ export function AboutPage() {
   return (
     <PublicLayout>
       {/* 1. Balanced 2-Column Editorial Hero (Zero Empty Half-Screen Space) */}
-      <section className="bg-[radial-gradient(ellipse_at_top_right,_#E1EEF7_0%,_#FBF9F5_55%,_#FFFFFF_100%)] border-b border-[#E6E3DC] py-10 md:py-14">
-        <div className="w-full px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+      <section className="bg-[radial-gradient(ellipse_at_top_right,_#E1EEF7_0%,_#FBF9F5_55%,_#FFFFFF_100%)] border-b border-[#E6E3DC] py-6 sm:py-10 md:py-14">
+        <div className="w-full px-3 sm:px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
             {/* Left 6 Cols: Simple Human Story */}
-            <div className="lg:col-span-6 min-w-0 space-y-5">
+            <div className="lg:col-span-6 min-w-0 space-y-4 sm:space-y-5">
               <span className="inline-flex items-center gap-2 rounded-full bg-white border border-[#D4DFE9] px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#16325C]">
                 <Sparkles className="w-3.5 h-3.5 text-brand-coral" />
                 About PrepLens
               </span>
 
-              <h1 className="text-3xl sm:text-5xl font-serif text-brand-navy leading-[1.28] tracking-[-0.01em]">
+              <h1 className="fluid-h1 lg:text-5xl font-serif text-brand-navy leading-[1.24] tracking-[-0.01em]">
                 Built for Deep Focus,{" "}
                 <span className="text-brand-coral">Not Endless Feeds.</span>
               </h1>
@@ -152,13 +152,13 @@ export function AboutPage() {
 
             {/* Right 6 Cols: PrepLens At-a-Glance Visual Card */}
             <div className="lg:col-span-6 min-w-0">
-              <div className="rounded-3xl bg-[#16325C] text-white p-6 sm:p-8 shadow-[0_24px_56px_rgba(22,50,92,0.18)] border border-[#264A80] space-y-5">
-                <div className="flex items-center justify-between gap-3 border-b border-white/15 pb-4">
+              <div className="rounded-2xl sm:rounded-3xl bg-[#16325C] text-white p-4 sm:p-6 lg:p-8 shadow-[0_24px_56px_rgba(22,50,92,0.18)] border border-[#264A80] space-y-4 sm:space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-white/15 pb-3.5 sm:pb-4">
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#8DB4C9]">
                       PrepLens at a Glance
                     </span>
-                    <h2 className="font-serif text-xl sm:text-2xl text-white leading-snug mt-0.5">
+                    <h2 className="font-serif fluid-h2 sm:text-2xl text-white leading-snug mt-0.5">
                       Two Clean Portals Under One Roof
                     </h2>
                   </div>
@@ -167,7 +167,7 @@ export function AboutPage() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
                   <div className="rounded-2xl bg-[#0F2344] border border-white/10 p-4 space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-2xl sm:text-3xl font-black text-white">7</span>

@@ -433,7 +433,7 @@ function CompetitiveAnalyticsCard({ examGoal, testsTaken }: { examGoal: string; 
                     Recoverable: +{summary.timeAutopsy.whatIfRecoverableMarks ?? 0} Marks
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-2.5 text-center">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
                   <div className="p-2.5 rounded-xl bg-white border border-rose-200">
                     <div className="text-sm font-black text-rose-700">-{summary.timeAutopsy.totalNegativeMarksLost ?? 0}</div>
                     <div className="text-[11px] text-slate-500 font-semibold">Negative Bleed</div>

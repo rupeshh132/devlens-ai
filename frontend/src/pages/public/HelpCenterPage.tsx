@@ -5,19 +5,19 @@ import { Button } from "@/components/ui/button"
 export function HelpCenterPage() {
   return (
     <PublicLayout>
-      <div className="bg-brand-cream py-16 md:py-24 min-h-[calc(100vh-14rem)] flex items-center">
-        <div className="container mx-auto px-4 max-w-screen-lg">
+      <div className="bg-brand-cream py-6 sm:py-12 md:py-24 min-h-[calc(100dvh-12rem)] flex items-center">
+        <div className="container mx-auto px-3 sm:px-4 max-w-screen-lg">
           
-          <div className="text-center mb-12">
-            <h1 className="text-4xl md:text-5xl font-serif text-brand-navy tracking-tight mb-4">
+          <div className="text-center mb-6 sm:mb-12">
+            <h1 className="fluid-h1 md:text-5xl font-serif text-brand-navy tracking-tight mb-3 sm:mb-4">
               Get in Touch
             </h1>
-            <p className="text-xl text-brand-navy/70 leading-relaxed font-normal max-w-2xl mx-auto">
+            <p className="text-sm sm:text-xl text-brand-navy/70 leading-relaxed font-normal max-w-2xl mx-auto">
               Have a question about PrepLens or want to collaborate? I'm always open to discussing new projects, creative ideas, or opportunities.
             </p>
           </div>
 
-          <div className="bg-white rounded-[2rem] p-8 md:p-12 border border-border shadow-xl max-w-4xl mx-auto flex flex-col md:flex-row gap-12 items-center">
+          <div className="bg-white rounded-2xl sm:rounded-[2rem] p-4 sm:p-8 md:p-12 border border-border shadow-xl max-w-4xl mx-auto flex flex-col md:flex-row gap-6 sm:gap-12 items-center">
             
             {/* Left Side - Profile/Brand */}
             <div className="flex-1 flex flex-col items-center md:items-start text-center md:text-left">

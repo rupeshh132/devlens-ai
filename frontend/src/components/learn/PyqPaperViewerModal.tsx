@@ -375,11 +375,11 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
         <img 
           src="/images/preplens_round_logo.png" 
           alt="PrepLens Watermark" 
-          className="w-[380px] h-[380px] object-contain opacity-[0.11] select-none"
+          className="w-[240px] h-[240px] sm:w-[380px] sm:h-[380px] object-contain opacity-[0.11] select-none"
         />
       </div>
 
-      <div className={`bg-white w-full ${isFullscreen ? 'h-screen w-screen max-w-none rounded-none border-none' : 'max-w-full sm:max-w-[96vw] xl:max-w-7xl h-[100dvh] sm:h-[95vh] rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border border-[#DCE5EC]'} flex flex-col overflow-hidden transition-all duration-200 print:static print:block print:max-w-none print:h-auto print:max-h-none print:w-full print:rounded-none print:border-none print:shadow-none print:overflow-visible print:bg-white relative z-10`}>
+      <div className={`bg-white w-full ${isFullscreen ? 'h-[100dvh] w-screen max-w-none rounded-none border-none' : 'max-w-full sm:max-w-[96vw] xl:max-w-7xl h-[100dvh] sm:h-[95dvh] rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border border-[#DCE5EC]'} flex flex-col overflow-hidden transition-all duration-200 print:static print:block print:max-w-none print:h-auto print:max-h-none print:w-full print:rounded-none print:border-none print:shadow-none print:overflow-visible print:bg-white relative z-10`}>
         {/* Subtle Brand Top Accent */}
         <div className="h-1 w-full bg-gradient-to-r from-[#16325C] via-[#4A7B9D] to-[#8DB4C9] shrink-0 print:hidden" />
 
@@ -698,13 +698,13 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
               <img 
                 src="/images/preplens_round_logo.png" 
                 alt="" 
-                className="w-[480px] h-[480px] object-contain select-none"
+                className="w-[240px] h-[240px] sm:w-[480px] sm:h-[480px] object-contain select-none"
               />
             </div>
             
             {viewMode === 'OFFICIAL_PDF' ? (
               /* OFFICIAL PAPER TYPOGRAPHY VIEW (when no PDF is attached) */
-              <div className="max-w-4xl mx-auto bg-white border border-slate-300 rounded-xl shadow-lg p-8 sm:p-12 text-slate-900 font-serif space-y-8 print:border-none print:shadow-none print:p-0">
+              <div className="max-w-4xl mx-auto bg-white border border-slate-300 rounded-xl shadow-lg p-4 sm:p-8 lg:p-12 text-slate-900 font-serif space-y-6 sm:space-y-8 print:border-none print:shadow-none print:p-0">
                 
                 {/* Official CBSE Document Header */}
                 <div className="border-b-2 border-slate-900 pb-6 text-center space-y-2 font-sans">
