@@ -1,5 +1,6 @@
 package com.devlens.learn.controller;
 
+import com.devlens.api.config.EvictLearnCurriculumCache;
 import com.devlens.api.service.storage.StorageService;
 import com.devlens.learn.dto.ReorderRequestDto;
 import com.devlens.learn.entity.LearnContentItem;
@@ -219,6 +220,7 @@ public class LearnAdminController {
         ));
     }
 
+    @EvictLearnCurriculumCache
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/content/upload/{topicId}")
     public ResponseEntity<?> uploadStudyMaterial(
@@ -255,6 +257,7 @@ public class LearnAdminController {
         }
     }
 
+    @EvictLearnCurriculumCache
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/content/video/{topicId}")
     public ResponseEntity<?> addVideoLink(
@@ -287,6 +290,7 @@ public class LearnAdminController {
         return ResponseEntity.ok(body);
     }
 
+    @EvictLearnCurriculumCache
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/content/{itemId}")
     public ResponseEntity<?> updateContent(
@@ -335,6 +339,7 @@ public class LearnAdminController {
         return ResponseEntity.ok(Map.of("message", "Content updated successfully"));
     }
 
+    @EvictLearnCurriculumCache
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/content/sync-durations")
     public ResponseEntity<?> syncMissingVideoDurations(
@@ -350,6 +355,7 @@ public class LearnAdminController {
         ));
     }
 
+    @EvictLearnCurriculumCache
     @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/content/{itemId}/reorder")
     public ResponseEntity<?> reorderContent(
@@ -362,6 +368,7 @@ public class LearnAdminController {
         return ResponseEntity.ok(Map.of("success", true, "message", "Content reordered successfully"));
     }
 
+    @EvictLearnCurriculumCache
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/content/reorder-batch")
     public ResponseEntity<?> reorderBatch(@RequestBody List<Map<String, Object>> items) {
@@ -378,6 +385,7 @@ public class LearnAdminController {
         return ResponseEntity.ok(Map.of("success", true, "message", "Batch reordered successfully"));
     }
 
+    @EvictLearnCurriculumCache
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/content/{itemId}/soft")
     public ResponseEntity<?> softDeleteContent(@PathVariable UUID itemId) {
@@ -387,6 +395,7 @@ public class LearnAdminController {
         return ResponseEntity.ok(Map.of("message", "Content soft deleted successfully (mocked)"));
     }
     
+    @EvictLearnCurriculumCache
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/content/{itemId}/hard")
     public ResponseEntity<?> hardDeleteContent(@PathVariable UUID itemId) {

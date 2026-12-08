@@ -1,5 +1,7 @@
 package com.devlens.learn.service;
 
+import com.devlens.api.config.CacheConfig;
+import com.devlens.api.config.EvictLearnPyqCache;
 import com.devlens.api.service.storage.StorageService;
 import com.devlens.learn.dto.CreatePyqPaperRequest;
 import com.devlens.learn.entity.LearnContentItem;
@@ -11,7 +13,9 @@ import com.devlens.learn.repository.LearnPyqQuestionRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +43,10 @@ public class LearnPyqService {
     private final ObjectMapper objectMapper;
     private final PdfWatermarkSanitizerService pdfWatermarkSanitizerService;
 
+    @Value("${app.startup.pdf-sanitize-sweep-enabled:false}")
+    private boolean startupPdfSanitizeSweepEnabled;
+
+    @Cacheable(cacheNames = CacheConfig.LEARN_PYQ_LIST, unless = "#result == null")
     @Transactional(readOnly = true)
     public List<LearnPyqPaper> getPapers(String targetClass, String subject, Integer year) {
         if (targetClass != null && !targetClass.trim().isEmpty() && !targetClass.equalsIgnoreCase("ALL")) {
@@ -62,6 +70,7 @@ public class LearnPyqService {
                 .orElseThrow(() -> new RuntimeException("Question paper not found with ID: " + id));
     }
 
+    @Cacheable(cacheNames = CacheConfig.LEARN_PYQ_DETAIL, key = "#id", unless = "#result == null")
     @Transactional(readOnly = true)
     public Map<String, Object> getPaperWithQuestions(UUID id) {
         LearnPyqPaper paper = getPaperById(id);
@@ -72,6 +81,7 @@ public class LearnPyqService {
         );
     }
 
+    @EvictLearnPyqCache
     @Transactional
     public LearnPyqPaper createPaper(CreatePyqPaperRequest request) {
         if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
@@ -110,6 +120,7 @@ public class LearnPyqService {
         return paperRepository.save(paper);
     }
 
+    @EvictLearnPyqCache
     @Transactional
     public LearnPyqPaper uploadPaperPdf(UUID paperId, MultipartFile file) {
         LearnPyqPaper paper = getPaperById(paperId);
@@ -118,6 +129,7 @@ public class LearnPyqService {
         return paperRepository.save(paper);
     }
 
+    @EvictLearnPyqCache
     @Transactional
     public LearnPyqPaper uploadSolutionPdf(UUID paperId, MultipartFile file) {
         LearnPyqPaper paper = getPaperById(paperId);
@@ -126,6 +138,7 @@ public class LearnPyqService {
         return paperRepository.save(paper);
     }
 
+    @EvictLearnPyqCache
     @Transactional
     public void deletePaper(UUID paperId) {
         if (!paperRepository.existsById(paperId)) {
@@ -135,6 +148,7 @@ public class LearnPyqService {
         paperRepository.deleteById(paperId);
     }
 
+    @EvictLearnPyqCache
     @Transactional
     public LearnPyqQuestion updateQuestion(UUID questionId, Map<String, Object> updates) {
         LearnPyqQuestion q = questionRepository.findById(questionId)
@@ -198,6 +212,7 @@ public class LearnPyqService {
         return questionRepository.save(q);
     }
 
+    @EvictLearnPyqCache
     @Transactional
     public void deleteQuestion(UUID questionId) {
         LearnPyqQuestion q = questionRepository.findById(questionId)
@@ -270,6 +285,10 @@ public class LearnPyqService {
      */
     @EventListener(ApplicationReadyEvent.class)
     public void sanitizeExistingStoredPdfsOnStartup() {
+        if (!startupPdfSanitizeSweepEnabled) {
+            log.debug("Skipping startup PDF watermark sweep (app.startup.pdf-sanitize-sweep-enabled=false)");
+            return;
+        }
         Thread worker = new Thread(() -> {
             try {
                 Map<String, Object> summary = sanitizeAllExistingStoredPdfs();
@@ -282,6 +301,7 @@ public class LearnPyqService {
         worker.start();
     }
 
+    @EvictLearnPyqCache
     public Map<String, Object> sanitizeAllExistingStoredPdfs() {
         int scanned = 0;
         int cleaned = 0;

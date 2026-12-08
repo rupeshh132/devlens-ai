@@ -1,8 +1,16 @@
 spring:
+  jmx:
+    enabled: false
   datasource:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${HIKARI_MAX_POOL_SIZE:5}
+      minimum-idle: 1
+      idle-timeout: 120000
+      max-lifetime: 300000
+      connection-timeout: 45000
   jpa:
     hibernate:
       ddl-auto: validate
@@ -34,8 +42,22 @@ jwt:
   refresh-expiration: 604800000
 
 app:
+  startup:
+    xp-sync-enabled: false
+    pdf-sanitize-sweep-enabled: false
   oauth2:
     redirect-uri: ${APP_OAUTH2_REDIRECT_URI:${OAUTH2_REDIRECT_URI:https://devlens-ai-pearl.vercel.app/oauth/callback}}
+
+server:
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/json,text/html,text/plain,text/css,application/javascript
+  tomcat:
+    max-connections: 256
+    threads:
+      max: ${TOMCAT_MAX_THREADS:32}
+      min-spare: 4
 
 logging:
   level:

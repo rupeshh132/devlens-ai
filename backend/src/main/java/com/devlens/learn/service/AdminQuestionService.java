@@ -1,5 +1,6 @@
 package com.devlens.learn.service;
 
+import com.devlens.api.config.EvictLearnCurriculumCache;
 import com.devlens.learn.dto.AdminQuestionCreateUpdateDto;
 import com.devlens.learn.dto.AdminQuestionDto;
 import com.devlens.learn.dto.AdminQuestionStatsDto;
@@ -171,6 +172,7 @@ public class AdminQuestionService {
         return result;
     }
 
+    @EvictLearnCurriculumCache
     @Transactional
     public LearnQuestion createQuestion(AdminQuestionCreateUpdateDto dto) {
         if (dto.getTopicId() == null) {
@@ -206,6 +208,7 @@ public class AdminQuestionService {
         return saved;
     }
 
+    @EvictLearnCurriculumCache
     @Transactional
     public LearnQuestion updateQuestion(UUID id, AdminQuestionCreateUpdateDto dto) {
         LearnQuestion q = questionRepository.findById(id)
@@ -236,12 +239,14 @@ public class AdminQuestionService {
         return questionRepository.save(q);
     }
 
+    @EvictLearnCurriculumCache
     @Transactional
     public void deleteQuestion(UUID id) {
         questionRepository.deleteById(id);
         log.info("Admin deleted question [{}]", id);
     }
 
+    @EvictLearnCurriculumCache
     @Transactional
     public void deleteQuestionsBatch(List<UUID> ids) {
         if (ids == null || ids.isEmpty()) {

@@ -1,10 +1,12 @@
 package com.devlens.learn.service;
 
+import com.devlens.api.config.CacheConfig;
 import com.devlens.learn.dto.SyllabusDurationRequest;
 import com.devlens.learn.dto.SyllabusTopicDurationDto;
 import com.devlens.learn.entity.*;
 import com.devlens.learn.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.net.URLEncoder;
@@ -28,14 +30,17 @@ public class LearnContentService {
             "the", "of", "and", "in", "a", "an", "to", "for", "with", "on", "part", "unit", "chapter"
     );
 
+    @Cacheable(cacheNames = CacheConfig.LEARN_EXAMS, unless = "#result == null")
     public List<LearnExamType> getAllExamTypes() {
         return examTypeRepository.findByIsActiveTrueOrderByDisplayOrderAsc();
     }
 
+    @Cacheable(cacheNames = CacheConfig.LEARN_SUBJECTS, key = "#examTypeId", unless = "#result == null")
     public List<LearnSubject> getSubjectsByExamType(UUID examTypeId) {
         return subjectRepository.findByExamTypeIdOrderByOrderIndexAsc(examTypeId);
     }
 
+    @Cacheable(cacheNames = CacheConfig.LEARN_CHAPTERS, key = "#subjectId", unless = "#result == null")
     public List<LearnChapter> getChaptersBySubject(UUID subjectId) {
         return chapterRepository.findBySubjectIdOrderByOrderIndexAsc(subjectId);
     }
@@ -44,6 +49,7 @@ public class LearnContentService {
      * Returns ordered subject -> chapter IDs and chapter -> topic IDs for an entire exam track
      * in 3 batched queries so Syllabus progress bars track DB topics accurately in real time.
      */
+    @Cacheable(cacheNames = CacheConfig.LEARN_EXAM_INDEX, key = "#examTypeId", condition = "#examTypeId != null", unless = "#result == null")
     public Map<String, Object> getExamCurriculumIndex(UUID examTypeId) {
         Map<String, List<String>> subjectChapters = new LinkedHashMap<>();
         Map<String, List<String>> chapterTopics = new LinkedHashMap<>();
@@ -95,10 +101,12 @@ public class LearnContentService {
         return Map.of("subjectChapters", subjectChapters, "chapterTopics", chapterTopics);
     }
 
+    @Cacheable(cacheNames = CacheConfig.LEARN_TOPICS, key = "#chapterId", unless = "#result == null")
     public List<LearnTopic> getTopicsByChapter(UUID chapterId) {
         return hydrateTopicDurations(topicRepository.findByChapterIdOrderByOrderIndexAsc(chapterId));
     }
 
+    @Cacheable(cacheNames = CacheConfig.LEARN_TOPICS, unless = "#result == null")
     public List<LearnTopic> getTopicsByChapter(String rawChapterId, String chapterTitle, String subjectName, String classLevel) {
         return resolveChapterEntity(rawChapterId, chapterTitle, subjectName, classLevel)
                 .map(ch -> hydrateTopicDurations(topicRepository.findByChapterIdOrderByOrderIndexAsc(ch.getId())))
@@ -317,10 +325,12 @@ public class LearnContentService {
         return new SyllabusTopicDurationDto(requestedTopicId, null, "NONE");
     }
 
+    @Cacheable(cacheNames = CacheConfig.LEARN_CONTENT_ITEMS, key = "#topicId", condition = "#topicId != null", unless = "#result == null")
     public List<LearnContentItem> getContentItemsByTopic(UUID topicId) {
         return getContentItemsByTopic(topicId != null ? topicId.toString() : null, null, null, null, null);
     }
 
+    @Cacheable(cacheNames = CacheConfig.LEARN_CONTENT_ITEMS, unless = "#result == null")
     public List<LearnContentItem> getContentItemsByTopic(
             String rawTopicId,
             String topicTitle,
@@ -385,10 +395,12 @@ public class LearnContentService {
         return items;
     }
 
+    @Cacheable(cacheNames = CacheConfig.LEARN_TOPIC_QUESTIONS, key = "#topicId", condition = "#topicId != null", unless = "#result == null")
     public List<LearnQuestion> getQuestionsByTopic(UUID topicId) {
         return getQuestionsByTopic(topicId != null ? topicId.toString() : null, null, null, null, null);
     }
 
+    @Cacheable(cacheNames = CacheConfig.LEARN_TOPIC_QUESTIONS, unless = "#result == null")
     public List<LearnQuestion> getQuestionsByTopic(
             String rawTopicId,
             String topicTitle,

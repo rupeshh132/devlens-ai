@@ -1,5 +1,6 @@
 package com.devlens.learn.service;
 
+import com.devlens.api.config.EvictLearnCurriculumCache;
 import com.devlens.learn.entity.LearnQuestion;
 import com.devlens.learn.repository.LearnQuestionRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -26,6 +27,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
+@EvictLearnCurriculumCache
 @RequiredArgsConstructor
 public class AdminImportService {
 

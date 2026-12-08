@@ -6,11 +6,13 @@ import com.devlens.learn.repository.LearnUserRepository;
 import com.devlens.learn.repository.LearnXpLogRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 @Component
+@ConditionalOnProperty(name = "app.startup.xp-sync-enabled", havingValue = "true", matchIfMissing = false)
 @RequiredArgsConstructor
 public class XpSyncRunner implements CommandLineRunner {
 

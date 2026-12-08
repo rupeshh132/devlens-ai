@@ -1,5 +1,6 @@
 package com.devlens.api.service.lms;
 
+import com.devlens.api.config.CacheConfig;
 import com.devlens.api.dto.lms.CoursePlayDto;
 import com.devlens.api.dto.lms.PracticeSetResultDto;
 import com.devlens.api.dto.lms.PracticeSetSubmissionDto;
@@ -21,6 +22,7 @@ import com.devlens.api.repository.lms.UserProgressRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,6 +49,12 @@ public class CoursePlayerService {
     private final CertificateService certificateService;
     private final LmsGamificationService gamificationService;
 
+    @Cacheable(cacheNames = CacheConfig.DEV_COURSES, unless = "#result == null")
+    @Transactional(readOnly = true)
+    public List<Course> getAllCourses() {
+        return courseRepository.findAll();
+    }
+
     @Transactional(readOnly = true)
     public List<UUID> getMyEnrolledCourseIds(UUID userId) {
         User user = userRepository.findById(userId).orElse(null);
@@ -62,6 +70,7 @@ public class CoursePlayerService {
                 .collect(Collectors.toList());
     }
 
+    @Cacheable(cacheNames = CacheConfig.DEV_COURSE_SYLLABUS, key = "#courseId", unless = "#result == null")
     @Transactional(readOnly = true)
     public List<SyllabusModuleDto> getCourseSyllabus(UUID courseId) {
         courseRepository.findById(courseId)

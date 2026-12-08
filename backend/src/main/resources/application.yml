@@ -1,6 +1,8 @@
 spring:
   application:
     name: devlens-api
+  jmx:
+    enabled: false
   profiles:
     active: dev
   servlet:

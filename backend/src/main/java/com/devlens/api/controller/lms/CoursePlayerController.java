@@ -32,7 +32,7 @@ public class CoursePlayerController {
 
     @GetMapping
     public ResponseEntity<List<com.devlens.api.entity.lms.Course>> getAllCourses() {
-        return ResponseEntity.ok(courseRepository.findAll());
+        return ResponseEntity.ok(coursePlayerService.getAllCourses());
     }
 
     @GetMapping("/enrollments/my")

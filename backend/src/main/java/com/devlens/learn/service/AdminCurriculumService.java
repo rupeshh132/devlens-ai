@@ -1,5 +1,6 @@
 package com.devlens.learn.service;
 
+import com.devlens.api.config.EvictLearnCurriculumCache;
 import com.devlens.learn.dto.*;
 import com.devlens.learn.entity.*;
 import com.devlens.learn.repository.*;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
 @Service
+@EvictLearnCurriculumCache
 @RequiredArgsConstructor
 @Slf4j
 public class AdminCurriculumService {

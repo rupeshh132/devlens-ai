@@ -1,5 +1,6 @@
 package com.devlens.learn.service;
 
+import com.devlens.api.config.EvictLearnPyqCache;
 import com.devlens.api.service.GroqClientService;
 import com.devlens.learn.entity.LearnPyqPaper;
 import com.devlens.learn.entity.LearnPyqQuestion;
@@ -39,6 +40,7 @@ public class LearnPyqAiExtractorService {
      * If the PDF is a scanned photocopy with no text layer, it gracefully falls back to generating
      * authentic CBSE questions based on the class and subject.
      */
+    @EvictLearnPyqCache
     @Transactional
     public List<LearnPyqQuestion> extractAndSaveQuestionsFromPdf(UUID paperId, byte[] pdfBytes) {
         LearnPyqPaper paper = paperRepository.findById(paperId)
@@ -58,6 +60,7 @@ public class LearnPyqAiExtractorService {
      * Extracts text from an already saved paper using its public PDF URL.
      * If the PDF is scanned without digital text, falls back to generating syllabus questions.
      */
+    @EvictLearnPyqCache
     @Transactional
     public List<LearnPyqQuestion> extractQuestionsForExistingPaper(UUID paperId) {
         LearnPyqPaper paper = paperRepository.findById(paperId)

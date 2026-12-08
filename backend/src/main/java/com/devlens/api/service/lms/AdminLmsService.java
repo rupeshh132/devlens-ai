@@ -1,5 +1,6 @@
 package com.devlens.api.service.lms;
 
+import com.devlens.api.config.EvictDevCoursesCache;
 import com.devlens.api.dto.lms.CourseAdminResponseDto;
 import com.devlens.api.dto.lms.CourseRequestDto;
 import com.devlens.api.dto.lms.ModuleRequestDto;
@@ -33,6 +34,7 @@ public class AdminLmsService {
     private final com.devlens.api.repository.lms.CertificateRepository certificateRepository;
     private final UserRepository userRepository;
 
+    @EvictDevCoursesCache
     @Transactional
     public void deleteCourse(UUID courseId) {
         Course course = courseRepository.findById(courseId).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
@@ -50,6 +52,7 @@ public class AdminLmsService {
         courseRepository.delete(course);
     }
 
+    @EvictDevCoursesCache
     @Transactional
     public void deleteModule(UUID moduleId) {
         Module module = moduleRepository.findById(moduleId).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
@@ -59,6 +62,7 @@ public class AdminLmsService {
         moduleRepository.delete(module);
     }
 
+    @EvictDevCoursesCache
     public Course createCourse(CourseRequestDto dto) {
         Course course = new Course();
         course.setTitle(dto.getTitle());
@@ -70,6 +74,7 @@ public class AdminLmsService {
         return courseRepository.save(course);
     }
 
+    @EvictDevCoursesCache
     public Course updateCourse(UUID id, CourseRequestDto dto) {
         Course course = courseRepository.findById(id).orElseThrow();
         if (dto.getTitle() != null) course.setTitle(dto.getTitle());
@@ -138,6 +143,7 @@ public class AdminLmsService {
         }).collect(java.util.stream.Collectors.toList());
     }
 
+    @EvictDevCoursesCache
     @Transactional
     public CourseAdminResponseDto togglePublishCourse(UUID courseId) {
         Course course = courseRepository.findById(courseId).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
@@ -174,6 +180,7 @@ public class AdminLmsService {
                 .build();
     }
 
+    @EvictDevCoursesCache
     @Transactional
     public CourseAdminResponseDto cloneCourse(UUID courseId) {
         Course original = courseRepository.findById(courseId).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
@@ -229,6 +236,7 @@ public class AdminLmsService {
 
 
 
+    @EvictDevCoursesCache
     public Module createModule(ModuleRequestDto dto) {
         Course course = courseRepository.findById(dto.getCourseId()).orElseThrow();
         Module module = new Module();
@@ -247,6 +255,7 @@ public class AdminLmsService {
         return moduleRepository.save(module);
     }
 
+    @EvictDevCoursesCache
     public Module updateModule(UUID id, ModuleRequestDto dto) {
         Module module = moduleRepository.findById(id).orElseThrow();
         if (dto.getTitle() != null) module.setTitle(dto.getTitle());
@@ -468,6 +477,7 @@ public class AdminLmsService {
     }
 
     @Transactional
+    @EvictDevCoursesCache
     public List<CourseAdminResponseDto> seedOfficialDeveloperTracks() {
         // 1. Safely remove dummy test courses ("sdsfd", "dgdfghf")
         List<Course> existingCourses = courseRepository.findAll();
