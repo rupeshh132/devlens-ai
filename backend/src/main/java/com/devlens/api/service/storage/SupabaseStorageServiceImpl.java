@@ -24,7 +24,44 @@ public class SupabaseStorageServiceImpl implements StorageService {
     @Value("${supabase.key}")
     private String supabaseKey;
 
+    @Value("${supabase.storage.private-bucket:devlens-private}")
+    private String privateBucket;
+
     private final RestTemplate restTemplate = new RestTemplate();
+
+    @jakarta.annotation.PostConstruct
+    public void verifyPrivateBucketOnStartup() {
+        if (supabaseKey == null || !supabaseKey.startsWith("eyJ") || supabaseUrl == null || supabaseUrl.isBlank()) {
+            return;
+        }
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("Authorization", "Bearer " + supabaseKey);
+            headers.set("apikey", supabaseKey);
+            restTemplate.exchange(
+                    supabaseUrl + "/storage/v1/bucket/" + privateBucket,
+                    HttpMethod.GET,
+                    new HttpEntity<>(headers),
+                    String.class
+            );
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode().value() == 404 || e.getStatusCode().value() == 400
+                    || e.getResponseBodyAsString().toLowerCase().contains("bucket not found")) {
+                log.error("STARTUP CHECK: Private storage bucket '{}' does not exist in Supabase Storage. Create it in Supabase Dashboard -> Storage before uploading or toggling paid content.", privateBucket);
+            }
+        } catch (Exception e) {
+            log.warn("STARTUP CHECK: Could not verify Supabase private bucket '{}': {}", privateBucket, e.getMessage());
+        }
+    }
+
+    private RuntimeException mapStorageClientError(String action, String bucket, HttpClientErrorException e) {
+        String body = e.getResponseBodyAsString();
+        if (e.getStatusCode().value() == 404
+                || (body != null && body.toLowerCase().contains("bucket not found"))) {
+            return new IllegalStateException("Storage bucket '" + bucket + "' does not exist in Supabase Storage. Create it in Supabase Dashboard -> Storage.");
+        }
+        return new RuntimeException("Supabase " + action + " failed: " + body, e);
+    }
 
     @PostConstruct
     public void init() {
@@ -102,7 +139,7 @@ public class SupabaseStorageServiceImpl implements StorageService {
             }
         } catch (HttpClientErrorException e) {
             log.error("Supabase 4xx error: {} | Body: {}", e.getStatusCode(), e.getResponseBodyAsString());
-            throw new RuntimeException("Supabase upload failed: " + e.getResponseBodyAsString(), e);
+            throw mapStorageClientError("upload", bucket, e);
         } catch (HttpServerErrorException e) {
             log.error("Supabase 5xx error: {} | Body: {}", e.getStatusCode(), e.getResponseBodyAsString());
             throw new RuntimeException("Supabase server error. Try again.", e);
@@ -149,7 +186,12 @@ public class SupabaseStorageServiceImpl implements StorageService {
 
         HttpEntity<java.util.Map<String, Object>> req = new HttpEntity<>(
                 java.util.Map.of("expiresIn", expiresInSeconds), headers);
-        ResponseEntity<java.util.Map> resp = restTemplate.postForEntity(endpoint, req, java.util.Map.class);
+        ResponseEntity<java.util.Map> resp;
+        try {
+            resp = restTemplate.postForEntity(endpoint, req, java.util.Map.class);
+        } catch (HttpClientErrorException e) {
+            throw mapStorageClientError("sign", bucket, e);
+        }
         java.util.Map<?, ?> body = resp.getBody();
         Object signedPath = body != null ? (body.get("signedURL") != null ? body.get("signedURL") : body.get("signedUrl")) : null;
         if (signedPath == null) {
@@ -192,7 +234,12 @@ public class SupabaseStorageServiceImpl implements StorageService {
         headers.set("apikey", supabaseKey);
         headers.set("Content-Type", contentType != null ? contentType : "application/octet-stream");
         headers.set("x-upsert", "true");
-        ResponseEntity<String> upResp = restTemplate.exchange(uploadEndpoint, HttpMethod.POST, new HttpEntity<>(bytes, headers), String.class);
+        ResponseEntity<String> upResp;
+        try {
+            upResp = restTemplate.exchange(uploadEndpoint, HttpMethod.POST, new HttpEntity<>(bytes, headers), String.class);
+        } catch (HttpClientErrorException e) {
+            throw mapStorageClientError("move", targetBucket, e);
+        }
         if (!upResp.getStatusCode().is2xxSuccessful()) {
             throw new IllegalStateException("Failed to copy object to private bucket: " + upResp.getStatusCode());
         }
