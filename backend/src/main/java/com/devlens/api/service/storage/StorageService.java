@@ -7,4 +7,5 @@ public interface StorageService {
     String createSignedUrl(String bucket, String path, int expiresInSeconds);
     byte[] downloadFile(String bucket, String path);
     void moveFile(String sourceBucket, String sourcePath, String targetBucket, String targetPath, String contentType);
+    default String getPrivateBucketWarning() { return null; }
 }

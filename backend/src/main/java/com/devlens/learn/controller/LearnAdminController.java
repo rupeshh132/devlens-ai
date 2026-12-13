@@ -33,6 +33,16 @@ public class LearnAdminController {
     private final JdbcTemplate jdbcTemplate;
 
     @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/storage/health")
+    public ResponseEntity<?> getStorageHealth() {
+        String warning = storageService.getPrivateBucketWarning();
+        return ResponseEntity.ok(Map.of(
+                "healthy", warning == null,
+                "warning", warning != null ? warning : ""
+        ));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/content/status")
     public ResponseEntity<?> getContentStatus() {
         String sql = """

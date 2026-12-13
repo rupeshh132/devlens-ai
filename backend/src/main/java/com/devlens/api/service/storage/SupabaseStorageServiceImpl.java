@@ -28,6 +28,12 @@ public class SupabaseStorageServiceImpl implements StorageService {
     private String privateBucket;
 
     private final RestTemplate restTemplate = new RestTemplate();
+    private volatile String privateBucketWarning;
+
+    @Override
+    public String getPrivateBucketWarning() {
+        return privateBucketWarning;
+    }
 
     @jakarta.annotation.PostConstruct
     public void verifyPrivateBucketOnStartup() {
@@ -38,16 +44,26 @@ public class SupabaseStorageServiceImpl implements StorageService {
             HttpHeaders headers = new HttpHeaders();
             headers.set("Authorization", "Bearer " + supabaseKey);
             headers.set("apikey", supabaseKey);
-            restTemplate.exchange(
+            ResponseEntity<java.util.Map> resp = restTemplate.exchange(
                     supabaseUrl + "/storage/v1/bucket/" + privateBucket,
                     HttpMethod.GET,
                     new HttpEntity<>(headers),
-                    String.class
+                    java.util.Map.class
             );
+            java.util.Map<?, ?> body = resp.getBody();
+            if (body != null && Boolean.TRUE.equals(body.get("public"))) {
+                privateBucketWarning = "CRITICAL: Private storage bucket '" + privateBucket + "' is marked PUBLIC! Set Public=OFF in Supabase Dashboard -> Storage immediately.";
+                log.error("STARTUP CHECK: {}", privateBucketWarning);
+            } else {
+                privateBucketWarning = null;
+            }
         } catch (HttpClientErrorException e) {
             if (e.getStatusCode().value() == 404 || e.getStatusCode().value() == 400
                     || e.getResponseBodyAsString().toLowerCase().contains("bucket not found")) {
-                log.error("STARTUP CHECK: Private storage bucket '{}' does not exist in Supabase Storage. Create it in Supabase Dashboard -> Storage before uploading or toggling paid content.", privateBucket);
+                privateBucketWarning = "Private storage bucket '" + privateBucket + "' does not exist in Supabase Storage. Create it (Public=OFF) before uploading or toggling paid content.";
+                log.error("STARTUP CHECK: {}", privateBucketWarning);
+            } else {
+                log.warn("STARTUP CHECK: Supabase bucket check returned {}: {}", e.getStatusCode(), e.getMessage());
             }
         } catch (Exception e) {
             log.warn("STARTUP CHECK: Could not verify Supabase private bucket '{}': {}", privateBucket, e.getMessage());
