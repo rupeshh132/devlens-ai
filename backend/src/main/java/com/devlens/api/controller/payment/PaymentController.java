@@ -6,6 +6,7 @@ import com.devlens.api.security.UserPrincipal;
 import com.devlens.api.service.payment.PaymentService;
 import com.razorpay.RazorpayException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -17,6 +18,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/payments")
 @RequiredArgsConstructor
+@Slf4j
 public class PaymentController {
 
     private final PaymentService paymentService;
@@ -29,17 +31,29 @@ public class PaymentController {
             Map<String, Object> payload = paymentService.createCourseOrderPayload(userPrincipal.getId(), dto.getCourseId());
             return ResponseEntity.ok(payload);
         } catch (RazorpayException e) {
+            log.error("Payment gateway error creating order for user {}", userPrincipal.getId(), e);
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                    .body(Collections.singletonMap("error", "Payment gateway unavailable: " + e.getMessage()));
+                    .body(Collections.singletonMap("error", "Payment gateway temporarily unavailable."));
         } catch (IllegalStateException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Collections.singletonMap("error", e.getMessage()));
+            String msg = e.getMessage() != null ? e.getMessage() : "";
+            if (msg.contains("already enrolled")) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Collections.singletonMap("error", "You are already enrolled in this course."));
+            }
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Collections.singletonMap("error", "Payment service is currently unavailable."));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Collections.singletonMap("error", "Invalid course or user request."));
         }
     }
 
     @PostMapping("/verify")
-    public ResponseEntity<Map<String, String>> verifyPayment(@RequestBody VerifyPaymentRequestDto dto) {
+    public ResponseEntity<Map<String, String>> verifyPayment(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @RequestBody VerifyPaymentRequestDto dto) {
         boolean isValid = paymentService.verifyPayment(
+                userPrincipal.getId(),
                 dto.getRazorpayOrderId(),
                 dto.getRazorpayPaymentId(),
                 dto.getRazorpaySignature()

@@ -3,6 +3,7 @@ package com.devlens.api.controller;
 import com.devlens.api.entity.Repository;
 import com.devlens.api.repository.RepositoryRepository;
 import com.devlens.api.service.AnalysisJobService;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -11,12 +12,15 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.Locale;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 
 @RestController
 @RequestMapping("/api/v1/webhooks")
@@ -27,9 +31,26 @@ public class WebhookController {
     private final RepositoryRepository repositoryRepository;
     private final AnalysisJobService analysisJobService;
     private final ObjectMapper objectMapper;
+    private final Environment environment;
 
     @Value("${GITHUB_WEBHOOK_SECRET:dummy_webhook_secret}")
     private String githubWebhookSecret;
+
+    private boolean isUnconfiguredKey(String val) {
+        if (val == null || val.isBlank()) {
+            return true;
+        }
+        String lower = val.trim().toLowerCase(Locale.ROOT);
+        return lower.contains("dummy") || lower.contains("your_key") || lower.contains("placeholder");
+    }
+
+    @PostConstruct
+    public void validateProdWebhookSecret() {
+        boolean isProd = environment != null && environment.acceptsProfiles(Profiles.of("prod"));
+        if (isProd && isUnconfiguredKey(githubWebhookSecret)) {
+            throw new IllegalStateException("GITHUB_WEBHOOK_SECRET must be configured in prod profile.");
+        }
+    }
 
     private boolean verifySignature(String payload, String signature) {
         if (signature == null || !signature.startsWith("sha256=")) {

@@ -14,6 +14,7 @@ import com.razorpay.Order;
 import com.razorpay.RazorpayClient;
 import com.razorpay.RazorpayException;
 import com.razorpay.Utils;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
@@ -53,6 +54,14 @@ public class PaymentService {
 
     @Value("${razorpay.webhook-secret}")
     private String razorpayWebhookSecret;
+
+    @PostConstruct
+    public void validateProdConfiguration() {
+        boolean isProd = environment != null && environment.acceptsProfiles(Profiles.of("prod"));
+        if (isProd && (isUnconfiguredKey(razorpayKeyId) || isUnconfiguredKey(razorpayKeySecret) || isUnconfiguredKey(razorpayWebhookSecret))) {
+            throw new IllegalStateException("Razorpay key id, key secret, and webhook secret must be configured in prod profile.");
+        }
+    }
 
     public boolean isDevMockCheckoutEnabled() {
         boolean isProd = environment != null && environment.acceptsProfiles(Profiles.of("prod"));
@@ -130,14 +139,21 @@ public class PaymentService {
     }
 
     @Transactional
-    public boolean verifyPayment(String razorpayOrderId, String razorpayPaymentId, String razorpaySignature) {
+    public boolean verifyPayment(UUID userId, String razorpayOrderId, String razorpayPaymentId, String razorpaySignature) {
         try {
-            if (razorpayOrderId == null || razorpayOrderId.isBlank()) {
+            if (userId == null || razorpayOrderId == null || razorpayOrderId.isBlank()) {
                 return false;
             }
 
-            PaymentTransaction tx = paymentTransactionRepository.findByRazorpayOrderId(razorpayOrderId)
-                    .orElseThrow(() -> new IllegalArgumentException("Transaction not found"));
+            Optional<PaymentTransaction> txOpt = paymentTransactionRepository.findByRazorpayOrderId(razorpayOrderId);
+            if (txOpt.isEmpty()) {
+                return false;
+            }
+            PaymentTransaction tx = txOpt.get();
+            if (tx.getUser() == null || !tx.getUser().getId().equals(userId)) {
+                log.warn("Ownership mismatch for LMS order {}", razorpayOrderId);
+                return false;
+            }
 
             boolean isMockOrder = razorpayOrderId.startsWith("order_mock_");
             boolean isValid;
@@ -170,8 +186,6 @@ public class PaymentService {
                 }
                 return true;
             } else {
-                tx.setStatus(PaymentTransactionStatus.FAILED);
-                paymentTransactionRepository.save(tx);
                 return false;
             }
         } catch (RazorpayException e) {
@@ -183,10 +197,13 @@ public class PaymentService {
     @Transactional
     public void handleWebhook(String payload, String signature) {
         try {
+            if (signature == null || signature.isBlank() || isUnconfiguredKey(razorpayWebhookSecret)) {
+                throw new SecurityException("Missing signature or unconfigured webhook secret");
+            }
             boolean isValid = Utils.verifyWebhookSignature(payload, signature, razorpayWebhookSecret);
             if (!isValid) {
                 log.error("Invalid Razorpay webhook signature");
-                throw new IllegalArgumentException("Invalid webhook signature");
+                throw new SecurityException("Invalid webhook signature");
             }
 
             JSONObject jsonPayload = new JSONObject(payload);
@@ -196,25 +213,34 @@ public class PaymentService {
                 JSONObject paymentEntity = jsonPayload.getJSONObject("payload").getJSONObject("payment").getJSONObject("entity");
                 String orderId = paymentEntity.optString("order_id", "");
                 String paymentId = paymentEntity.optString("id", "");
+                int capturedAmountPaise = paymentEntity.optInt("amount", -1);
+                String currency = paymentEntity.optString("currency", "");
 
                 // 1. Check & Process LMS Course Purchases
                 Optional<PaymentTransaction> lmsTxOpt = paymentTransactionRepository.findByRazorpayOrderId(orderId);
                 if (lmsTxOpt.isPresent()) {
                     PaymentTransaction tx = lmsTxOpt.get();
-                    if (tx.getStatus() != PaymentTransactionStatus.SUCCESS) {
-                        tx.setRazorpayPaymentId(paymentId);
-                        tx.setStatus(PaymentTransactionStatus.SUCCESS);
-                        paymentTransactionRepository.save(tx);
+                    if (tx.getStatus() == PaymentTransactionStatus.SUCCESS) {
+                        return;
+                    }
+                    if (!"INR".equalsIgnoreCase(currency) || tx.getAmount() == null || capturedAmountPaise != tx.getAmount()) {
+                        // Manual reconciliation note: log ERROR with orderId/paymentId and return 200 to prevent Razorpay retry storm.
+                        log.error("RECONCILIATION_REQUIRED: LMS webhook amount/currency mismatch for orderId={}, paymentId={}, expectedPaise={}, gotPaise={}, currency={}",
+                                orderId, paymentId, tx.getAmount(), capturedAmountPaise, currency);
+                        return;
+                    }
+                    tx.setRazorpayPaymentId(paymentId);
+                    tx.setStatus(PaymentTransactionStatus.SUCCESS);
+                    paymentTransactionRepository.save(tx);
 
-                        // Ensure user is enrolled
-                        if (enrollmentRepository.findByUserIdAndCourseId(tx.getUser().getId(), tx.getCourse().getId()).isEmpty()) {
-                            Enrollment enrollment = new Enrollment();
-                            enrollment.setUser(tx.getUser());
-                            enrollment.setCourse(tx.getCourse());
-                            enrollment.setStatus(EnrollmentStatus.ACTIVE);
-                            enrollmentRepository.save(enrollment);
-                            log.info("Enrolled LMS user {} into course {} via Webhook", tx.getUser().getEmail(), tx.getCourse().getTitle());
-                        }
+                    // Ensure user is enrolled
+                    if (enrollmentRepository.findByUserIdAndCourseId(tx.getUser().getId(), tx.getCourse().getId()).isEmpty()) {
+                        Enrollment enrollment = new Enrollment();
+                        enrollment.setUser(tx.getUser());
+                        enrollment.setCourse(tx.getCourse());
+                        enrollment.setStatus(EnrollmentStatus.ACTIVE);
+                        enrollmentRepository.save(enrollment);
+                        log.info("Enrolled LMS user {} into course {} via Webhook", tx.getUser().getEmail(), tx.getCourse().getTitle());
                     }
                     return;
                 }
@@ -223,18 +249,28 @@ public class PaymentService {
                 Optional<com.devlens.learn.entity.LearnTransaction> learnTxOpt = learnTransactionRepository.findByRazorpayOrderId(orderId);
                 if (learnTxOpt.isPresent()) {
                     com.devlens.learn.entity.LearnTransaction learnTx = learnTxOpt.get();
-                    if (!"SUCCESS".equalsIgnoreCase(learnTx.getStatus())) {
-                        learnPaymentService.verifyPayment(learnTx.getUserId(), orderId, paymentId, null);
-                        log.info("Activated PrepLens Learn subscription via Razorpay Webhook for Order: {}", orderId);
+                    if ("SUCCESS".equalsIgnoreCase(learnTx.getStatus())) {
+                        return;
                     }
+                    int expectedPaise = (learnTx.getAmount() != null ? learnTx.getAmount() : 0) * 100;
+                    if (!"INR".equalsIgnoreCase(currency) || expectedPaise <= 0 || capturedAmountPaise != expectedPaise) {
+                        // Manual reconciliation note: log ERROR with orderId/paymentId and return 200 to prevent Razorpay retry storm.
+                        log.error("RECONCILIATION_REQUIRED: Learn webhook amount/currency mismatch for orderId={}, paymentId={}, expectedPaise={}, gotPaise={}, currency={}",
+                                orderId, paymentId, expectedPaise, capturedAmountPaise, currency);
+                        return;
+                    }
+                    learnPaymentService.activateFromVerifiedWebhook(orderId, paymentId);
+                    log.info("Activated PrepLens Learn subscription via Razorpay Webhook for Order: {}", orderId);
                     return;
                 }
 
                 log.warn("Razorpay Webhook orderId [{}] not found in LMS or Learn transactions", orderId);
             }
+        } catch (SecurityException e) {
+            throw e;
         } catch (RazorpayException e) {
             log.error("Failed to verify Razorpay webhook signature", e);
-            throw new RuntimeException("Webhook verification failed", e);
+            throw new SecurityException("Webhook verification failed", e);
         } catch (Exception e) {
             log.error("Error processing webhook payload", e);
             throw new RuntimeException("Error processing webhook", e);

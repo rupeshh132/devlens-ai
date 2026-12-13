@@ -54,14 +54,17 @@ class PaymentServiceTest {
         String paymentId = "pay_test_456";
         String invalidSignature = "invalid_hash";
 
+        UUID userId = UUID.randomUUID();
+        User u = new User();
+        u.setId(userId);
         PaymentTransaction tx = new PaymentTransaction();
-        tx.setUser(new User());
+        tx.setUser(u);
         tx.setCourse(new Course());
         tx.setRazorpayOrderId(orderId);
 
         when(paymentTransactionRepository.findByRazorpayOrderId(orderId)).thenReturn(Optional.of(tx));
 
-        boolean result = paymentService.verifyPayment(orderId, paymentId, invalidSignature);
+        boolean result = paymentService.verifyPayment(userId, orderId, paymentId, invalidSignature);
 
         assertFalse(result);
         verify(enrollmentRepository, never()).save(any());

@@ -3,6 +3,7 @@ package com.devlens.learn.controller;
 import com.devlens.learn.security.LearnUserPrincipal;
 import com.devlens.learn.service.LearnPaymentService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,6 +15,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/learn/payments")
 @RequiredArgsConstructor
+@Slf4j
 public class LearnPaymentController {
 
     private final LearnPaymentService paymentService;
@@ -33,8 +35,8 @@ public class LearnPaymentController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.status(500).body(Map.of("error", e.getMessage() != null ? e.getMessage() : e.toString()));
+            log.error("Failed to create Learn subscription order for user {}", principal.getId(), e);
+            return ResponseEntity.status(500).body(Map.of("error", "Unable to initiate payment order. Please try again."));
         }
     }
 
@@ -55,8 +57,8 @@ public class LearnPaymentController {
                 return ResponseEntity.badRequest().body(Map.of("error", "Payment verification failed"));
             }
         } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.status(500).body(Map.of("error", e.getMessage() != null ? e.getMessage() : e.toString()));
+            log.error("Failed to verify Learn payment for user {}", principal.getId(), e);
+            return ResponseEntity.status(500).body(Map.of("error", "Unable to verify payment right now."));
         }
     }
 

@@ -10,12 +10,16 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,6 +35,9 @@ public class LearnPaymentService {
     @Value("${razorpay.key.secret:dummySecret}")
     private String razorpayKeySecret;
 
+    @Autowired(required = false)
+    private Environment environment;
+
     private RazorpayClient razorpayClient;
     private final LearnTransactionRepository transactionRepository;
     private final LearnUserRepository userRepository;
@@ -38,13 +45,31 @@ public class LearnPaymentService {
     private final LeaderboardService leaderboardService;
     private final com.devlens.learn.repository.LearnPromoCodeRepository promoCodeRepository;
 
+    private boolean isProdProfile() {
+        return environment != null && environment.acceptsProfiles(Profiles.of("prod"));
+    }
+
+    private boolean isUnconfiguredKey(String val) {
+        if (val == null || val.isBlank()) {
+            return true;
+        }
+        String lower = val.trim().toLowerCase(Locale.ROOT);
+        return lower.contains("dummy") || lower.contains("your_key") || lower.contains("placeholder");
+    }
+
     @PostConstruct
     public void init() {
+        if (isProdProfile() && (isUnconfiguredKey(razorpayKeyId) || isUnconfiguredKey(razorpayKeySecret))) {
+            throw new IllegalStateException("Live Razorpay key id and key secret must be configured in prod profile.");
+        }
         try {
-            if (razorpayKeyId != null && !razorpayKeyId.equals("dummyKey") && !razorpayKeyId.isBlank()) {
+            if (!isUnconfiguredKey(razorpayKeyId) && !isUnconfiguredKey(razorpayKeySecret)) {
                 this.razorpayClient = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
             }
         } catch (Exception e) {
+            if (isProdProfile()) {
+                throw new IllegalStateException("Failed to initialize RazorpayClient in prod profile.", e);
+            }
             log.warn("Razorpay Client initialization skipped/failed. Running in mock order mode.");
         }
     }
@@ -163,6 +188,9 @@ public class LearnPaymentService {
                 Order order = razorpayClient.orders.create(orderRequest);
                 orderId = order.get("id");
             } else {
+                if (isProdProfile()) {
+                    throw new IllegalStateException("Live Razorpay keys are required in production.");
+                }
                 // Demo / Mock order generation when Razorpay live key is not supplied
                 orderId = "order_mock_" + UUID.randomUUID().toString().substring(0, 8);
                 log.info("Generated Mock Razorpay Order ID [{}] for plan [{}] with canonical amount [{}]", orderId, planName, finalAmount);
@@ -187,6 +215,9 @@ public class LearnPaymentService {
 
         } catch (Exception e) {
             log.error("Failed to create Razorpay order for Learn User {}", userId, e);
+            if (isProdProfile()) {
+                throw new IllegalStateException("Payment gateway unavailable in production.", e);
+            }
             // Fallback mock order if API throws exception
             String fallbackOrderId = "order_mock_" + UUID.randomUUID().toString().substring(0, 8);
             LearnTransaction transaction = new LearnTransaction();
@@ -205,17 +236,46 @@ public class LearnPaymentService {
         }
     }
 
+    private boolean activateTransactionIfPending(LearnTransaction transaction, String paymentId) {
+        if ("SUCCESS".equals(transaction.getStatus())) {
+            return true; // Idempotency check: Already processed
+        }
+        transaction.setRazorpayPaymentId(paymentId != null ? paymentId : "pay_mock_" + UUID.randomUUID().toString().substring(0, 8));
+        transaction.setStatus("SUCCESS");
+        transactionRepository.save(transaction);
+        applySubscriptionAndRewards(transaction);
+        return true;
+    }
+
+    @Transactional
+    public boolean activateFromVerifiedWebhook(String orderId, String paymentId) {
+        if (orderId == null || orderId.isBlank() || orderId.startsWith("order_mock_")) {
+            return false;
+        }
+        Optional<LearnTransaction> txOpt = transactionRepository.findByRazorpayOrderId(orderId);
+        if (txOpt.isEmpty()) {
+            return false;
+        }
+        return activateTransactionIfPending(txOpt.get(), paymentId);
+    }
+
     @Transactional
     public boolean verifyPayment(UUID userId, String orderId, String paymentId, String signature) {
-        if (orderId == null || orderId.isBlank()) {
+        if (userId == null || orderId == null || orderId.isBlank()) {
             log.warn("Payment verification failed: orderId is null or blank");
+            return false;
+        }
+        if (isProdProfile() && orderId.startsWith("order_mock_")) {
+            log.warn("Blocked mock order verification in prod: {}", orderId);
             return false;
         }
 
         boolean isLiveRazorpay = razorpayClient != null
-                && razorpayKeySecret != null
-                && !razorpayKeySecret.equals("dummySecret")
-                && !razorpayKeySecret.isBlank();
+                && !isUnconfiguredKey(razorpayKeySecret);
+        if (isProdProfile() && !isLiveRazorpay) {
+            log.error("Razorpay live secret missing in production");
+            return false;
+        }
 
         Optional<LearnTransaction> txOpt = transactionRepository.findByRazorpayOrderId(orderId);
         LearnTransaction transaction;
@@ -225,8 +285,8 @@ public class LearnPaymentService {
                 log.warn("Payment verification failed: order {} does not belong to user {}", orderId, userId);
                 return false;
             }
-        } else if (!isLiveRazorpay && orderId.startsWith("order_mock_")) {
-            // Mock transaction fallback ONLY when running without live Razorpay keys
+        } else if (!isProdProfile() && !isLiveRazorpay && orderId.startsWith("order_mock_")) {
+            // Mock transaction fallback ONLY when running without live Razorpay keys in non-prod
             transaction = new LearnTransaction();
             transaction.setUserId(userId);
             transaction.setAmount(999);
@@ -246,8 +306,6 @@ public class LearnPaymentService {
             try {
                 if (signature == null || signature.isBlank()) {
                     log.warn("Payment verification failed: missing signature for order {}", orderId);
-                    transaction.setStatus("FAILED");
-                    transactionRepository.save(transaction);
                     return false;
                 }
                 JSONObject options = new JSONObject();
@@ -258,25 +316,15 @@ public class LearnPaymentService {
                 boolean isValid = com.razorpay.Utils.verifyPaymentSignature(options, razorpayKeySecret);
                 if (!isValid) {
                     log.warn("Payment verification failed: invalid signature for order {}", orderId);
-                    transaction.setStatus("FAILED");
-                    transactionRepository.save(transaction);
                     return false;
                 }
             } catch (Exception e) {
                 log.error("Exception during Razorpay signature verification for order {}: {}", orderId, e.getMessage());
-                transaction.setStatus("FAILED");
-                transactionRepository.save(transaction);
                 return false;
             }
         }
 
-        transaction.setRazorpayPaymentId(paymentId != null ? paymentId : "pay_mock_" + UUID.randomUUID().toString().substring(0, 8));
-        transaction.setStatus("SUCCESS");
-        transactionRepository.save(transaction);
-
-        applySubscriptionAndRewards(transaction);
-
-        return true;
+        return activateTransactionIfPending(transaction, paymentId);
     }
 
     @Transactional
