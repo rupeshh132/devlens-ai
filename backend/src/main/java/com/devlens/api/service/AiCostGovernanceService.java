@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.HexFormat;
@@ -51,6 +52,7 @@ public class AiCostGovernanceService {
     private final AiUsageLogRepository aiUsageLogRepository;
     private final SystemSettingsService systemSettingsService;
     private final double configuredDefaultBudgetUsd;
+    private final Clock clock;
 
     private final Map<String, CachedAiResponse> responseCache = new LinkedHashMap<>(128, 0.75f, true) {
         @Override
@@ -64,7 +66,11 @@ public class AiCostGovernanceService {
     private boolean seededTodayFromDb = false;
 
     public AiCostGovernanceService() {
-        this(null, null, DEFAULT_DAILY_BUDGET_USD);
+        this(null, null, DEFAULT_DAILY_BUDGET_USD, Clock.systemUTC());
+    }
+
+    AiCostGovernanceService(Clock clock) {
+        this(null, null, DEFAULT_DAILY_BUDGET_USD, clock);
     }
 
     @Autowired
@@ -72,9 +78,18 @@ public class AiCostGovernanceService {
             @Autowired(required = false) AiUsageLogRepository aiUsageLogRepository,
             @Autowired(required = false) SystemSettingsService systemSettingsService,
             @Value("${ai.cost.daily-budget-usd:10.00}") double configuredDefaultBudgetUsd) {
+        this(aiUsageLogRepository, systemSettingsService, configuredDefaultBudgetUsd, Clock.systemUTC());
+    }
+
+    private AiCostGovernanceService(
+            AiUsageLogRepository aiUsageLogRepository,
+            SystemSettingsService systemSettingsService,
+            double configuredDefaultBudgetUsd,
+            Clock clock) {
         this.aiUsageLogRepository = aiUsageLogRepository;
         this.systemSettingsService = systemSettingsService;
         this.configuredDefaultBudgetUsd = configuredDefaultBudgetUsd;
+        this.clock = clock != null ? clock : Clock.systemUTC();
     }
 
     // ─── 1. Tiered Pricing & Cost Calculation ────────────────────────────────
@@ -206,7 +221,7 @@ public class AiCostGovernanceService {
 
     public Optional<CachedAiResponse> getCachedResponse(String cacheKey) {
         if (cacheKey == null || cacheKey.isBlank()) return Optional.empty();
-        long now = System.currentTimeMillis();
+        long now = clock.millis();
         synchronized (responseCache) {
             CachedAiResponse entry = responseCache.get(cacheKey);
             if (entry == null) return Optional.empty();
@@ -220,7 +235,7 @@ public class AiCostGovernanceService {
 
     public void putCachedResponse(String cacheKey, String content, String model, int totalTokens, Duration ttl) {
         if (cacheKey == null || cacheKey.isBlank() || content == null || content.isBlank()) return;
-        long expiresAt = System.currentTimeMillis() + (ttl != null ? ttl.toMillis() : Duration.ofHours(2).toMillis());
+        long expiresAt = clock.millis() + (ttl != null ? ttl.toMillis() : Duration.ofHours(2).toMillis());
         synchronized (responseCache) {
             responseCache.put(cacheKey, new CachedAiResponse(content, model, Math.max(0, totalTokens), expiresAt));
         }

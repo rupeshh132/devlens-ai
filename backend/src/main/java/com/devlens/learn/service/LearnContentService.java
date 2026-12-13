@@ -1,18 +1,25 @@
 package com.devlens.learn.service;
 
 import com.devlens.api.config.CacheConfig;
+import com.devlens.api.exception.ResourceNotFoundException;
+import com.devlens.learn.dto.ContentItemView;
+import com.devlens.learn.dto.QuestionView;
 import com.devlens.learn.dto.SyllabusDurationRequest;
 import com.devlens.learn.dto.SyllabusTopicDurationDto;
 import com.devlens.learn.entity.*;
 import com.devlens.learn.repository.*;
+import com.devlens.learn.service.LearnEntitlementService.ViewerAccess;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LearnContentService {
@@ -25,6 +32,7 @@ public class LearnContentService {
     private final LearnQuestionRepository questionRepository;
     private final LearnContentRatingRepository contentRatingRepository;
     private final VideoDurationService videoDurationService;
+    private final StorageUrlResolver storageUrlResolver;
 
     private static final Set<String> STOP_WORDS = Set.of(
             "the", "of", "and", "in", "a", "an", "to", "for", "with", "on", "part", "unit", "chapter"
@@ -425,6 +433,167 @@ public class LearnContentService {
             }
         }
         return chapterFallback.size() > 10 ? chapterFallback.subList(0, 10) : chapterFallback;
+    }
+
+    public List<ContentItemView> getContentItemViewsByTopic(
+            String rawTopicId,
+            String topicTitle,
+            String chapterTitle,
+            String subjectName,
+            String classLevel,
+            ViewerAccess access
+    ) {
+        List<LearnContentItem> items = getContentItemsByTopic(rawTopicId, topicTitle, chapterTitle, subjectName, classLevel);
+        List<ContentItemView> views = new ArrayList<>(items.size());
+        for (LearnContentItem item : items) {
+            views.add(toContentItemView(item, access));
+        }
+        return views;
+    }
+
+    private ContentItemView toContentItemView(LearnContentItem item, ViewerAccess access) {
+        String rawUrl = item.getContentUrl();
+        boolean isVideo = "VIDEO".equalsIgnoreCase(item.getType());
+        int ttl = isVideo ? StorageUrlResolver.VIDEO_TTL_SECONDS : StorageUrlResolver.PDF_TTL_SECONDS;
+
+        if (access == ViewerAccess.ADMIN) {
+            String previewUrl = null;
+            if (storageUrlResolver.isStorageUri(rawUrl)) {
+                try {
+                    previewUrl = storageUrlResolver.resolveForViewer(rawUrl, ttl);
+                } catch (Exception e) {
+                    log.warn("Admin preview signed URL failed for item {}: {}", item.getId(), e.getMessage());
+                }
+            } else {
+                previewUrl = rawUrl;
+            }
+            return new ContentItemView(
+                    item.getId(), item.getTopicId(), item.getType(), item.getTitle(),
+                    rawUrl, previewUrl, item.isFree(), item.getOrderIndex(),
+                    item.getDurationSeconds(), item.getCreatedAt(), false, false
+            );
+        }
+
+        if (!item.isFree() && access == ViewerAccess.UNENTITLED) {
+            return new ContentItemView(
+                    item.getId(), item.getTopicId(), item.getType(), item.getTitle(),
+                    null, null, item.isFree(), item.getOrderIndex(),
+                    item.getDurationSeconds(), item.getCreatedAt(), true, false
+            );
+        }
+
+        if (storageUrlResolver.isStorageUri(rawUrl)) {
+            if (isVideo) {
+                return new ContentItemView(
+                        item.getId(), item.getTopicId(), item.getType(), item.getTitle(),
+                        null, null, item.isFree(), item.getOrderIndex(),
+                        item.getDurationSeconds(), item.getCreatedAt(), false, true
+                );
+            }
+            try {
+                String signed = storageUrlResolver.resolveForViewer(rawUrl, ttl);
+                return new ContentItemView(
+                        item.getId(), item.getTopicId(), item.getType(), item.getTitle(),
+                        signed, null, item.isFree(), item.getOrderIndex(),
+                        item.getDurationSeconds(), item.getCreatedAt(), false, false
+                );
+            } catch (Exception e) {
+                log.warn("Signed URL resolution failed for item {}: {}", item.getId(), e.getMessage());
+                return new ContentItemView(
+                        item.getId(), item.getTopicId(), item.getType(), item.getTitle(),
+                        null, null, item.isFree(), item.getOrderIndex(),
+                        item.getDurationSeconds(), item.getCreatedAt(), true, false
+                );
+            }
+        }
+
+        return new ContentItemView(
+                item.getId(), item.getTopicId(), item.getType(), item.getTitle(),
+                rawUrl, null, item.isFree(), item.getOrderIndex(),
+                item.getDurationSeconds(), item.getCreatedAt(), false, false
+        );
+    }
+
+    public Map<String, Object> resolveItemAccessUrl(UUID itemId, ViewerAccess access) {
+        LearnContentItem item = contentItemRepository.findById(itemId)
+                .orElseThrow(() -> new ResourceNotFoundException("Content item not found: " + itemId));
+        if (access == ViewerAccess.UNENTITLED && !item.isFree()) {
+            throw new AccessDeniedException("Pro subscription required to access this content");
+        }
+        boolean isVideo = "VIDEO".equalsIgnoreCase(item.getType());
+        int ttl = isVideo ? StorageUrlResolver.VIDEO_TTL_SECONDS : StorageUrlResolver.PDF_TTL_SECONDS;
+        String resolved = storageUrlResolver.resolveForViewer(item.getContentUrl(), ttl);
+        return Map.of("url", resolved != null ? resolved : "");
+    }
+
+    public boolean isTopicCompletelyFree(UUID topicId) {
+        if (topicId == null) return false;
+        List<LearnContentItem> items = contentItemRepository.findByTopicIdOrderByOrderIndexAsc(topicId);
+        return !items.isEmpty() && items.stream().allMatch(LearnContentItem::isFree);
+    }
+
+    public List<QuestionView> getQuestionViewsByTopic(
+            String rawTopicId,
+            String topicTitle,
+            String chapterTitle,
+            String subjectName,
+            String classLevel,
+            ViewerAccess access
+    ) {
+        List<LearnQuestion> questions = getQuestionsByTopic(rawTopicId, topicTitle, chapterTitle, subjectName, classLevel);
+        if (questions.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Optional<LearnTopic> resolvedOpt = resolveTopicEntity(rawTopicId, topicTitle, chapterTitle, subjectName, classLevel);
+        boolean topicFree = resolvedOpt.map(t -> isTopicCompletelyFree(t.getId())).orElse(false);
+        boolean locked = (access == ViewerAccess.UNENTITLED && !topicFree);
+
+        List<QuestionView> views = new ArrayList<>(questions.size());
+        for (LearnQuestion q : questions) {
+            if (locked) {
+                views.add(new QuestionView(
+                        q.getId(), q.getTopicId(), null, null, null,
+                        q.getQuestionType(), q.getSubject(), q.getChapter(),
+                        q.getMarks(), q.getNegativeMarks(), null, null, null,
+                        q.getSyllabusTag(), null, null, null, q.getParentCaseId(),
+                        null, q.getDifficulty(), q.getSourceYear(), q.isVerified(), q.getCreatedAt(), true
+                ));
+            } else {
+                views.add(new QuestionView(
+                        q.getId(), q.getTopicId(), q.getQuestionText(), q.getOptionsJson(), q.getCorrectAnswer(),
+                        q.getQuestionType(), q.getSubject(), q.getChapter(),
+                        q.getMarks(), q.getNegativeMarks(), q.getPartialMarkingRule(), q.getToleranceMin(), q.getToleranceMax(),
+                        q.getSyllabusTag(), q.getModelAnswer(), q.getMarkingSchemeJson(), q.getCasePassage(), q.getParentCaseId(),
+                        q.getExplanation(), q.getDifficulty(), q.getSourceYear(), q.isVerified(), q.getCreatedAt(), false
+                ));
+            }
+        }
+        return views;
+    }
+
+    public Map<String, Object> checkTopicQuestionAnswer(UUID questionId, String selectedAnswer, ViewerAccess access) {
+        LearnQuestion q = questionRepository.findById(questionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Question not found: " + questionId));
+        if (access == ViewerAccess.UNENTITLED && !isTopicCompletelyFree(q.getTopicId())) {
+            throw new AccessDeniedException("Pro subscription required to check this question");
+        }
+        String expected = q.getCorrectAnswer() != null ? q.getCorrectAnswer().trim() : "";
+        String submitted = selectedAnswer != null ? selectedAnswer.trim() : "";
+        boolean isCorrect = !expected.isEmpty() && expected.equalsIgnoreCase(submitted);
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("correct", isCorrect);
+        res.put("correctAnswer", q.getCorrectAnswer());
+        res.put("explanation", q.getExplanation());
+        return res;
+    }
+
+    public boolean isChapterCompletelyFree(UUID chapterId) {
+        if (chapterId == null) return false;
+        List<LearnTopic> topics = topicRepository.findByChapterIdOrderByOrderIndexAsc(chapterId);
+        if (topics.isEmpty()) return false;
+        List<UUID> topicIds = topics.stream().map(LearnTopic::getId).toList();
+        List<LearnContentItem> items = contentItemRepository.findByTopicIdInOrderByOrderIndexAsc(topicIds);
+        return !items.isEmpty() && items.stream().allMatch(LearnContentItem::isFree);
     }
 
     public Optional<LearnChapter> resolveChapterEntity(

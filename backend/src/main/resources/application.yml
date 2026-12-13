@@ -117,3 +117,6 @@ razorpay:
 supabase:
   url: ${SUPABASE_URL:dummy_supabase_url}
   key: ${SUPABASE_KEY:dummy_supabase_key}
+  storage:
+    public-bucket: ${SUPABASE_PUBLIC_BUCKET:devlens-storage}
+    private-bucket: ${SUPABASE_PRIVATE_BUCKET:devlens-private}

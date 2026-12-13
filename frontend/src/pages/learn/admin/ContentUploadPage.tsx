@@ -41,6 +41,7 @@ export interface ContentItem {
   title: string; 
   type: string; 
   contentUrl: string; 
+  previewUrl?: string | null;
   isFree?: boolean;
   orderIndex?: number;
   durationSeconds?: number | null;
@@ -1890,7 +1891,7 @@ export function ContentUploadPage() {
 
               <div className="flex items-center gap-2 shrink-0">
                 <a
-                  href={previewItem.contentUrl}
+                  href={previewItem.previewUrl || previewItem.contentUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors flex items-center gap-1 text-xs font-semibold"

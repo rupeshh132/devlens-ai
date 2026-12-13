@@ -29,6 +29,7 @@ public class LearnAdminController {
     private final LearnContentItemRepository contentRepository;
     private final VideoDurationService videoDurationService;
     private final PdfWatermarkSanitizerService pdfWatermarkSanitizerService;
+    private final com.devlens.learn.service.StorageUrlResolver storageUrlResolver;
     private final JdbcTemplate jdbcTemplate;
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -233,7 +234,9 @@ public class LearnAdminController {
         try {
             String path = "study-materials/" + topicId + "/" + file.getOriginalFilename();
             byte[] cleanBytes = pdfWatermarkSanitizerService.sanitizePdf(file.getBytes()).bytes();
-            String url = storageService.uploadFile("devlens-storage", path, cleanBytes, file.getContentType());
+            String bucket = isFree ? storageUrlResolver.getPublicBucket() : storageUrlResolver.getPrivateBucket();
+            String uploaded = storageService.uploadFile(bucket, path, cleanBytes, file.getContentType());
+            String storedUrl = isFree ? uploaded : com.devlens.learn.service.StorageUrlResolver.STORAGE_PREFIX + bucket + "/" + path;
             
             List<LearnContentItem> existing = contentRepository.findByTopicIdOrderByOrderIndexAsc(topicId);
             int nextOrder = existing.isEmpty() ? 1 : existing.get(existing.size() - 1).getOrderIndex() + 1;
@@ -242,7 +245,7 @@ public class LearnAdminController {
             item.setTopicId(topicId);
             item.setTitle(title);
             item.setType("NOTES_PDF");
-            item.setContentUrl(url);
+            item.setContentUrl(storedUrl);
             item.setFree(isFree);
             item.setOrderIndex(nextOrder);
             if (durationSeconds != null && durationSeconds > 0) {
@@ -251,7 +254,7 @@ public class LearnAdminController {
             
             contentRepository.save(item);
             
-            return ResponseEntity.ok(Map.of("message", "Uploaded successfully", "url", url));
+            return ResponseEntity.ok(Map.of("message", "Uploaded successfully", "url", storedUrl));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
         }
@@ -306,11 +309,26 @@ public class LearnAdminController {
         }
         if(payload.containsKey("videoUrl") && payload.get("videoUrl") != null && "VIDEO".equals(item.getType())) {
             String nextUrl = payload.get("videoUrl").toString();
+            if (nextUrl.isBlank() || storageUrlResolver.isSignedStorageUrl(nextUrl)) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Invalid or temporary signed videoUrl"));
+            }
             videoUrlChanged = !nextUrl.equals(item.getContentUrl());
             item.setContentUrl(nextUrl);
         }
         if(payload.containsKey("isFree") && payload.get("isFree") != null) {
-            item.setFree(Boolean.parseBoolean(payload.get("isFree").toString()));
+            boolean wasFree = item.isFree();
+            boolean nextFree = Boolean.parseBoolean(payload.get("isFree").toString());
+            if (wasFree && !nextFree && item.getContentUrl() != null) {
+                try {
+                    String moved = storageUrlResolver.movePublicUrlToPrivateIfManaged(item.getContentUrl(), null);
+                    item.setContentUrl(moved);
+                } catch (Exception ex) {
+                    return ResponseEntity.status(409).body(Map.of(
+                            "error", "Cannot mark item paid until file is moved to private storage: " + ex.getMessage()
+                    ));
+                }
+            }
+            item.setFree(nextFree);
         }
         if(payload.containsKey("orderIndex") && payload.get("orderIndex") != null) {
             item.setOrderIndex(Integer.parseInt(payload.get("orderIndex").toString()));

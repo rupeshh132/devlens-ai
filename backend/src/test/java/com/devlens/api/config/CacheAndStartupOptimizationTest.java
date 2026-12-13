@@ -63,6 +63,7 @@ class CacheAndStartupOptimizationTest {
         @Bean LearnQuestionRepository questionRepository() { return mock(LearnQuestionRepository.class); }
         @Bean LearnContentRatingRepository contentRatingRepository() { return mock(LearnContentRatingRepository.class); }
         @Bean VideoDurationService videoDurationService() { return mock(VideoDurationService.class); }
+        @Bean com.devlens.learn.service.StorageUrlResolver storageUrlResolver() { return mock(com.devlens.learn.service.StorageUrlResolver.class); }
 
         @Bean
         LearnContentService learnContentService(
@@ -73,10 +74,11 @@ class CacheAndStartupOptimizationTest {
                 LearnContentItemRepository itemRepo,
                 LearnQuestionRepository questionRepo,
                 LearnContentRatingRepository ratingRepo,
-                VideoDurationService durationService
+                VideoDurationService durationService,
+                com.devlens.learn.service.StorageUrlResolver storageUrlResolver
         ) {
             return new LearnContentService(
-                    examRepo, subjectRepo, chapterRepo, topicRepo, itemRepo, questionRepo, ratingRepo, durationService
+                    examRepo, subjectRepo, chapterRepo, topicRepo, itemRepo, questionRepo, ratingRepo, durationService, storageUrlResolver
             );
         }
 
@@ -218,7 +220,8 @@ class CacheAndStartupOptimizationTest {
                 itemRepo,
                 mock(StorageService.class),
                 new ObjectMapper(),
-                mock(PdfWatermarkSanitizerService.class)
+                mock(PdfWatermarkSanitizerService.class),
+                mock(com.devlens.learn.service.StorageUrlResolver.class)
         );
         pyqService.sanitizeExistingStoredPdfsOnStartup();
         verifyNoInteractions(paperRepo, itemRepo);

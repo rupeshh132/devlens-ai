@@ -18,9 +18,12 @@ interface ContentItem {
   id: string;
   title: string;
   type: 'VIDEO' | 'NOTES_PDF' | 'ARTICLE';
-  contentUrl: string;
+  contentUrl: string | null;
+  previewUrl?: string | null;
   isFree: boolean;
   durationSeconds?: number | null;
+  locked?: boolean;
+  requiresSignedUrl?: boolean;
 }
 
 function resolveContentUrl(url: string): string {
@@ -117,8 +120,26 @@ function VideoPlayer({
   onOpenNotes
 }: VideoPlayerProps) {
   const navigate = useNavigate();
-  const initialStartTime = useMemo(() => getYoutubeStartTime(video.contentUrl), [video.contentUrl]);
-  const initialEndTime = useMemo(() => getYoutubeEndTime(video.contentUrl), [video.contentUrl]);
+  const [lazyVideoUrl, setLazyVideoUrl] = useState<string>(video.contentUrl || '');
+  useEffect(() => {
+    let mounted = true;
+    if (video.contentUrl) {
+      setLazyVideoUrl(video.contentUrl);
+      return;
+    }
+    if (video.requiresSignedUrl && !video.locked) {
+      learnApi.get(`/content/items/${video.id}/access-url`)
+        .then(res => {
+          if (mounted && res.data?.url) setLazyVideoUrl(res.data.url);
+        })
+        .catch(() => {});
+    }
+    return () => { mounted = false; };
+  }, [video.id, video.contentUrl, video.requiresSignedUrl, video.locked]);
+
+  const effectiveVideoUrl = lazyVideoUrl || video.contentUrl || '';
+  const initialStartTime = useMemo(() => getYoutubeStartTime(effectiveVideoUrl), [effectiveVideoUrl]);
+  const initialEndTime = useMemo(() => getYoutubeEndTime(effectiveVideoUrl), [effectiveVideoUrl]);
   const [isPlaying, setIsPlaying] = useState(() => (seekTime !== null && seekTime >= 0) || initialStartTime > 0);
   const [currentSeek, setCurrentSeek] = useState<number | null>(() => seekTime !== null && seekTime >= 0 ? seekTime : (initialStartTime > 0 ? initialStartTime : null));
   const [playbackSeconds, setPlaybackSeconds] = useState<number>(() => initialStartTime > 0 ? initialStartTime : 0);
@@ -136,8 +157,8 @@ function VideoPlayer({
   
   const REQUIRED_SECONDS = 3 * 60; // Require 3 minutes of real-time watching
   
-  const videoId = getYoutubeId(video.contentUrl);
-  const isNativeVideo = !videoId && (video.contentUrl.toLowerCase().endsWith('.mp4') || video.contentUrl.includes('supabase.co'));
+  const videoId = getYoutubeId(effectiveVideoUrl);
+  const isNativeVideo = !videoId && (effectiveVideoUrl.toLowerCase().endsWith('.mp4') || effectiveVideoUrl.includes('supabase.co'));
 
   // Load YouTube IFrame API script dynamically
   useEffect(() => {
@@ -423,7 +444,7 @@ function VideoPlayer({
             {isNativeVideo ? (
               <video 
                 ref={videoRef}
-                src={video.contentUrl} 
+                src={effectiveVideoUrl || undefined} 
                 controls 
                 controlsList="nodownload"
                 className="w-full h-full bg-black object-contain relative z-10"
@@ -455,7 +476,7 @@ function VideoPlayer({
                   <p className="text-slate-400 text-xs mt-1">Embedded playback unavailable for this lecture.</p>
                 </div>
                 <a
-                  href={video.contentUrl}
+                  href={effectiveVideoUrl || undefined}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-5 py-2 bg-[#16325C] hover:bg-[#0F2445] text-white text-xs font-bold rounded-xl border border-[#4A7B9D]/40 transition-colors flex items-center gap-2"
@@ -930,7 +951,9 @@ function generateTopicQuestions(topicTitle: string, chapterTitle: string, subjec
 }
 
 function TopicQuiz({ topicId, topicTitle, chapterTitle, subjectName }: TopicQuizProps) {
+  const navigate = useNavigate();
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+  const [quizLocked, setQuizLocked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [started, setStarted] = useState(false);
   const [quizStartTime, setQuizStartTime] = useState<number>(0);
@@ -949,13 +972,25 @@ function TopicQuiz({ topicId, topicTitle, chapterTitle, subjectName }: TopicQuiz
         params: { topicTitle, chapterTitle, subjectName }
       });
       if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+        if (res.data.some((q: any) => q.locked)) {
+          setQuizLocked(true);
+          setStarted(true);
+          setLoading(false);
+          return;
+        }
+        setQuizLocked(false);
         setQuestions(res.data);
         setStarted(true);
         setLoading(false);
         return;
       }
-    } catch (err) {
-      // Fallback
+    } catch (err: any) {
+      if (err?.response?.status === 403) {
+        setQuizLocked(true);
+        setStarted(true);
+        setLoading(false);
+        return;
+      }
     }
 
     // Try AI generation endpoint
@@ -1049,6 +1084,24 @@ function TopicQuiz({ topicId, topicTitle, chapterTitle, subjectName }: TopicQuiz
           ) : (
             <>Start Challenge <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg></>
           )}
+        </button>
+      </div>
+    );
+  }
+
+  if (quizLocked) {
+    return (
+      <div className="text-center py-16 px-6 bg-[#F4F7FA] rounded-2xl border border-[#C9DAE6] max-w-lg mx-auto">
+        <BrainCircuit className="w-12 h-12 text-[#16325C] mx-auto mb-3" />
+        <h3 className="text-xl font-bold text-[#16325C]">Pro Topic Quiz</h3>
+        <p className="text-slate-600 text-sm mt-2 mb-5">
+          This topic's practice bank is part of PrepLens Pro. Upgrade to unlock all topic quizzes and verified solutions.
+        </p>
+        <button
+          onClick={() => navigate('/learn/pricing')}
+          className="px-6 py-3 bg-[#16325C] hover:bg-[#0F2445] text-white rounded-xl font-bold text-sm cursor-pointer"
+        >
+          Upgrade to Pro
         </button>
       </div>
     );
@@ -1780,6 +1833,18 @@ export function TopicStudyPage() {
                     </div>
                   ) : (
                     videos.map((video) => (
+                      video.locked ? (
+                        <div key={video.id} className="p-6 rounded-2xl bg-[#F4F7FA] border border-[#C9DAE6] text-center space-y-3">
+                          <h4 className="font-bold text-[#16325C]">{video.title}</h4>
+                          <p className="text-xs text-slate-600">Pro video lecture — upgrade to PrepLens Pro to watch.</p>
+                          <button
+                            onClick={() => navigate('/learn/pricing')}
+                            className="px-4 py-2 bg-[#16325C] hover:bg-[#0F2445] text-white rounded-xl text-xs font-bold cursor-pointer"
+                          >
+                            Upgrade to Pro
+                          </button>
+                        </div>
+                      ) : (
                       <div key={video.id} id="lecture-video-player" className="space-y-4">
                         <VideoPlayer 
                           video={video} 
@@ -1794,6 +1859,7 @@ export function TopicStudyPage() {
                         />
                         <ContentRatingWidget contentId={video.id} />
                       </div>
+                      )
                     ))
                   )}
 
@@ -1896,25 +1962,37 @@ export function TopicStudyPage() {
 
                               {/* Primary & Download Actions */}
                               <div className={`flex items-center gap-2.5 ${isSingle ? 'sm:shrink-0 sm:self-center' : 'pt-1'}`}>
-                                <button
-                                  type="button"
-                                  onClick={() => { setActivePdf(pdf); setPdfReadTime(0); }}
-                                  className={`${isSingle ? 'px-5' : 'flex-1 px-4'} py-2.5 inline-flex items-center justify-center gap-2 bg-[#16325C] hover:bg-[#0F2445] text-white rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shadow-xs`}
-                                >
-                                  <PlayCircle className="w-4 h-4 shrink-0" />
-                                  <span>Read & Earn XP</span>
-                                </button>
-                                <a
-                                  href={resolveContentUrl(pdf.contentUrl)}
-                                  download
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-[#F4F7FA] hover:bg-[#EAF1F6] text-[#16325C] rounded-xl border border-[#C9DAE6] text-xs font-bold transition-colors whitespace-nowrap"
-                                  title="Download PDF"
-                                >
-                                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                                  {isSingle && <span>Download</span>}
-                                </a>
+                                {pdf.locked || !pdf.contentUrl ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate('/learn/pricing')}
+                                    className={`${isSingle ? 'px-5' : 'flex-1 px-4'} py-2.5 inline-flex items-center justify-center gap-2 bg-[#16325C] hover:bg-[#0F2445] text-white rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shadow-xs`}
+                                  >
+                                    <span>Upgrade to Pro to Unlock PDF</span>
+                                  </button>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => { setActivePdf(pdf); setPdfReadTime(0); }}
+                                      className={`${isSingle ? 'px-5' : 'flex-1 px-4'} py-2.5 inline-flex items-center justify-center gap-2 bg-[#16325C] hover:bg-[#0F2445] text-white rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shadow-xs`}
+                                    >
+                                      <PlayCircle className="w-4 h-4 shrink-0" />
+                                      <span>Read & Earn XP</span>
+                                    </button>
+                                    <a
+                                      href={resolveContentUrl(pdf.contentUrl)}
+                                      download
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-[#F4F7FA] hover:bg-[#EAF1F6] text-[#16325C] rounded-xl border border-[#C9DAE6] text-xs font-bold transition-colors whitespace-nowrap"
+                                      title="Download PDF"
+                                    >
+                                      <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                      {isSingle && <span>Download</span>}
+                                    </a>
+                                  </>
+                                )}
                               </div>
                             </div>
 
@@ -1971,7 +2049,7 @@ export function TopicStudyPage() {
                           )}
                        </button>
                        <a
-                         href={resolveContentUrl(activePdf.contentUrl)}
+                         href={resolveContentUrl(activePdf.contentUrl || '')}
                          target="_blank"
                          rel="noopener noreferrer"
                          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-colors"
@@ -2012,7 +2090,7 @@ export function TopicStudyPage() {
                           <div className="relative z-10 flex flex-col items-center justify-center h-full p-6 text-center bg-white">
                             <p className="text-sm font-semibold text-rose-600 mb-3">{pdfLoadError}</p>
                             <a
-                              href={resolveContentUrl(activePdf.contentUrl)}
+                              href={resolveContentUrl(activePdf.contentUrl || '')}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl"

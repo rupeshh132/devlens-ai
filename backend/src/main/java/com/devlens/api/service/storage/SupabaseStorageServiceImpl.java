@@ -133,4 +133,69 @@ public class SupabaseStorageServiceImpl implements StorageService {
             log.error("Error deleting from Supabase: {}", e.getMessage(), e);
         }
     }
+
+    @Override
+    public String createSignedUrl(String bucket, String path, int expiresInSeconds) {
+        if (supabaseKey == null || !supabaseKey.startsWith("eyJ")) {
+            throw new IllegalStateException("Supabase storage key is not configured");
+        }
+        String cleanPath = path.startsWith("/") ? path.substring(1) : path;
+        String endpoint = supabaseUrl + "/storage/v1/object/sign/" + bucket + "/" + cleanPath;
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
+        headers.set("Authorization", "Bearer " + supabaseKey);
+        headers.set("apikey", supabaseKey);
+
+        HttpEntity<java.util.Map<String, Object>> req = new HttpEntity<>(
+                java.util.Map.of("expiresIn", expiresInSeconds), headers);
+        ResponseEntity<java.util.Map> resp = restTemplate.postForEntity(endpoint, req, java.util.Map.class);
+        java.util.Map<?, ?> body = resp.getBody();
+        Object signedPath = body != null ? (body.get("signedURL") != null ? body.get("signedURL") : body.get("signedUrl")) : null;
+        if (signedPath == null) {
+            throw new IllegalStateException("Supabase sign API did not return signedURL");
+        }
+        String rel = signedPath.toString();
+        if (rel.startsWith("http://") || rel.startsWith("https://")) {
+            return rel;
+        }
+        if (!rel.startsWith("/")) {
+            rel = "/" + rel;
+        }
+        if (rel.startsWith("/storage/v1/")) {
+            return supabaseUrl + rel;
+        }
+        return supabaseUrl + "/storage/v1" + (rel.startsWith("/object/") ? rel : "/object" + rel);
+    }
+
+    @Override
+    public byte[] downloadFile(String bucket, String path) {
+        String signed = createSignedUrl(bucket, path, 120);
+        return restTemplate.getForObject(signed, byte[].class);
+    }
+
+    @Override
+    public void moveFile(String sourceBucket, String sourcePath, String targetBucket, String targetPath, String contentType) {
+        if (supabaseKey == null || !supabaseKey.startsWith("eyJ")) {
+            throw new IllegalStateException("Supabase storage key is not configured");
+        }
+        String cleanSrc = sourcePath.startsWith("/") ? sourcePath.substring(1) : sourcePath;
+        String cleanDst = targetPath.startsWith("/") ? targetPath.substring(1) : targetPath;
+        String downloadUrl = getPublicUrl(sourceBucket, cleanSrc);
+        byte[] bytes = restTemplate.getForObject(downloadUrl, byte[].class);
+        if (bytes == null || bytes.length == 0) {
+            throw new IllegalStateException("Source object empty or unreadable: " + sourceBucket + "/" + cleanSrc);
+        }
+        String uploadEndpoint = supabaseUrl + "/storage/v1/object/" + targetBucket + "/" + cleanDst;
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Authorization", "Bearer " + supabaseKey);
+        headers.set("apikey", supabaseKey);
+        headers.set("Content-Type", contentType != null ? contentType : "application/octet-stream");
+        headers.set("x-upsert", "true");
+        ResponseEntity<String> upResp = restTemplate.exchange(uploadEndpoint, HttpMethod.POST, new HttpEntity<>(bytes, headers), String.class);
+        if (!upResp.getStatusCode().is2xxSuccessful()) {
+            throw new IllegalStateException("Failed to copy object to private bucket: " + upResp.getStatusCode());
+        }
+        deleteFile(sourceBucket, cleanSrc);
+    }
 }

@@ -36,8 +36,11 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    @Value("${FRONTEND_URL:http://localhost:5173,https://devlens-ai-pearl.vercel.app}")
+    @Value("${FRONTEND_URL:https://preplens.in,https://www.preplens.in}")
     private String frontendUrl;
+
+    @Value("${app.cors.allowed-origins:}")
+    private String extraCorsOrigins;
 
 
     private final JwtAuthenticationFilter jwtAuthFilter;
@@ -56,7 +59,7 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .headers(headers -> headers
                 .frameOptions(frame -> frame.disable())
-                .contentSecurityPolicy(csp -> csp.policyDirectives("frame-ancestors 'self' http://localhost:* http://127.0.0.1:* https://*.vercel.app"))
+                .contentSecurityPolicy(csp -> csp.policyDirectives("frame-ancestors 'self' https://preplens.in https://www.preplens.in"))
                 .contentTypeOptions(org.springframework.security.config.Customizer.withDefaults())
                 .referrerPolicy(ref -> ref.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))
@@ -64,7 +67,6 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/v1/auth/**", "/api/v1/learn/auth/**", "/api/v1/learn/content/**", "/api/v1/learn/pyq/**", "/api/v1/certificates/verify/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/actuator/health", "/actuator/info", "/api/v1/webhooks/**").permitAll()
-                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/users").permitAll()
                 .anyRequest().authenticated()
             )
             .exceptionHandling(exceptions -> exceptions
@@ -126,33 +128,19 @@ public class SecurityConfig {
     public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
         org.springframework.web.cors.CorsConfiguration configuration = new org.springframework.web.cors.CorsConfiguration();
         
-        java.util.List<String> allowedOrigins = new java.util.ArrayList<>(Arrays.asList(
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:5174",
-            "http://127.0.0.1:5174",
-            "http://localhost:5175",
-            "http://127.0.0.1:5175",
-            "http://localhost:3000",
-            "http://127.0.0.1:3000",
-            "https://devlens-ai-pearl.vercel.app"
-        ));
-        // Also add from env var if present
-        if (frontendUrl != null && !frontendUrl.isBlank()) {
-            for (String origin : frontendUrl.split(",")) {
-                String trimmed = origin.trim();
-                if (!allowedOrigins.contains(trimmed)) {
-                    allowedOrigins.add(trimmed);
+        java.util.List<String> allowedOrigins = new java.util.ArrayList<>();
+        for (String raw : new String[]{frontendUrl, extraCorsOrigins}) {
+            if (raw != null && !raw.isBlank()) {
+                for (String origin : raw.split(",")) {
+                    String trimmed = origin.trim();
+                    if (!trimmed.isEmpty() && !allowedOrigins.contains(trimmed)) {
+                        allowedOrigins.add(trimmed);
+                    }
                 }
             }
         }
         
         configuration.setAllowedOrigins(allowedOrigins);
-        configuration.setAllowedOriginPatterns(Arrays.asList(
-            "http://localhost:*",
-            "http://127.0.0.1:*",
-            "https://*.vercel.app"
-        ));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setExposedHeaders(Arrays.asList("Authorization", "Set-Cookie"));

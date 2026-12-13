@@ -33,6 +33,7 @@ public class LearnPyqAiExtractorService {
     private final LearnPyqQuestionRepository questionRepository;
     private final GroqClientService groqClientService;
     private final ObjectMapper objectMapper;
+    private final StorageUrlResolver storageUrlResolver;
     private final Tika tika = new Tika();
 
     /**
@@ -72,7 +73,14 @@ public class LearnPyqAiExtractorService {
         }
 
         byte[] pdfBytes;
-        if (pdfUrl.startsWith("http://") || pdfUrl.startsWith("https://")) {
+        if (storageUrlResolver.isStorageUri(pdfUrl)) {
+            try {
+                pdfBytes = storageUrlResolver.downloadStorageBytes(pdfUrl);
+            } catch (Exception e) {
+                log.error("Failed to download PDF from private storage URI: {}", pdfUrl, e);
+                throw new RuntimeException("Failed to read PDF file from private storage: " + e.getMessage());
+            }
+        } else if (pdfUrl.startsWith("http://") || pdfUrl.startsWith("https://")) {
             try (InputStream in = URI.create(pdfUrl).toURL().openStream()) {
                 pdfBytes = in.readAllBytes();
             } catch (Exception e) {

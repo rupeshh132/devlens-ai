@@ -362,6 +362,11 @@ export function PyqHubPage() {
     if ((paper.questions || []).length === 0 && paper.id && isUuid) {
       try {
         const res = await learnApi.get(`/pyq/${paper.id}`);
+        if (res.data?.paper?.locked) {
+          setIsViewerOpen(false);
+          setPaywallOpen(true);
+          return null;
+        }
         if (res.data && res.data.questions && res.data.questions.length > 0) {
           const loadedQuestions = (res.data.questions || []).map((q: any) => ({
             id: q.id,

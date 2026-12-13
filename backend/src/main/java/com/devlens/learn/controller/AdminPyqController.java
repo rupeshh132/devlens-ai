@@ -142,6 +142,20 @@ public class AdminPyqController {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/{id}/access")
+    public ResponseEntity<?> togglePaperAccess(
+            @PathVariable UUID id,
+            @RequestBody Map<String, Object> body) {
+        try {
+            boolean isFree = Boolean.parseBoolean(String.valueOf(body.getOrDefault("isFree", false)));
+            return ResponseEntity.ok(pyqService.togglePaperFree(id, isFree));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "Cannot update paper access: " + e.getMessage()));
+        }
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Map<String, String>> deletePaper(@PathVariable UUID id) {
         pyqService.deletePaper(id);

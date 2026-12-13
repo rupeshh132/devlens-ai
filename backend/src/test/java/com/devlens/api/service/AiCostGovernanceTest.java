@@ -104,13 +104,19 @@ class AiCostGovernanceTest {
     }
 
     @Test
-    void expiresCachedResponsesAfterTtlElapses() throws Exception {
-        AiCostGovernanceService gov = new AiCostGovernanceService();
+    void expiresCachedResponsesAfterTtlElapses() {
+        var now = new java.util.concurrent.atomic.AtomicLong(1_700_000_000_000L);
+        java.time.Clock mutableClock = new java.time.Clock() {
+            @Override public java.time.ZoneId getZone() { return java.time.ZoneOffset.UTC; }
+            @Override public java.time.Clock withZone(java.time.ZoneId zone) { return this; }
+            @Override public java.time.Instant instant() { return java.time.Instant.ofEpochMilli(now.get()); }
+        };
+        AiCostGovernanceService gov = new AiCostGovernanceService(mutableClock);
         String key = gov.buildCacheKey("AI Doubt Solver", GroqClientService.FAST_MODEL, "sample");
-        gov.putCachedResponse(key, "cached value", GroqClientService.FAST_MODEL, 100, Duration.ofMillis(10));
+        gov.putCachedResponse(key, "cached value", GroqClientService.FAST_MODEL, 100, Duration.ofSeconds(10));
 
         assertTrue(gov.getCachedResponse(key).isPresent());
-        Thread.sleep(25);
+        now.addAndGet(10_001L);
         assertTrue(gov.getCachedResponse(key).isEmpty());
     }
 }

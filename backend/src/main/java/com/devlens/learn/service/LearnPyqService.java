@@ -4,12 +4,15 @@ import com.devlens.api.config.CacheConfig;
 import com.devlens.api.config.EvictLearnPyqCache;
 import com.devlens.api.service.storage.StorageService;
 import com.devlens.learn.dto.CreatePyqPaperRequest;
+import com.devlens.learn.dto.PyqPaperView;
+import com.devlens.learn.dto.PyqQuestionView;
 import com.devlens.learn.entity.LearnContentItem;
 import com.devlens.learn.entity.LearnPyqPaper;
 import com.devlens.learn.entity.LearnPyqQuestion;
 import com.devlens.learn.repository.LearnContentItemRepository;
 import com.devlens.learn.repository.LearnPyqPaperRepository;
 import com.devlens.learn.repository.LearnPyqQuestionRepository;
+import com.devlens.learn.service.LearnEntitlementService.ViewerAccess;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +45,7 @@ public class LearnPyqService {
     private final StorageService storageService;
     private final ObjectMapper objectMapper;
     private final PdfWatermarkSanitizerService pdfWatermarkSanitizerService;
+    private final StorageUrlResolver storageUrlResolver;
 
     @Value("${app.startup.pdf-sanitize-sweep-enabled:false}")
     private boolean startupPdfSanitizeSweepEnabled;
@@ -79,6 +83,97 @@ public class LearnPyqService {
                 "paper", paper,
                 "questions", questions
         );
+    }
+
+    @Transactional(readOnly = true)
+    public List<PyqPaperView> getPaperViews(String targetClass, String subject, Integer year, ViewerAccess access) {
+        List<LearnPyqPaper> papers = getPapers(targetClass, subject, year);
+        List<PyqPaperView> views = new java.util.ArrayList<>(papers.size());
+        for (LearnPyqPaper p : papers) {
+            views.add(toPaperView(p, access));
+        }
+        return views;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getPaperViewWithQuestions(UUID id, ViewerAccess access) {
+        LearnPyqPaper paper = getPaperById(id);
+        PyqPaperView paperView = toPaperView(paper, access);
+        if (paperView.locked()) {
+            return Map.of("paper", paperView, "questions", List.of());
+        }
+        List<PyqQuestionView> qViews = questionRepository.findByPaperIdOrderByQuestionNumberAsc(id).stream()
+                .map(q -> new PyqQuestionView(
+                        q.getId(), q.getPaperId(), q.getQuestionNumber(), q.getSection(),
+                        q.getMarks(), q.getTopic(), q.getQuestionText(), q.getOptionsJson(),
+                        q.getCorrectOption(), q.getModelAnswer(), q.getStepMarkingJson(),
+                        q.getExaminerTip(), q.getCommonPitfall(), q.getCreatedAt()
+                ))
+                .toList();
+        return Map.of("paper", paperView, "questions", qViews);
+    }
+
+    private PyqPaperView toPaperView(LearnPyqPaper p, ViewerAccess access) {
+        String rawPdf = p.getPdfUrl();
+        String rawSol = p.getSolutionPdfUrl();
+        if (access == ViewerAccess.ADMIN) {
+            String previewPdf = resolveSafely(rawPdf, p.getId());
+            String previewSol = resolveSafely(rawSol, p.getId());
+            return new PyqPaperView(
+                    p.getId(), p.getTitle(), p.getTargetClass(), p.getSubject(), p.getYear(),
+                    p.getPaperType(), p.getPaperCode(), p.getTotalMarks(), p.getDurationMins(),
+                    p.getDifficulty(), p.isFree(), p.getTotalQuestions(), p.getGeneralInstructions(),
+                    rawPdf, rawSol, previewPdf != null ? previewPdf : rawPdf, previewSol != null ? previewSol : rawSol,
+                    p.getCreatedAt(), p.getUpdatedAt(), false
+            );
+        }
+        if (!p.isFree() && access == ViewerAccess.UNENTITLED) {
+            return new PyqPaperView(
+                    p.getId(), p.getTitle(), p.getTargetClass(), p.getSubject(), p.getYear(),
+                    p.getPaperType(), p.getPaperCode(), p.getTotalMarks(), p.getDurationMins(),
+                    p.getDifficulty(), p.isFree(), p.getTotalQuestions(), p.getGeneralInstructions(),
+                    null, null, null, null,
+                    p.getCreatedAt(), p.getUpdatedAt(), true
+            );
+        }
+        boolean pdfSignFailed = storageUrlResolver.isStorageUri(rawPdf);
+        String resolvedPdf = resolveSafely(rawPdf, p.getId());
+        String resolvedSol = resolveSafely(rawSol, p.getId());
+        boolean locked = pdfSignFailed && resolvedPdf == null;
+        return new PyqPaperView(
+                p.getId(), p.getTitle(), p.getTargetClass(), p.getSubject(), p.getYear(),
+                p.getPaperType(), p.getPaperCode(), p.getTotalMarks(), p.getDurationMins(),
+                p.getDifficulty(), p.isFree(), p.getTotalQuestions(), p.getGeneralInstructions(),
+                locked ? null : resolvedPdf, locked ? null : resolvedSol, null, null,
+                p.getCreatedAt(), p.getUpdatedAt(), locked
+        );
+    }
+
+    private String resolveSafely(String rawUrl, UUID paperId) {
+        if (rawUrl == null || rawUrl.isBlank()) return null;
+        if (!storageUrlResolver.isStorageUri(rawUrl)) return rawUrl;
+        try {
+            return storageUrlResolver.resolveForViewer(rawUrl, StorageUrlResolver.PDF_TTL_SECONDS);
+        } catch (Exception e) {
+            log.warn("Signed URL resolution failed for PYQ paper {}: {}", paperId, e.getMessage());
+            return null;
+        }
+    }
+
+    @EvictLearnPyqCache
+    @Transactional
+    public LearnPyqPaper togglePaperFree(UUID paperId, boolean isFree) {
+        LearnPyqPaper paper = getPaperById(paperId);
+        if (paper.isFree() && !isFree) {
+            if (paper.getPdfUrl() != null) {
+                paper.setPdfUrl(storageUrlResolver.movePublicUrlToPrivateIfManaged(paper.getPdfUrl(), "application/pdf"));
+            }
+            if (paper.getSolutionPdfUrl() != null) {
+                paper.setSolutionPdfUrl(storageUrlResolver.movePublicUrlToPrivateIfManaged(paper.getSolutionPdfUrl(), "application/pdf"));
+            }
+        }
+        paper.setFree(isFree);
+        return paperRepository.save(paper);
     }
 
     @EvictLearnPyqCache
@@ -124,7 +219,7 @@ public class LearnPyqService {
     @Transactional
     public LearnPyqPaper uploadPaperPdf(UUID paperId, MultipartFile file) {
         LearnPyqPaper paper = getPaperById(paperId);
-        String url = storePdfFile(paperId, "question-paper", file);
+        String url = storePdfFile(paperId, "question-paper", file, paper.isFree());
         paper.setPdfUrl(url);
         return paperRepository.save(paper);
     }
@@ -133,7 +228,7 @@ public class LearnPyqService {
     @Transactional
     public LearnPyqPaper uploadSolutionPdf(UUID paperId, MultipartFile file) {
         LearnPyqPaper paper = getPaperById(paperId);
-        String url = storePdfFile(paperId, "solution", file);
+        String url = storePdfFile(paperId, "solution", file, paper.isFree());
         paper.setSolutionPdfUrl(url);
         return paperRepository.save(paper);
     }
@@ -227,7 +322,7 @@ public class LearnPyqService {
         });
     }
 
-    private String storePdfFile(UUID paperId, String prefix, MultipartFile file) {
+    private String storePdfFile(UUID paperId, String prefix, MultipartFile file, boolean isFree) {
         String filename = file.getOriginalFilename();
         if (filename == null || filename.trim().isEmpty()) {
             filename = prefix + ".pdf";
@@ -238,19 +333,27 @@ public class LearnPyqService {
         } catch (IOException ex) {
             throw new RuntimeException("Failed to read PDF upload bytes: " + ex.getMessage(), ex);
         }
-        return storeSanitizedPdfBytes(paperId, prefix, filename, file.getContentType(), rawBytes);
+        return storeSanitizedPdfBytes(paperId, prefix, filename, file.getContentType(), rawBytes, isFree);
     }
 
-    private String storeSanitizedPdfBytes(UUID paperId, String prefix, String filename, String contentType, byte[] pdfBytes) {
+    private String storeSanitizedPdfBytes(UUID paperId, String prefix, String filename, String contentType, byte[] pdfBytes, boolean isFree) {
         String path = "pyq-papers/" + paperId + "/" + prefix + "_" + filename;
+        String bucket = isFree ? storageUrlResolver.getPublicBucket() : storageUrlResolver.getPrivateBucket();
 
         try {
-            // Attempt Supabase storage
-            log.info("Uploading sanitized PDF to Supabase Storage bucket 'devlens-storage': path={}", path);
-            String supabaseUrl = storageService.uploadFile("devlens-storage", path, pdfBytes, contentType != null ? contentType : "application/pdf");
-            log.info("PDF successfully stored on Supabase: {}", supabaseUrl);
-            return supabaseUrl;
+            log.info("Uploading sanitized PDF to Supabase Storage bucket '{}': path={}", bucket, path);
+            String supabaseUrl = storageService.uploadFile(bucket, path, pdfBytes, contentType != null ? contentType : "application/pdf");
+            if (isFree) {
+                log.info("PDF successfully stored on Supabase: {}", supabaseUrl);
+                return supabaseUrl;
+            }
+            String storedUri = StorageUrlResolver.STORAGE_PREFIX + bucket + "/" + path;
+            log.info("Paid PDF stored in private bucket: {}", storedUri);
+            return storedUri;
         } catch (Exception e) {
+            if (!isFree) {
+                throw new RuntimeException("Private storage upload failed for paid PYQ PDF: " + e.getMessage(), e);
+            }
             log.warn("Supabase upload failed ({}). Storing locally as fallback", e.getMessage(), e);
             return saveBytesLocally(paperId, prefix, filename, pdfBytes);
         }
@@ -351,7 +454,10 @@ public class LearnPyqService {
     private boolean isStoredRemoteOrUploadPdf(String url) {
         if (url == null || url.isBlank()) return false;
         String lower = url.toLowerCase();
-        return (lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("/pyq-papers/uploads/"))
+        return (lower.startsWith(StorageUrlResolver.STORAGE_PREFIX)
+                || lower.startsWith("http://")
+                || lower.startsWith("https://")
+                || lower.startsWith("/pyq-papers/uploads/"))
                 && !lower.contains("_clean.pdf");
     }
 
@@ -361,7 +467,12 @@ public class LearnPyqService {
             if (originalBytes == null || originalBytes.length < 8) return null;
             PdfWatermarkSanitizerService.SanitizeResult result = pdfWatermarkSanitizerService.sanitizePdf(originalBytes);
             if (!result.modified()) return null;
-            return storageService.uploadFile("devlens-storage", targetStoragePath, result.bytes(), "application/pdf");
+            if (storageUrlResolver.isStorageUri(sourceUrl)) {
+                String bucket = storageUrlResolver.parseStorageUri(sourceUrl).bucket();
+                storageService.uploadFile(bucket, targetStoragePath, result.bytes(), "application/pdf");
+                return StorageUrlResolver.STORAGE_PREFIX + bucket + "/" + targetStoragePath;
+            }
+            return storageService.uploadFile(storageUrlResolver.getPublicBucket(), targetStoragePath, result.bytes(), "application/pdf");
         } catch (Exception e) {
             log.warn("Could not sanitize existing PDF '{}': {}", sourceUrl, e.getMessage());
             return null;
@@ -369,6 +480,9 @@ public class LearnPyqService {
     }
 
     private byte[] loadPdfBytes(String sourceUrl) throws IOException {
+        if (storageUrlResolver.isStorageUri(sourceUrl)) {
+            return storageUrlResolver.downloadStorageBytes(sourceUrl);
+        }
         if (sourceUrl.startsWith("http://") || sourceUrl.startsWith("https://")) {
             try (InputStream in = URI.create(sourceUrl).toURL().openStream()) {
                 return in.readAllBytes();
