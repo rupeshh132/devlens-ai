@@ -1,5 +1,6 @@
 package com.devlens.api.mapper;
 
+import com.devlens.api.dto.AdminUpdateUserRequest;
 import com.devlens.api.dto.CreateUserRequest;
 import com.devlens.api.dto.UpdateUserRequest;
 import com.devlens.api.dto.UserResponse;
@@ -18,4 +19,7 @@ public interface UserMapper {
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     void updateUserFromRequest(UpdateUserRequest request, @MappingTarget User user);
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    void updateUserFromAdminRequest(AdminUpdateUserRequest request, @MappingTarget User user);
 }

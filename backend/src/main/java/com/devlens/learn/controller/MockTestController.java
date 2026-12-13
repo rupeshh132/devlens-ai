@@ -86,6 +86,7 @@ public class MockTestController {
     @PostMapping("/attempt/{attemptId}/submit")
     @SuppressWarnings("unchecked")
     public ResponseEntity<?> submitTest(
+            @AuthenticationPrincipal LearnUserPrincipal principal,
             @PathVariable UUID attemptId,
             @RequestBody Map<String, Object> body) {
         Map<String, String> answers = new java.util.HashMap<>();
@@ -111,19 +112,23 @@ public class MockTestController {
                 }
             }
         }
-        return ResponseEntity.accepted().body(mockTestService.submitTest(attemptId, answers, questionTimes));
+        return ResponseEntity.accepted().body(mockTestService.submitTest(principal.getId(), attemptId, answers, questionTimes));
     }
 
     @PreAuthorize("hasRole('LEARN_USER')")
     @GetMapping("/attempt/{attemptId}")
-    public ResponseEntity<?> getAttemptDetails(@PathVariable UUID attemptId) {
-        return ResponseEntity.ok(mockTestService.getAttemptDetails(attemptId));
+    public ResponseEntity<?> getAttemptDetails(
+            @AuthenticationPrincipal LearnUserPrincipal principal,
+            @PathVariable UUID attemptId) {
+        return ResponseEntity.ok(mockTestService.getAttemptDetails(principal.getId(), attemptId));
     }
 
     @PreAuthorize("hasRole('LEARN_USER')")
     @GetMapping("/attempt/{attemptId}/review")
-    public ResponseEntity<?> getAttemptReview(@PathVariable UUID attemptId) {
-        return ResponseEntity.ok(mockTestService.getAttemptReview(attemptId));
+    public ResponseEntity<?> getAttemptReview(
+            @AuthenticationPrincipal LearnUserPrincipal principal,
+            @PathVariable UUID attemptId) {
+        return ResponseEntity.ok(mockTestService.getAttemptReview(principal.getId(), attemptId));
     }
 
     @PreAuthorize("hasRole('LEARN_USER')")

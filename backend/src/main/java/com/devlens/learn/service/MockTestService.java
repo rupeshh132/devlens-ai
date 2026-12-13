@@ -64,9 +64,17 @@ public class MockTestService {
         }
     }
 
-    public LearnTestAttempt getAttemptDetails(UUID attemptId) {
-        return attemptRepository.findById(attemptId)
+    private void verifyAttemptOwnership(LearnTestAttempt attempt, UUID userId) {
+        if (attempt.getUserId() == null || userId == null || !attempt.getUserId().equals(userId)) {
+            throw new com.devlens.api.exception.ResourceNotFoundException("Attempt not found: " + attempt.getId());
+        }
+    }
+
+    public LearnTestAttempt getAttemptDetails(UUID userId, UUID attemptId) {
+        LearnTestAttempt attempt = attemptRepository.findById(attemptId)
                 .orElseThrow(() -> new com.devlens.api.exception.ResourceNotFoundException("Attempt not found: " + attemptId));
+        verifyAttemptOwnership(attempt, userId);
+        return attempt;
     }
 
     public Optional<com.devlens.learn.entity.LearnExamType> resolveExamTypeForGoal(String rawGoal) {
@@ -347,14 +355,15 @@ public class MockTestService {
     }
 
     @Transactional
-    public LearnTestAttempt submitTest(UUID attemptId, Map<String, String> answers) {
-        return submitTest(attemptId, answers, Collections.emptyMap());
+    public LearnTestAttempt submitTest(UUID userId, UUID attemptId, Map<String, String> answers) {
+        return submitTest(userId, attemptId, answers, Collections.emptyMap());
     }
 
     @Transactional
-    public LearnTestAttempt submitTest(UUID attemptId, Map<String, String> answers, Map<String, Integer> questionTimes) {
+    public LearnTestAttempt submitTest(UUID userId, UUID attemptId, Map<String, String> answers, Map<String, Integer> questionTimes) {
         LearnTestAttempt attempt = attemptRepository.findById(attemptId)
                 .orElseThrow(() -> new RuntimeException("Attempt not found"));
+        verifyAttemptOwnership(attempt, userId);
 
         if ("COMPLETED".equals(attempt.getStatus()) || "EVALUATING".equals(attempt.getStatus())) {
             throw new RuntimeException("Test already submitted");
@@ -556,9 +565,10 @@ public class MockTestService {
         return leaderboard;
     }
 
-    public Map<String, Object> getAttemptReview(UUID attemptId) {
+    public Map<String, Object> getAttemptReview(UUID userId, UUID attemptId) {
         LearnTestAttempt attempt = attemptRepository.findById(attemptId)
                 .orElseThrow(() -> new com.devlens.api.exception.ResourceNotFoundException("Attempt not found: " + attemptId));
+        verifyAttemptOwnership(attempt, userId);
 
         LearnMockTest test = mockTestRepository.findById(attempt.getMockTestId()).orElse(null);
         List<LearnTestQuestion> testQuestions = testQuestionRepository.findByMockTestIdOrderByOrderIndexAsc(attempt.getMockTestId());

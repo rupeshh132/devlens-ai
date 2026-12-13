@@ -1,7 +1,7 @@
 package com.devlens.api.service;
 
+import com.devlens.api.dto.AdminUpdateUserRequest;
 import com.devlens.api.dto.CreateUserRequest;
-import com.devlens.api.dto.UpdateUserRequest;
 import com.devlens.api.dto.UserResponse;
 import com.devlens.api.entity.User;
 import com.devlens.api.entity.UserStatus;
@@ -56,11 +56,11 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse updateUser(UUID id, UpdateUserRequest request) {
+    public UserResponse updateUser(UUID id, AdminUpdateUserRequest request) {
         User user = userRepository.findByIdAndStatusNot(id, UserStatus.DELETED)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id " + id));
         
-        userMapper.updateUserFromRequest(request, user);
+        userMapper.updateUserFromAdminRequest(request, user);
         User updatedUser = userRepository.save(user);
         
         return userMapper.toResponse(updatedUser);

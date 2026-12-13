@@ -150,8 +150,10 @@ class MockTestCompetitiveEvaluatorTest {
         test.setDurationMins(60);
         test.setNegativeMarking(new BigDecimal("1.00"));
 
+        UUID studentId = UUID.randomUUID();
         LearnTestAttempt attempt = new LearnTestAttempt();
         attempt.setId(attemptId);
+        attempt.setUserId(studentId);
         attempt.setMockTestId(mockTestId);
         attempt.setStatus("IN_PROGRESS");
         attempt.setStartedAt(LocalDateTime.now().minusMinutes(5));
@@ -160,7 +162,7 @@ class MockTestCompetitiveEvaluatorTest {
         when(mockTestRepository.findById(mockTestId)).thenReturn(Optional.of(test));
         when(attemptRepository.save(any(LearnTestAttempt.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        mockTestService.submitTest(attemptId, Map.of(qId.toString(), "B"), Map.of(qId.toString(), 42));
+        mockTestService.submitTest(studentId, attemptId, Map.of(qId.toString(), "B"), Map.of(qId.toString(), 42));
         assertNotNull(attempt.getQuestionTimesJson());
         assertTrue(attempt.getQuestionTimesJson().contains("42"));
 
@@ -178,7 +180,7 @@ class MockTestCompetitiveEvaluatorTest {
         when(testQuestionRepository.findByMockTestIdOrderByOrderIndexAsc(mockTestId)).thenReturn(List.of(tq));
         when(questionRepository.findAllById(List.of(qId))).thenReturn(List.of(q));
 
-        Map<String, Object> review = mockTestService.getAttemptReview(attemptId);
+        Map<String, Object> review = mockTestService.getAttemptReview(studentId, attemptId);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> revQuestions = (List<Map<String, Object>>) review.get("questions");
         assertEquals(1, revQuestions.size());
