@@ -69,11 +69,13 @@ spring:
 
 supabase:
   url: ${SUPABASE_URL:https://bwcjpfkzisxuskpxbpxp.supabase.co}
-  key: ${SUPABASE_KEY:eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ3Y2pwZmt6aXN4dXNrcHhicHhwIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4OTc1NzYxMywiZXhwIjoyMTA1MzMzNjEzfQ.BNLhuhVaURE5Gqnk2SjYsOdvgLnMtwFUW27cVVL4eIc}
+  key: ${SUPABASE_KEY:dummy_supabase_key}
 
 app:
   oauth2:
     redirect-uri: "http://localhost:5173/oauth/callback"
+  cors:
+    allowed-origins: "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://localhost:3000"
 
 gemini:
   api:
@@ -89,3 +91,7 @@ razorpay:
 groq:
   api:
     key: ${GROQ_API_KEY:}
+
+security:
+  jwt:
+    secret-key: ${JWT_SECRET:local-dev-only-jwt-secret-key-at-least-32-chars}

@@ -1,6 +1,7 @@
 const https = require('https');
 
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ3Y2pwZmt6aXN4dXNrcHhicHhwIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4OTc1NzYxMywiZXhwIjoyMTA1MzMzNjEzfQ.BNLhuhVaURE5Gqnk2SjYsOdvgLnMtwFUW27cVVL4eIc';
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
+if (!SUPABASE_KEY) { throw new Error('Set SUPABASE_SERVICE_ROLE_KEY or SUPABASE_KEY env var'); }
 const CHAPTER_ID = '65d29b56-1111-1000-0000-000000000005';
 const VIDEO_ID = '2anxgj0TUgQ';
 const BASE_URL = `https://www.youtube.com/watch?v=${VIDEO_ID}`;
