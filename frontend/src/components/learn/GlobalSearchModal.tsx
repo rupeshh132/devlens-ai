@@ -4,11 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import {
   Search, X, BookOpen, FileText, Bookmark, Sparkles, Lock, ArrowRight, CornerDownLeft
 } from 'lucide-react';
-import { loadPyqVault } from '../../data/pyqs/pyqVaultLoader';
 import type { Topic } from '../../data/curriculumData';
 import type { FormulaItem } from '../../data/formulaData';
 import { getLockerItems } from '../../lib/lockerStorage';
 import { normalizeTargetClass } from '../../lib/dailyQuestionService';
+import { learnApi } from '../../lib/learn-api';
 import type { PyqPaper } from './PyqPaperViewerModal';
 
 interface GlobalSearchModalProps {
@@ -81,7 +81,34 @@ export function GlobalSearchModal({
 
         const builtFormulas = formMod.getFormulasForClass(effectiveGoal);
 
-        const loadedPyqs = await loadPyqVault(track, 'ALL');
+        let loadedPyqs: PyqPaper[] = [];
+        try {
+          const pyqRes = await learnApi.get('/pyq', {
+            params: {
+              targetClass: track === 'ALL' ? undefined : track,
+              page: 0,
+              size: 50,
+            },
+          });
+          loadedPyqs = (Array.isArray(pyqRes.data) ? pyqRes.data : []).map((p: any) => ({
+            id: p.id,
+            title: p.title,
+            targetClass: p.targetClass,
+            subject: p.subject,
+            year: p.year,
+            paperType: p.paperType || 'BOARD_EXAM',
+            paperCode: p.paperCode || '',
+            totalMarks: p.totalMarks || 80,
+            durationMins: p.durationMins || 180,
+            difficulty: p.difficulty || 'MODERATE',
+            isFree: p.free !== false,
+            totalQuestions: p.totalQuestions || 0,
+            generalInstructions: [],
+            questions: [],
+          }));
+        } catch {
+          // fail quietly if backend is unreachable
+        }
         if (active) {
           setTopicItems(builtTopics);
           setFormulaItems(builtFormulas);

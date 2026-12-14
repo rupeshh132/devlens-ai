@@ -8,7 +8,6 @@ import {
 import type { PyqPaper } from '../../../components/learn/PyqPaperViewerModal';
 import { usePremium } from '../../../hooks/usePremium';
 import { getSubjectsForClass } from '../../../data/curriculumData';
-import { loadPyqVault } from '../../../data/pyqs/pyqVaultLoader';
 import { normalizeTargetClass } from '../../../lib/dailyQuestionService';
 import { learnApi, getLearnAuthToken } from '../../../lib/learn-api';
 
@@ -115,72 +114,57 @@ export function PyqHubPage() {
 
   const { isPremium } = usePremium();
   const [backendPapers, setBackendPapers] = useState<PyqPaper[]>([]);
-  const [localPapers, setLocalPapers] = useState<PyqPaper[]>([]);
   const [loadingPapers, setLoadingPapers] = useState<boolean>(false);
 
-  // Fetch all live papers uploaded by Admin from backend
+  // Fetch all live PYQ paper metadata from backend (paginated, no paid questions/answers in bundle)
   useEffect(() => {
     let isMounted = true;
     setLoadingPapers(true);
-    learnApi.get('/pyq')
-      .then(res => {
-        if (!isMounted) return;
-        const apiPapers: PyqPaper[] = (res.data || []).map((p: any) => ({
-          id: p.id,
-          title: p.title,
-          targetClass: p.targetClass,
-          subject: p.subject,
-          year: p.year,
-          paperType: p.paperType || 'BOARD_EXAM',
-          paperCode: p.paperCode || '',
-          totalMarks: p.totalMarks || 80,
-          durationMins: p.durationMins || 180,
-          difficulty: p.difficulty || 'MODERATE',
-          isFree: p.free !== false,
-          totalQuestions: p.totalQuestions || 0,
-          generalInstructions: p.generalInstructions
-            ? (typeof p.generalInstructions === 'string' ? JSON.parse(p.generalInstructions) : p.generalInstructions)
-            : [],
-          questions: [],
-          pdfUrl: p.pdfUrl || undefined,
-          solutionPdfUrl: p.solutionPdfUrl || undefined
-        }));
-        setBackendPapers(apiPapers);
-      })
-      .catch(err => {
-        console.warn('Failed to load live PYQ papers from backend, falling back to local vault data:', err);
-      })
-      .finally(() => {
-        if (isMounted) setLoadingPapers(false);
-      });
 
-    return () => { isMounted = false; };
-  }, []);
-
-  // Lazy-load only the active track + subject PYQ chunks to keep mobile downloads fast
-  useEffect(() => {
-    let active = true;
-    const effectiveClass = enrolledClass || selectedClass;
-
-    const loadClassVault = async () => {
+    const fetchAllPapers = async () => {
       try {
-        const loaded = await loadPyqVault(effectiveClass, selectedSubject);
-        if (active) setLocalPapers(loaded);
+        const collected: PyqPaper[] = [];
+        const pageSize = 50;
+        for (let page = 0; page < 20; page++) {
+          const res = await learnApi.get('/pyq', { params: { page, size: pageSize } });
+          const rows = Array.isArray(res.data) ? res.data : [];
+          for (const p of rows) {
+            collected.push({
+              id: p.id,
+              title: p.title,
+              targetClass: p.targetClass,
+              subject: p.subject,
+              year: p.year,
+              paperType: p.paperType || 'BOARD_EXAM',
+              paperCode: p.paperCode || '',
+              totalMarks: p.totalMarks || 80,
+              durationMins: p.durationMins || 180,
+              difficulty: p.difficulty || 'MODERATE',
+              isFree: p.free !== false,
+              totalQuestions: p.totalQuestions || 0,
+              generalInstructions: p.generalInstructions
+                ? (typeof p.generalInstructions === 'string' ? JSON.parse(p.generalInstructions) : p.generalInstructions)
+                : [],
+              questions: [],
+              pdfUrl: p.pdfUrl || undefined,
+              solutionPdfUrl: p.solutionPdfUrl || undefined
+            });
+          }
+          if (rows.length < pageSize) break;
+        }
+        if (isMounted) setBackendPapers(collected);
       } catch (err) {
-        console.warn('Failed to load local PYQ vault chunk:', err);
+        console.warn('Failed to load live PYQ papers from backend:', err);
+      } finally {
+        if (isMounted) setLoadingPapers(false);
       }
     };
 
-    loadClassVault();
-    return () => { active = false; };
-  }, [enrolledClass, selectedClass, selectedSubject]);
+    fetchAllPapers();
+    return () => { isMounted = false; };
+  }, []);
 
-  // Combine live backend papers with curated local papers
-  const allPapers = useMemo(() => {
-    const existingTitles = new Set(backendPapers.map(p => p.title.toLowerCase().trim()));
-    const remainingLocal = localPapers.filter(p => !existingTitles.has(p.title.toLowerCase().trim()));
-    return [...backendPapers, ...remainingLocal];
-  }, [backendPapers, localPapers]);
+  const allPapers = backendPapers;
 
   // Paper count per class for guest track switcher
   const classPaperCounts = useMemo(() => {

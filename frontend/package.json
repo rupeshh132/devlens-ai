@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && npm run check:security",
     "check:budget": "node scripts/check-bundle-budget.mjs",
+    "check:security": "node scripts/check-bundle-security.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
