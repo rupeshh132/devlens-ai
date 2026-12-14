@@ -35,6 +35,11 @@ spring:
       hibernate:
         format_sql: false
         dialect: org.hibernate.dialect.PostgreSQLDialect
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 50
 
   security:
     oauth2:
@@ -70,6 +75,12 @@ app:
     from: ${MAIL_FROM:no-reply@preplens.ai}
   oauth2:
     redirect-uri: ${OAUTH2_REDIRECT_URI:http://localhost:5173/oauth/callback}
+  rate-limit:
+    enforce: ${RATE_LIMIT_ENFORCE:true}
+    cloudflare-origin-secret: ${CLOUDFLARE_ORIGIN_SECRET:}
+  turnstile:
+    enabled: ${TURNSTILE_ENABLED:false}
+    secret-key: ${TURNSTILE_SECRET_KEY:1x0000000000000000000000000000000AA}
 
   flyway:
     enabled: true
@@ -78,7 +89,7 @@ app:
 
 server:
   port: ${PORT:8080}
-  forward-headers-strategy: framework
+  forward-headers-strategy: native
   error:
     include-message: never
     include-binding-errors: never

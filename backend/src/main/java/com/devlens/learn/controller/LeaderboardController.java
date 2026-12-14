@@ -43,10 +43,16 @@ public class LeaderboardController {
     }
 
     @PreAuthorize("hasRole('LEARN_USER')")
+    @GetMapping("/daily-challenge")
+    public ResponseEntity<?> getDailyChallengeQuestion(@AuthenticationPrincipal LearnUserPrincipal principal) {
+        return ResponseEntity.ok(leaderboardService.getDailyChallengeQuestion(principal.getId()));
+    }
+
+    @PreAuthorize("hasRole('LEARN_USER')")
     @PostMapping("/daily-challenge")
     public ResponseEntity<?> recordDailyChallenge(
             @AuthenticationPrincipal LearnUserPrincipal principal,
-            @RequestBody DailyChallengeXpRequest request
+            @jakarta.validation.Valid @RequestBody DailyChallengeXpRequest request
     ) {
         return ResponseEntity.ok(leaderboardService.recordDailyChallengeXp(principal.getId(), request));
     }

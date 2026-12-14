@@ -198,7 +198,7 @@ public class AiCostGovernanceService {
 
         double spent = getTodaySpendUsd();
         if (spent >= budget) {
-            log.warn("AI daily budget cap exceeded (${} / ${}) blocking live call for [{}]",
+            log.error("[AI_BUDGET_EXCEEDED] Daily AI cost budget cap exceeded (${} / ${}) blocking live call for [{}]",
                     String.format("%.4f", spent), String.format("%.2f", budget), feature);
             throw new AiRateLimitException("Daily AI cost budget reached. Please try again later.");
         }

@@ -113,17 +113,17 @@ class MailAndOtpServiceTest {
     }
 
     @Test
-    void verifyOtpAcceptsMatchingRecentUnexpiredCodeAndDeletesOnSuccess() {
+    void verifyOtpAcceptsMatchingRecentUnexpiredCodeAndMarksConsumedOnSuccess() {
         OtpVerification earlierOtp = new OtpVerification();
         earlierOtp.setEmail("student@example.com");
         earlierOtp.setOtpCode("111222");
         earlierOtp.setExpiresAt(LocalDateTime.now().plusMinutes(8));
 
-        when(otpRepository.findTopByEmailAndOtpCodeOrderByCreatedAtDesc("student@example.com", "111222"))
+        when(otpRepository.findTopByEmailAndOtpCodeAndConsumedFalseOrderByCreatedAtDesc("student@example.com", "111222"))
                 .thenReturn(Optional.of(earlierOtp));
 
         assertTrue(otpService.verifyOtp("Student@Example.com", "111222"));
-        verify(otpRepository).deleteByEmail("student@example.com");
+        verify(otpRepository).markConsumedByEmail("student@example.com");
         verify(otpRepository).flush();
     }
 }

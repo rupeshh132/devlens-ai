@@ -59,6 +59,7 @@ public class AdminLmsController {
         return ResponseEntity.noContent().build();
     }
 
+    @org.springframework.context.annotation.Profile("!prod")
     @PostMapping("/courses/seed-official-tracks")
     public ResponseEntity<List<CourseAdminResponseDto>> seedOfficialTracks() {
         return ResponseEntity.ok(adminLmsService.seedOfficialDeveloperTracks());
@@ -97,6 +98,7 @@ public class AdminLmsController {
         return ResponseEntity.ok(adminLmsService.getSubmissionStats());
     }
 
+    @org.springframework.context.annotation.Profile("!prod")
     @PostMapping("/submissions/seed-sample")
     public ResponseEntity<List<SubmissionAdminResponseDto>> seedSampleSubmission() {
         return ResponseEntity.ok(adminLmsService.seedSampleSubmission());

@@ -33,6 +33,8 @@ public class LearnStudySessionController {
 
     // REAL-TIME MEMORY TRACKING FOR LIVE STATS
     private static final ConcurrentHashMap<UUID, ActiveStudentInfo> activeStudents = new ConcurrentHashMap<>();
+    private static final java.util.Set<String> ALLOWED_TYPES =
+            java.util.Set.of("FOCUS_TIMER", "LECTURE", "ACTIVE", "NOTES");
 
     @Data
     @AllArgsConstructor
@@ -42,8 +44,23 @@ public class LearnStudySessionController {
         private LocalDateTime lastPing;
     }
 
+    @org.springframework.transaction.annotation.Transactional
+    @PostMapping("/start")
+    public ResponseEntity<?> startFocusSession(@AuthenticationPrincipal LearnUserPrincipal principal) {
+        userRepository.startFocusSession(principal.getId(), LocalDateTime.now());
+        return ResponseEntity.ok().build();
+    }
+
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/ping")
-    public ResponseEntity<?> pingActiveSession(@AuthenticationPrincipal LearnUserPrincipal principal) {
+    public ResponseEntity<?> pingActiveSession(
+            @AuthenticationPrincipal LearnUserPrincipal principal,
+            @RequestBody(required = false) Map<String, Object> body) {
+        boolean timerRunning = body != null && Boolean.TRUE.equals(body.get("timerRunning"));
+        if (timerRunning) {
+            LocalDateTime now = LocalDateTime.now();
+            userRepository.throttledSessionPing(principal.getId(), now, now.minusMinutes(5), now.minusSeconds(60));
+        }
         userRepository.findById(principal.getId()).ifPresent(user -> {
             activeStudents.put(user.getId(), new ActiveStudentInfo(
                     user.getFullName() != null ? user.getFullName() : "Student",
@@ -103,14 +120,30 @@ public class LearnStudySessionController {
     }
 
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/log")
     public ResponseEntity<?> logSession(@AuthenticationPrincipal LearnUserPrincipal principal,
-                                        @RequestBody StudySessionRequest request) {
+                                        @jakarta.validation.Valid @RequestBody StudySessionRequest request) {
         LearnUser user = userRepository.findById(principal.getId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        
+        String type = request.getSessionType() != null ? request.getSessionType().trim().toUpperCase() : "";
+        if (!ALLOWED_TYPES.contains(type)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid sessionType"));
+        }
+
         int duration = Math.min(120, Math.max(1, request.getDurationMinutes()));
+        if ("FOCUS_TIMER".equals(type)) {
+            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime startedAt = user.getActiveSessionStartedAt();
+            LocalDateTime lastPing = user.getLastSessionPingAt();
+            if (startedAt == null || lastPing == null || lastPing.isBefore(now.minusMinutes(5))) {
+                return ResponseEntity.badRequest().body(Map.of("error", "No active focus session found"));
+            }
+            long elapsedMins = Math.max(1, java.time.Duration.between(startedAt, now).toMinutes() + 1);
+            duration = (int) Math.min(duration, elapsedMins);
+            userRepository.clearFocusSession(user.getId());
+        }
 
         // --- SECURITY & ANTI-CHEAT ---
         java.time.LocalDate today = java.time.LocalDate.now();

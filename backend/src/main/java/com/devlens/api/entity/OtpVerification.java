@@ -31,6 +31,13 @@ public class OtpVerification {
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 
+    @Column(name = "client_ip", length = 64)
+    private String clientIp;
+
+    @Column(name = "consumed", nullable = false)
+    @Builder.Default
+    private boolean consumed = false;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

@@ -26,11 +26,18 @@ public class LearnPyqController {
             Authentication authentication,
             @RequestParam(required = false) String targetClass,
             @RequestParam(required = false) String subject,
-            @RequestParam(required = false) Integer year) {
+            @RequestParam(required = false) Integer year,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
         var access = entitlementService.resolveAccess(authentication);
+        List<PyqPaperView> all = pyqService.getPaperViews(targetClass, subject, year, access);
+        int safeSize = Math.max(1, Math.min(50, size));
+        int safePage = Math.max(0, page);
+        int from = Math.min(safePage * safeSize, all.size());
+        int to = Math.min(from + safeSize, all.size());
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore().cachePrivate())
-                .body(pyqService.getPaperViews(targetClass, subject, year, access));
+                .body(all.subList(from, to));
     }
 
     @GetMapping("/{id}")

@@ -52,7 +52,10 @@ class LearnDailyPyqStreakTest {
         when(studySessionRepository.findByUserId(userId)).thenReturn(List.of());
 
         LeaderboardService service = new LeaderboardService(
-                userRepository, xpLogRepository, winnerRepository, studySessionRepository);
+                userRepository, xpLogRepository, winnerRepository, studySessionRepository,
+                org.mockito.Mockito.mock(com.devlens.learn.repository.LearnPyqQuestionRepository.class),
+                org.mockito.Mockito.mock(com.devlens.learn.repository.LearnDailyChallengeRepository.class),
+                org.mockito.Mockito.mock(com.devlens.learn.repository.LearnDailyChallengeClaimRepository.class));
 
         LocalDate today = LocalDate.now();
         Map<String, Object> res = service.getMyRankForMonth(userId, today.getMonthValue(), today.getYear());
@@ -91,7 +94,10 @@ class LearnDailyPyqStreakTest {
         when(studySessionRepository.findByUserId(userId)).thenReturn(List.of());
 
         LeaderboardService service = new LeaderboardService(
-                userRepository, xpLogRepository, winnerRepository, studySessionRepository);
+                userRepository, xpLogRepository, winnerRepository, studySessionRepository,
+                org.mockito.Mockito.mock(com.devlens.learn.repository.LearnPyqQuestionRepository.class),
+                org.mockito.Mockito.mock(com.devlens.learn.repository.LearnDailyChallengeRepository.class),
+                org.mockito.Mockito.mock(com.devlens.learn.repository.LearnDailyChallengeClaimRepository.class));
 
         LocalDate today = LocalDate.now();
         Map<String, Object> res = service.getMyRankForMonth(userId, today.getMonthValue(), today.getYear());

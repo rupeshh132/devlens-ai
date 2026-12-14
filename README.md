@@ -59,6 +59,23 @@ cd frontend
 npm run lint
 ```
 
+### ⚠️ Shared DB Warning (`release/2-abuse`)
+> **WARNING:** Never run the `release/2-abuse` branch with the `dev` profile against the shared dev/prod Supabase database. Starting the backend with Flyway enabled against the shared database will immediately apply `V515__daily_challenge_and_session_pings.sql` to production!
+
+### Local PostgreSQL 16 Test Setup (Windows, Port `5433`)
+To run Flyway migrations (`V1..V515`) and tests against an isolated local PostgreSQL `16` instance (matching Supabase's major version) without touching the shared DB:
+
+1. **Install PostgreSQL 16 on Windows** (or run via Docker `postgres:16`) listening on port **`5433`** (instead of `5432`) with superuser `postgres` and password `local_test_password`.
+2. **Create the `devlens_test` database and bootstrap Supabase roles/extensions:**
+   ```powershell
+   createdb -h localhost -p 5433 -U postgres devlens_test
+   psql -h localhost -p 5433 -U postgres -d devlens_test -f backend/scripts/bootstrap-supabase-roles.sql
+   ```
+3. **Run the isolated test script** (verifies `localhost:5433`, clears live provider/DB env vars, enforces `ddl-auto=validate`, and fails if `Skipped > 0`):
+   ```powershell
+   .\backend\scripts\run-pg-5433-tests.ps1
+   ```
+
 ## API Documentation
 Once the backend is running, the OpenAPI Swagger interface is available at:
 `http://localhost:8080/swagger-ui.html`

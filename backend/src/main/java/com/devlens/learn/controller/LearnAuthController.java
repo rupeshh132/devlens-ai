@@ -18,11 +18,16 @@ public class LearnAuthController {
 
     private final LearnAuthService learnAuthService;
     private final com.devlens.api.service.OtpService otpService;
+    private final com.devlens.api.security.TurnstileService turnstileService;
 
     @PostMapping("/request-otp")
-    public ResponseEntity<?> requestOtp(@RequestBody com.devlens.api.dto.OtpRequest request) {
+    public ResponseEntity<?> requestOtp(
+            @Valid @RequestBody com.devlens.api.dto.OtpRequest request,
+            @RequestHeader(value = "X-Turnstile-Token", required = false) String turnstileToken,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        turnstileService.verifyOrThrow(turnstileToken, httpRequest.getRemoteAddr());
         try {
-            otpService.generateAndSendOtp(request.getEmail());
+            otpService.generateAndSendOtp(request.getEmail(), httpRequest.getRemoteAddr());
             return ResponseEntity.ok().body(java.util.Map.of(
                 "message", "OTP sent successfully to " + request.getEmail(),
                 "email", request.getEmail()
@@ -35,7 +40,11 @@ public class LearnAuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody LearnRegisterRequest request) {
+    public ResponseEntity<?> register(
+            @Valid @RequestBody LearnRegisterRequest request,
+            @RequestHeader(value = "X-Turnstile-Token", required = false) String turnstileToken,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        turnstileService.verifyOrThrow(turnstileToken, httpRequest.getRemoteAddr());
         if (!otpService.verifyOtp(request.getEmail(), request.getOtp())) {
             return ResponseEntity.badRequest().body("Invalid or expired OTP");
         }
@@ -43,12 +52,20 @@ public class LearnAuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LearnAuthResponse> login(@RequestBody LearnLoginRequest request) {
+    public ResponseEntity<LearnAuthResponse> login(
+            @Valid @RequestBody LearnLoginRequest request,
+            @RequestHeader(value = "X-Turnstile-Token", required = false) String turnstileToken,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        turnstileService.verifyOrThrow(turnstileToken, httpRequest.getRemoteAddr());
         return ResponseEntity.ok(learnAuthService.login(request));
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<?> forgotPassword(@Valid @RequestBody LearnForgotPasswordRequest request) {
+    public ResponseEntity<?> forgotPassword(
+            @Valid @RequestBody LearnForgotPasswordRequest request,
+            @RequestHeader(value = "X-Turnstile-Token", required = false) String turnstileToken,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        turnstileService.verifyOrThrow(turnstileToken, httpRequest.getRemoteAddr());
         try {
             learnAuthService.requestPasswordResetOtp(request.getEmail());
             return ResponseEntity.ok(java.util.Map.of(

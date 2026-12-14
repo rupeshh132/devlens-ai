@@ -42,6 +42,12 @@ public class SecurityConfig {
     @Value("${app.cors.allowed-origins:}")
     private String extraCorsOrigins;
 
+    @Value("${app.rate-limit.enforce:true}")
+    private boolean rateLimitEnforce;
+
+    @Value("${app.rate-limit.cloudflare-origin-secret:}")
+    private String cloudflareOriginSecret;
+
 
     private final JwtAuthenticationFilter jwtAuthFilter;
     private final CustomUserDetailsService userDetailsService;
@@ -67,6 +73,22 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/v1/auth/**", "/api/v1/learn/auth/**", "/api/v1/learn/content/**", "/api/v1/learn/pyq/**", "/api/v1/certificates/verify/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/actuator/health", "/actuator/info", "/api/v1/webhooks/**").permitAll()
+                .requestMatchers("/api/v1/learn/admin/**", "/api/v1/admin/**", "/api/v1/users/**").hasRole("ADMIN")
+                .requestMatchers("/api/v1/learn/**").hasAnyRole("LEARN_USER", "ADMIN")
+                .requestMatchers(
+                        "/api/v1/user/**",
+                        "/api/v1/analyses/**",
+                        "/api/v1/dashboard/**",
+                        "/api/v1/repositories/**",
+                        "/api/v1/courses/**",
+                        "/api/v1/gamification/**",
+                        "/api/v1/payments/**",
+                        "/api/v1/interviews/**",
+                        "/api/v1/resumes/**",
+                        "/api/v1/roadmaps/**",
+                        "/api/v1/skill-gap/**",
+                        "/api/v1/certificates/**"
+                ).hasAnyRole("USER", "ADMIN")
                 .anyRequest().authenticated()
             )
             .exceptionHandling(exceptions -> exceptions
@@ -75,6 +97,8 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(new com.devlens.api.security.RequestSizeLimitFilter(), JwtAuthenticationFilter.class)
+            .addFilterAfter(new com.devlens.api.security.RateLimitFilter(rateLimitEnforce, cloudflareOriginSecret), com.devlens.api.security.RequestSizeLimitFilter.class)
             .addFilterBefore(oAuthPortalContextFilter, org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter.class)
             .oauth2Login(oauth2 -> oauth2
                 .authorizationEndpoint(authEndpoint -> authEndpoint

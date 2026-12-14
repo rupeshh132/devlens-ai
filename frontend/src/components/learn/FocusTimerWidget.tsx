@@ -69,6 +69,7 @@ export function FocusTimerWidget() {
   
   const lastActivityRef = useRef<number>(Date.now());
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const hasStartedSessionRef = useRef<boolean>(false);
 
   // Restore session from localStorage on mount (survives F5 / page reload)
   useEffect(() => {
@@ -198,7 +199,7 @@ export function FocusTimerWidget() {
     const fetchLiveStats = async () => {
       if (!isActive && !isExpanded) return;
       try {
-        await learnApi.post('/analytics/session/ping');
+        await learnApi.post('/analytics/session/ping', { timerRunning: isActive && !isPaused });
         const res = await learnApi.get('/analytics/session/live-stats');
         if (res.data) {
           setLiveCount(res.data.activeCount);
@@ -258,6 +259,12 @@ export function FocusTimerWidget() {
   };
 
   const handleStart = () => {
+    if (!hasStartedSessionRef.current) {
+      hasStartedSessionRef.current = true;
+      learnApi.post('/analytics/session/start').catch(() => {});
+    } else {
+      learnApi.post('/analytics/session/ping', { timerRunning: true }).catch(() => {});
+    }
     setIsActive(true);
     setIsPaused(false);
     lastActivityRef.current = Date.now(); // reset activity when manually playing
@@ -277,6 +284,7 @@ export function FocusTimerWidget() {
   };
 
   const handlePause = () => {
+    learnApi.post('/analytics/session/ping', { timerRunning: false }).catch(() => {});
     setIsPaused(true);
     saveSessionSnapshot({
       isActive: true,
@@ -302,6 +310,7 @@ export function FocusTimerWidget() {
 
     setIsActive(false);
     setIsPaused(false);
+    hasStartedSessionRef.current = false;
     if (graceTimerRef.current) {
       clearTimeout(graceTimerRef.current);
       graceTimerRef.current = null;
@@ -322,6 +331,7 @@ export function FocusTimerWidget() {
 
   const handleCompleteFocusSession = () => {
     setIsActive(false);
+    hasStartedSessionRef.current = false;
     if (graceTimerRef.current) {
       clearTimeout(graceTimerRef.current);
       graceTimerRef.current = null;

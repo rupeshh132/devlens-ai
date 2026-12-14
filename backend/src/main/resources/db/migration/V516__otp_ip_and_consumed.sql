@@ -1,0 +1,3 @@
+ALTER TABLE otp_verifications
+    ADD COLUMN IF NOT EXISTS client_ip VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS consumed BOOLEAN NOT NULL DEFAULT false;

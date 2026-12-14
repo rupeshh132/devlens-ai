@@ -31,8 +31,15 @@ public class CoursePlayerController {
     private final com.devlens.api.repository.lms.CourseRepository courseRepository;
 
     @GetMapping
-    public ResponseEntity<List<com.devlens.api.entity.lms.Course>> getAllCourses() {
-        return ResponseEntity.ok(coursePlayerService.getAllCourses());
+    public ResponseEntity<List<com.devlens.api.entity.lms.Course>> getAllCourses(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        List<com.devlens.api.entity.lms.Course> all = coursePlayerService.getAllCourses();
+        int safeSize = Math.max(1, Math.min(50, size));
+        int safePage = Math.max(0, page);
+        int from = Math.min(safePage * safeSize, all.size());
+        int to = Math.min(from + safeSize, all.size());
+        return ResponseEntity.ok(all.subList(from, to));
     }
 
     @GetMapping("/enrollments/my")

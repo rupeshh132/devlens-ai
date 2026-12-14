@@ -95,6 +95,12 @@ public class LearnUser {
     @Column(name = "paywall_hit_count")
     private Integer paywallHitCount = 0;
 
+    @Column(name = "active_session_started_at")
+    private LocalDateTime activeSessionStartedAt;
+
+    @Column(name = "last_session_ping_at")
+    private LocalDateTime lastSessionPingAt;
+
     public boolean isPaidUser() {
         if (this.subscriptionPlan == null || this.subscriptionPlan.trim().equalsIgnoreCase("FREE")) {
             return false;

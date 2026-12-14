@@ -1,0 +1,11 @@
+app:
+  rate-limit:
+    enforce: ${RATE_LIMIT_ENFORCE:false}
+  turnstile:
+    enabled: false
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

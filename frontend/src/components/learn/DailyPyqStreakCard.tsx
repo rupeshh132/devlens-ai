@@ -22,10 +22,62 @@ export function DailyPyqStreakCard({ targetClass = 'Class 11', onOpenCalendar }:
   const [savedToLocker, setSavedToLocker] = useState<boolean>(false);
   const [shareCopied, setShareCopied] = useState<boolean>(false);
 
-  // Dynamic question of the day for the student's class
-  const todayQuestion: DailyQuestionItem = useMemo(() => {
+  // Dynamic question of the day for the student's class (server-authoritative when signed in)
+  const fallbackQuestion: DailyQuestionItem = useMemo(() => {
     return getDailyQuestion(targetClass);
   }, [targetClass]);
+  const isAuthed = hasAuthToken();
+  const [serverQuestion, setServerQuestion] = useState<DailyQuestionItem | null>(null);
+  const [serverLoading, setServerLoading] = useState<boolean>(isAuthed);
+  const [serverError, setServerError] = useState<boolean>(false);
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [serverResult, setServerResult] = useState<{ correct: boolean; correctOption: string; explanation?: string } | null>(null);
+
+  const fetchServerDailyQuestion = () => {
+    if (!hasAuthToken()) {
+      setServerLoading(false);
+      return;
+    }
+    setServerLoading(true);
+    setServerError(false);
+    learnApi.get('/leaderboard/daily-challenge')
+      .then((res) => {
+        const d = res.data;
+        if (!d) return;
+        const parsedOpts = typeof d.optionsJson === 'string' ? JSON.parse(d.optionsJson) : (d.optionsJson || []);
+        const opts = Array.isArray(parsedOpts)
+          ? parsedOpts.map((t: string, i: number) => ({ id: String.fromCharCode(65 + i), text: String(t) }))
+          : Object.entries(parsedOpts).map(([id, text]) => ({ id, text: String(text) }));
+        setServerQuestion({
+          ...fallbackQuestion,
+          id: d.questionId,
+          subject: d.subject || fallbackQuestion.subject,
+          topic: d.topic || fallbackQuestion.topic,
+          question: d.questionText || fallbackQuestion.question,
+          options: opts.length > 0 ? opts : fallbackQuestion.options,
+          correctOption: d.correctOption || '',
+          correctOptionLabel: d.correctOption || '',
+          explanation: d.explanation || '',
+        });
+        if (d.alreadyClaimed) {
+          setSelectedOption(d.selectedOption || d.correctOption || 'A');
+          setShowExplanation(true);
+          setServerResult({
+            correct: !!d.correct,
+            correctOption: d.correctOption || '',
+            explanation: d.explanation,
+          });
+        }
+      })
+      .catch(() => setServerError(true))
+      .finally(() => setServerLoading(false));
+  };
+
+  useEffect(() => {
+    fetchServerDailyQuestion();
+  }, [targetClass]);
+
+  const todayQuestion: DailyQuestionItem = isAuthed ? (serverQuestion || fallbackQuestion) : fallbackQuestion;
 
   const todayStr = useMemo(() => getTodayDateString(), []);
   const todayRecord = streakData.activityHistory?.[todayStr];
@@ -100,42 +152,64 @@ export function DailyPyqStreakCard({ targetClass = 'Class 11', onOpenCalendar }:
     setPendingOption(optId);
   };
 
-  const handleConfirmSubmit = () => {
-    if (!pendingOption || selectedOption !== null) return;
+  const handleConfirmSubmit = async () => {
+    if (!pendingOption || selectedOption !== null || submitting) return;
     const optId = pendingOption;
-    setSelectedOption(optId);
-    setPendingOption(null);
-    setShowExplanation(true);
 
-    const isCorrect = optId === todayQuestion.correctOption;
-    const xp = isCorrect ? 50 : 25;
+    if (!hasAuthToken()) {
+      setSelectedOption(optId);
+      setPendingOption(null);
+      setShowExplanation(true);
 
-    const res = recordDailyChallengeComplete({
-      questionId: todayQuestion.id,
-      subject: todayQuestion.subject,
-      questionTitle: todayQuestion.title,
-      xpEarned: xp,
-      selectedOption: optId
-    });
+      const isCorrect = optId === todayQuestion.correctOption;
+      const xp = isCorrect ? 50 : 25;
 
-    setStreakData(prev => ({
-      ...prev,
-      streak: res.newStreak,
-      longestStreak: res.longestStreak,
-      solvedToday: true
-    }));
-
-    // Asynchronous Cloud XP Synchronization
-    if (hasAuthToken()) {
-      learnApi.post('/leaderboard/daily-challenge', {
+      const res = recordDailyChallengeComplete({
         questionId: todayQuestion.id,
         subject: todayQuestion.subject,
         questionTitle: todayQuestion.title,
-        isCorrect,
+        xpEarned: xp,
         selectedOption: optId
-      }).then(response => {
-        const data = response.data;
-        if (data && typeof data.totalXp === 'number') {
+      });
+
+      setStreakData(prev => ({
+        ...prev,
+        streak: res.newStreak,
+        longestStreak: res.longestStreak,
+        solvedToday: true
+      }));
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const response = await learnApi.post('/leaderboard/daily-challenge', {
+        selectedOption: optId
+      });
+      const data = response.data;
+      setSelectedOption(optId);
+      setPendingOption(null);
+      setShowExplanation(true);
+      if (data) {
+        setServerResult({
+          correct: !!data.correct,
+          correctOption: data.correctOption || '',
+          explanation: data.explanation,
+        });
+        const res = recordDailyChallengeComplete({
+          questionId: todayQuestion.id,
+          subject: todayQuestion.subject,
+          questionTitle: todayQuestion.title,
+          xpEarned: data.awardedXp || 0,
+          selectedOption: optId
+        });
+        setStreakData(prev => ({
+          ...prev,
+          streak: res.newStreak,
+          longestStreak: res.longestStreak,
+          solvedToday: true
+        }));
+        if (typeof data.totalXp === 'number') {
           if (data.awardedXp > 0) {
             toast.success(`⚡ +${data.awardedXp} XP added to your Profile!`);
           }
@@ -149,9 +223,12 @@ export function DailyPyqStreakCard({ targetClass = 'Class 11', onOpenCalendar }:
             }));
           }
         }
-      }).catch(err => {
-        console.warn('Could not sync Daily PYQ XP to server:', err);
-      });
+      }
+    } catch (err) {
+      toast.error('Could not submit Daily PYQ. Please retry.');
+      console.warn('Could not sync Daily PYQ XP to server:', err);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -264,16 +341,28 @@ export function DailyPyqStreakCard({ targetClass = 'Class 11', onOpenCalendar }:
           </div>
 
           {/* Question Text */}
+          {serverLoading ? (
+            <div className="h-16 rounded-xl bg-slate-100 animate-pulse" />
+          ) : serverError && !serverQuestion ? (
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+              <span className="text-xs text-amber-900 font-medium">Could not load today's server challenge.</span>
+              <button type="button" onClick={fetchServerDailyQuestion} className="px-3 py-1.5 rounded-lg bg-[#16325C] text-white text-xs font-bold cursor-pointer">
+                Retry
+              </button>
+            </div>
+          ) : (
           <p className="text-[15px] sm:text-base font-semibold text-slate-900 leading-relaxed">
             {todayQuestion.question}
           </p>
+          )}
 
           {/* MCQ Interactive Options */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
             {todayQuestion.options.map((opt) => {
+              const effectiveCorrect = serverResult?.correctOption || todayQuestion.correctOption;
               const isSelected = selectedOption === opt.id;
               const isPending = selectedOption === null && pendingOption === opt.id;
-              const isCorrect = opt.id === todayQuestion.correctOption;
+              const isCorrect = !!effectiveCorrect && opt.id === effectiveCorrect;
 
               let btnClass =
                 'bg-white hover:bg-slate-50 border-slate-200 hover:border-slate-300 text-slate-800';
@@ -339,7 +428,7 @@ export function DailyPyqStreakCard({ targetClass = 'Class 11', onOpenCalendar }:
             <div className="bg-slate-50/90 rounded-2xl p-4 sm:p-5 border border-slate-200/90 space-y-3.5 animate-in slide-in-from-top-2 duration-200">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold">
-                  {selectedOption === todayQuestion.correctOption ? (
+                  {(serverResult ? serverResult.correct : selectedOption === todayQuestion.correctOption) ? (
                     <span className="inline-flex items-center gap-1.5 text-emerald-700">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                       Correct answer (+50 XP earned, streak saved)
@@ -347,7 +436,7 @@ export function DailyPyqStreakCard({ targetClass = 'Class 11', onOpenCalendar }:
                   ) : (
                     <span className="inline-flex items-center gap-1.5 text-amber-800">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      Good try (+25 XP, streak saved) · Correct option: {todayQuestion.correctOptionLabel}
+                      Good try (+25 XP, streak saved) · Correct option: {serverResult?.correctOption || todayQuestion.correctOptionLabel}
                     </span>
                   )}
                 </div>
@@ -363,7 +452,7 @@ export function DailyPyqStreakCard({ targetClass = 'Class 11', onOpenCalendar }:
               {showExplanation && (
                 <>
                   <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                    {todayQuestion.explanation}
+                    {serverResult?.explanation || todayQuestion.explanation}
                   </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

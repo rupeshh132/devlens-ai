@@ -25,10 +25,15 @@ public class AuthController {
 
     private final AuthenticationService authenticationService;
     private final com.devlens.api.service.OtpService otpService;
+    private final com.devlens.api.security.TurnstileService turnstileService;
 
     @PostMapping("/request-otp")
-    public ResponseEntity<ApiResponse<java.util.Map<String, String>>> requestOtp(@Valid @RequestBody com.devlens.api.dto.OtpRequest request) {
-        otpService.generateAndSendOtp(request.getEmail());
+    public ResponseEntity<ApiResponse<java.util.Map<String, String>>> requestOtp(
+            @Valid @RequestBody com.devlens.api.dto.OtpRequest request,
+            @RequestHeader(value = "X-Turnstile-Token", required = false) String turnstileToken,
+            HttpServletRequest httpRequest) {
+        turnstileService.verifyOrThrow(turnstileToken, httpRequest.getRemoteAddr());
+        otpService.generateAndSendOtp(request.getEmail(), httpRequest.getRemoteAddr());
         return ResponseEntity.ok(ApiResponse.success(
             java.util.Map.of("email", request.getEmail()), 
             "OTP sent successfully to " + request.getEmail()
@@ -37,7 +42,10 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request,
-                                                              @RequestHeader(value = "User-Agent", defaultValue = "unknown") String deviceId) {
+                                                              @RequestHeader(value = "X-Turnstile-Token", required = false) String turnstileToken,
+                                                              @RequestHeader(value = "User-Agent", defaultValue = "unknown") String deviceId,
+                                                              HttpServletRequest httpRequest) {
+        turnstileService.verifyOrThrow(turnstileToken, httpRequest.getRemoteAddr());
         log.info("REGISTER HIT: {}", request.getEmail());
         
         if (!otpService.verifyOtp(request.getEmail(), request.getOtp())) {
@@ -62,7 +70,10 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request,
-                                                           @RequestHeader(value = "User-Agent", defaultValue = "unknown") String deviceId) {
+                                                           @RequestHeader(value = "X-Turnstile-Token", required = false) String turnstileToken,
+                                                           @RequestHeader(value = "User-Agent", defaultValue = "unknown") String deviceId,
+                                                           HttpServletRequest httpRequest) {
+        turnstileService.verifyOrThrow(turnstileToken, httpRequest.getRemoteAddr());
         if (deviceId.length() > 250) deviceId = deviceId.substring(0, 250);
         AuthResponse response = authenticationService.login(request.getEmail(), request.getPassword(), deviceId);
         

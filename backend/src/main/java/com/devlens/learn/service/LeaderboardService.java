@@ -2,9 +2,13 @@ package com.devlens.learn.service;
 
 import com.devlens.learn.dto.DailyChallengeXpRequest;
 import com.devlens.learn.entity.LearnLeaderboardWinner;
+import com.devlens.learn.entity.LearnPyqQuestion;
 import com.devlens.learn.entity.LearnUser;
 import com.devlens.learn.entity.LearnXpLog;
+import com.devlens.learn.repository.LearnDailyChallengeClaimRepository;
+import com.devlens.learn.repository.LearnDailyChallengeRepository;
 import com.devlens.learn.repository.LearnLeaderboardWinnerRepository;
+import com.devlens.learn.repository.LearnPyqQuestionRepository;
 import com.devlens.learn.repository.LearnUserRepository;
 import com.devlens.learn.repository.LearnXpLogRepository;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -21,10 +26,26 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class LeaderboardService {
 
+    private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
+
     private final LearnUserRepository userRepository;
     private final LearnXpLogRepository xpLogRepository;
     private final LearnLeaderboardWinnerRepository winnerRepository;
     private final com.devlens.learn.repository.LearnStudySessionRepository studySessionRepository;
+    private final LearnPyqQuestionRepository pyqQuestionRepository;
+    private final LearnDailyChallengeRepository dailyChallengeRepository;
+    private final LearnDailyChallengeClaimRepository claimRepository;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private javax.sql.DataSource dataSource;
+
+    private boolean isH2Database() {
+        if (dataSource == null) return false;
+        try (var conn = dataSource.getConnection()) {
+            return conn.getMetaData().getDatabaseProductName().toLowerCase().contains("h2");
+        } catch (Exception e) {
+            return false;
+        }
+    }
 
     private static final long LEADERBOARD_CACHE_TTL_MS = 60_000L;
     private record CachedLeaderboard(List<Map<String, Object>> data, long expiresAt) {}
@@ -35,44 +56,114 @@ public class LeaderboardService {
     }
 
     @Transactional
-    public synchronized Map<String, Object> recordDailyChallengeXp(UUID userId, DailyChallengeXpRequest req) {
+    public LearnPyqQuestion getOrCreateDailyQuestion(LocalDate todayIst) {
+        return dailyChallengeRepository.findById(todayIst)
+                .flatMap(dc -> pyqQuestionRepository.findById(dc.getQuestionId()))
+                .orElseGet(() -> {
+                    List<UUID> ids = pyqQuestionRepository.findEligibleDailyFreeQuestionIds();
+                    if (ids.isEmpty()) {
+                        throw new IllegalStateException("No eligible free PYQ questions available for daily challenge");
+                    }
+                    UUID picked = ids.get(Math.floorMod(todayIst.toEpochDay(), ids.size()));
+                    if (isH2Database()) {
+                        if (!dailyChallengeRepository.existsById(todayIst)) {
+                            com.devlens.learn.entity.LearnDailyChallenge dc = new com.devlens.learn.entity.LearnDailyChallenge();
+                            dc.setChallengeDate(todayIst);
+                            dc.setQuestionId(picked);
+                            dailyChallengeRepository.saveAndFlush(dc);
+                        }
+                    } else {
+                        dailyChallengeRepository.insertIgnoreConflict(todayIst, picked);
+                    }
+                    UUID persistedId = dailyChallengeRepository.findById(todayIst)
+                            .orElseThrow().getQuestionId();
+                    return pyqQuestionRepository.findById(persistedId).orElseThrow();
+                });
+    }
+
+    @Transactional
+    public Map<String, Object> getDailyChallengeQuestion(UUID userId) {
+        LocalDate today = LocalDate.now(IST);
+        LearnPyqQuestion q = getOrCreateDailyQuestion(today);
+        var claimOpt = claimRepository.findByUserIdAndChallengeDate(userId, today);
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("challengeDate", today.toString());
+        res.put("questionId", q.getId());
+        res.put("questionText", q.getQuestionText());
+        res.put("optionsJson", q.getOptionsJson());
+        res.put("subject", q.getTopic() != null ? q.getTopic() : "General");
+        res.put("alreadyClaimed", claimOpt.isPresent());
+        claimOpt.ifPresent(c -> {
+            res.put("selectedOption", c.getSelectedOption());
+            res.put("correctOption", q.getCorrectOption());
+            res.put("explanation", q.getModelAnswer());
+            res.put("correct", q.getCorrectOption() != null && q.getCorrectOption().equalsIgnoreCase(c.getSelectedOption()));
+        });
+        return res;
+    }
+
+    @Transactional
+    public Map<String, Object> recordDailyChallengeXp(UUID userId, DailyChallengeXpRequest req) {
         LearnUser user = userRepository.findById(userId).orElseThrow();
         int currentXp = user.getTotalXp() != null ? user.getTotalXp() : 0;
         if (user.isLeaderboardBanned()) {
             return Map.of("alreadyAwarded", false, "awardedXp", 0, "totalXp", currentXp);
         }
 
-        LocalDate today = LocalDate.now();
-        LocalDateTime startOfDay = today.atStartOfDay();
-        LocalDateTime endOfDay = today.plusDays(1).atStartOfDay();
+        LocalDate today = LocalDate.now(IST);
+        LearnPyqQuestion dailyQ = getOrCreateDailyQuestion(today);
+        String submitted = req != null && req.getSelectedOption() != null ? req.getSelectedOption().trim() : "";
+        if (submitted.isBlank()) {
+            throw new IllegalArgumentException("selectedOption is required");
+        }
+        boolean serverCorrect = dailyQ.getCorrectOption() != null
+                && dailyQ.getCorrectOption().trim().equalsIgnoreCase(submitted);
+        int points = serverCorrect ? 50 : 25;
 
-        boolean alreadyAwarded = xpLogRepository.existsByUserIdAndActivityTypeAndCreatedAtBetween(
-                userId,
-                LearnXpLog.ActivityType.DAILY_PYQ,
-                startOfDay,
-                endOfDay
-        );
-
-        if (alreadyAwarded) {
-            return Map.of(
-                    "alreadyAwarded", true,
-                    "awardedXp", 0,
-                    "totalXp", currentXp,
-                    "message", "Daily PYQ challenge already recorded for today"
-            );
+        int inserted;
+        if (isH2Database()) {
+            if (claimRepository.findByUserIdAndChallengeDate(userId, today).isPresent()) {
+                inserted = 0;
+            } else {
+                com.devlens.learn.entity.LearnDailyChallengeClaim claim = new com.devlens.learn.entity.LearnDailyChallengeClaim();
+                claim.setId(UUID.randomUUID());
+                claim.setUserId(userId);
+                claim.setChallengeDate(today);
+                claim.setQuestionId(dailyQ.getId());
+                claim.setSelectedOption(submitted);
+                claim.setAwardedXp(points);
+                claimRepository.saveAndFlush(claim);
+                inserted = 1;
+            }
+        } else {
+            inserted = claimRepository.insertIgnoreConflict(
+                    UUID.randomUUID(), userId, today, dailyQ.getId(), submitted, points);
+        }
+        if (inserted == 0) {
+            Map<String, Object> dup = new LinkedHashMap<>();
+            dup.put("alreadyAwarded", true);
+            dup.put("awardedXp", 0);
+            dup.put("totalXp", currentXp);
+            dup.put("correct", serverCorrect);
+            dup.put("correctOption", dailyQ.getCorrectOption());
+            dup.put("explanation", dailyQ.getModelAnswer());
+            dup.put("message", "Daily PYQ challenge already recorded for today");
+            return dup;
         }
 
-        int points = req.isCorrect() ? 50 : 25;
         awardXp(userId, LearnXpLog.ActivityType.DAILY_PYQ, points);
+        LearnUser updated = userRepository.findById(userId).orElse(user);
+        int updatedXp = updated.getTotalXp() != null ? updated.getTotalXp() : (currentXp + points);
 
-        int updatedXp = user.getTotalXp() != null ? user.getTotalXp() : (currentXp + points);
-
-        return Map.of(
-                "alreadyAwarded", false,
-                "awardedXp", points,
-                "totalXp", updatedXp,
-                "message", "Daily PYQ challenge XP awarded successfully"
-        );
+        Map<String, Object> ok = new LinkedHashMap<>();
+        ok.put("alreadyAwarded", false);
+        ok.put("awardedXp", points);
+        ok.put("totalXp", updatedXp);
+        ok.put("correct", serverCorrect);
+        ok.put("correctOption", dailyQ.getCorrectOption());
+        ok.put("explanation", dailyQ.getModelAnswer());
+        ok.put("message", "Daily PYQ challenge XP awarded successfully");
+        return ok;
     }
 
     @Transactional
