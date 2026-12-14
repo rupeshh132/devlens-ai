@@ -2,6 +2,7 @@ package com.devlens.learn.service;
 
 import com.devlens.api.config.CacheConfig;
 import com.devlens.api.config.EvictLearnPyqCache;
+import com.devlens.api.exception.ResourceNotFoundException;
 import com.devlens.api.service.storage.StorageService;
 import com.devlens.learn.dto.CreatePyqPaperRequest;
 import com.devlens.learn.dto.PyqPaperView;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.event.EventListener;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,7 +32,9 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -87,12 +91,72 @@ public class LearnPyqService {
 
     @Transactional(readOnly = true)
     public List<PyqPaperView> getPaperViews(String targetClass, String subject, Integer year, ViewerAccess access) {
+        return getPaperViews(targetClass, subject, year, null, access);
+    }
+
+    /**
+     * Returns PYQ paper views filtered by optional metadata-only search (title, subject, targetClass, paperCode, year).
+     */
+    @Transactional(readOnly = true)
+    public List<PyqPaperView> getPaperViews(String targetClass, String subject, Integer year, String search, ViewerAccess access) {
         List<LearnPyqPaper> papers = getPapers(targetClass, subject, year);
+        String needle = null;
+        if (search != null && !search.trim().isEmpty()) {
+            String trimmed = search.trim();
+            if (trimmed.length() > 100) {
+                trimmed = trimmed.substring(0, 100);
+            }
+            needle = trimmed.toLowerCase(Locale.ROOT);
+        }
         List<PyqPaperView> views = new java.util.ArrayList<>(papers.size());
         for (LearnPyqPaper p : papers) {
+            if (needle != null && !matchesPaperMetadata(p, needle)) {
+                continue;
+            }
             views.add(toPaperView(p, access));
         }
         return views;
+    }
+
+    private boolean matchesPaperMetadata(LearnPyqPaper p, String needle) {
+        return containsIgnoreCase(p.getTitle(), needle)
+                || containsIgnoreCase(p.getSubject(), needle)
+                || containsIgnoreCase(p.getTargetClass(), needle)
+                || containsIgnoreCase(p.getPaperCode(), needle)
+                || (p.getYear() != null && String.valueOf(p.getYear()).contains(needle));
+    }
+
+    private static boolean containsIgnoreCase(String value, String needle) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(needle);
+    }
+
+    /**
+     * Checks a user's selected option against a PYQ question on the server, enforcing Pro entitlement for paid papers.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> checkPyqQuestionAnswer(UUID questionId, String selectedOption, ViewerAccess access) {
+        if (selectedOption == null || selectedOption.trim().isEmpty()) {
+            throw new IllegalArgumentException("selectedOption is required");
+        }
+        LearnPyqQuestion q = questionRepository.findById(questionId)
+                .orElseThrow(() -> new ResourceNotFoundException("PYQ question not found: " + questionId));
+        LearnPyqPaper paper = paperRepository.findById(q.getPaperId())
+                .orElseThrow(() -> new ResourceNotFoundException("Question paper not found with ID: " + q.getPaperId()));
+        if (!paper.isFree() && access == ViewerAccess.UNENTITLED) {
+            throw new AccessDeniedException("Pro subscription required to check this question");
+        }
+        String expected = q.getCorrectOption() != null ? q.getCorrectOption().trim() : "";
+        String submitted = selectedOption.trim();
+        boolean isCorrect = !expected.isEmpty() && expected.equalsIgnoreCase(submitted);
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("questionId", q.getId());
+        res.put("correct", isCorrect);
+        res.put("correctOption", q.getCorrectOption());
+        res.put("modelAnswer", q.getModelAnswer());
+        res.put("stepMarking", q.getStepMarkingJson());
+        res.put("examinerTip", q.getExaminerTip());
+        res.put("commonPitfall", q.getCommonPitfall());
+        return res;
     }
 
     @Transactional(readOnly = true)

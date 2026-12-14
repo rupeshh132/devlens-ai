@@ -27,10 +27,11 @@ public class LearnPyqController {
             @RequestParam(required = false) String targetClass,
             @RequestParam(required = false) String subject,
             @RequestParam(required = false) Integer year,
+            @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
         var access = entitlementService.resolveAccess(authentication);
-        List<PyqPaperView> all = pyqService.getPaperViews(targetClass, subject, year, access);
+        List<PyqPaperView> all = pyqService.getPaperViews(targetClass, subject, year, search, access);
         int safeSize = Math.max(1, Math.min(50, size));
         int safePage = Math.max(0, page);
         int from = Math.min(safePage * safeSize, all.size());
@@ -38,6 +39,18 @@ public class LearnPyqController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore().cachePrivate())
                 .body(all.subList(from, to));
+    }
+
+    @PostMapping("/questions/{questionId}/check")
+    public ResponseEntity<?> checkPyqQuestionAnswer(
+            Authentication authentication,
+            @PathVariable UUID questionId,
+            @RequestBody(required = false) Map<String, String> body) {
+        var access = entitlementService.resolveAccess(authentication);
+        String selectedOption = body != null ? body.get("selectedOption") : null;
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore().cachePrivate())
+                .body(pyqService.checkPyqQuestionAnswer(questionId, selectedOption, access));
     }
 
     @GetMapping("/{id}")
