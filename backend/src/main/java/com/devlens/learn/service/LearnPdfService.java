@@ -1,5 +1,6 @@
 package com.devlens.learn.service;
 
+import com.devlens.api.exception.ResourceNotFoundException;
 import com.devlens.learn.entity.LearnMockTest;
 import com.devlens.learn.entity.LearnQuestion;
 import com.devlens.learn.entity.LearnTestQuestion;
@@ -615,10 +616,10 @@ public class LearnPdfService {
 
     public byte[] generateWatermarkedMockTestPdf(UUID mockTestId, UUID userId) {
         LearnMockTest mockTest = mockTestRepository.findById(mockTestId)
-                .orElseThrow(() -> new RuntimeException("Mock test not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Mock test not found"));
 
         LearnUser user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         List<LearnTestQuestion> testQuestions = testQuestionRepository.findByMockTestIdOrderByOrderIndexAsc(mockTestId);
         List<UUID> questionIds = testQuestions.stream().map(LearnTestQuestion::getQuestionId).collect(Collectors.toList());

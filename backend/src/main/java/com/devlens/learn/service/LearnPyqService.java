@@ -75,7 +75,7 @@ public class LearnPyqService {
     @Transactional(readOnly = true)
     public LearnPyqPaper getPaperById(UUID id) {
         return paperRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Question paper not found with ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Question paper not found with ID: " + id));
     }
 
     @Cacheable(cacheNames = CacheConfig.LEARN_PYQ_DETAIL, key = "#id", unless = "#result == null")
