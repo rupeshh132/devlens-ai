@@ -230,7 +230,8 @@ const router = createBrowserRouter([
   { path: '/learn/test/:testId', element: <LearnSuspenseWrapper fullscreen><ActiveTestPage /></LearnSuspenseWrapper> },
   { path: '/learn/login', element: <LearnSuspenseWrapper fullscreen><LearnLogin /></LearnSuspenseWrapper> },
   { path: '/learn/register', element: <LearnSuspenseWrapper fullscreen><LearnRegister /></LearnSuspenseWrapper> },
-  { path: '/learn/forgot-password', element: <LearnSuspenseWrapper fullscreen><LearnForgotPassword /></LearnSuspenseWrapper> }
+  { path: '/learn/forgot-password', element: <LearnSuspenseWrapper fullscreen><LearnForgotPassword /></LearnSuspenseWrapper> },
+  { path: '*', element: <SuspenseWrapper><NotFound /></SuspenseWrapper> }
 ]);
 
 export function AppRouter() {

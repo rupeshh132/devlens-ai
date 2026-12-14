@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Crown, X, Trophy, Zap, BrainCircuit, FileText, BookmarkCheck } from 'lucide-react';
@@ -22,11 +22,60 @@ const highlights = [
 
 export function PaywallModal({ isOpen, onClose, featureName, featureDescription }: PaywallModalProps) {
   const navigate = useNavigate();
+  const modalRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (isOpen && hasAuthToken()) {
       learnApi.post('/profile/paywall-hit').catch(() => {});
     }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const appRoot = document.getElementById('root');
+    appRoot?.setAttribute('inert', '');
+    appRoot?.setAttribute('aria-hidden', 'true');
+
+    const getFocusables = () =>
+      Array.from(
+        modalRef.current?.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        ) ?? []
+      );
+    getFocusables()[0]?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const list = getFocusables();
+      if (!list.length) return;
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      appRoot?.removeAttribute('inert');
+      appRoot?.removeAttribute('aria-hidden');
+      previousFocusRef.current?.focus();
+    };
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -40,12 +89,18 @@ export function PaywallModal({ isOpen, onClose, featureName, featureDescription 
       />
 
       {/* Modal */}
-      <div className="relative bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden z-10">
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="paywall-modal-title"
+        className="relative bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden z-10"
+      >
         {/* Header */}
         <div className="bg-[#16325C] px-6 pt-8 pb-12 text-white text-center relative">
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 text-white/80 hover:text-white transition-colors"
+            className="absolute top-4 right-4 min-w-[44px] min-h-[44px] flex items-center justify-center text-white/80 hover:text-white transition-colors"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -53,7 +108,7 @@ export function PaywallModal({ isOpen, onClose, featureName, featureDescription 
           <div className="w-14 h-14 bg-[#4A7B9D]/30 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-[#8DB4C9]/40">
             <Crown className="w-7 h-7 text-amber-300" />
           </div>
-          <h2 className="text-xl font-extrabold mb-1 text-white">Premium Feature</h2>
+          <h2 id="paywall-modal-title" className="text-xl font-extrabold mb-1 text-white">Premium Feature</h2>
           <p className="text-[#DCE9F1] text-sm font-semibold">{featureName}</p>
         </div>
 
