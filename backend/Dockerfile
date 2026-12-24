@@ -3,7 +3,7 @@ WORKDIR /app
 COPY pom.xml docker-settings.xml ./
 RUN mvn -s docker-settings.xml -Dmaven.artifact.threads=2 -Dmaven.wagon.http.retryHandler.count=5 dependency:go-offline
 COPY src ./src
-RUN mvn -s docker-settings.xml -o package -DskipTests
+RUN mvn -s docker-settings.xml -Dmaven.artifact.threads=2 -Dmaven.wagon.http.retryHandler.count=5 package -DskipTests
 RUN java -Djarmode=tools -jar target/*.jar extract --destination extracted && mv extracted/*.jar extracted/app.jar
 
 FROM eclipse-temurin:21-jre-alpine
