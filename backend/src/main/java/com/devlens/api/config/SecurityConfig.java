@@ -73,6 +73,7 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/v1/auth/**", "/api/v1/learn/auth/**", "/api/v1/learn/content/**", "/api/v1/learn/pyq/**", "/api/v1/certificates/verify/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/actuator/health", "/actuator/info", "/api/v1/webhooks/**").permitAll()
+                .requestMatchers("/api/v1/users/me").hasAnyRole("USER", "ADMIN")
                 .requestMatchers("/api/v1/learn/admin/**", "/api/v1/admin/**", "/api/v1/users/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/learn/**").hasAnyRole("LEARN_USER", "ADMIN")
                 .requestMatchers(
