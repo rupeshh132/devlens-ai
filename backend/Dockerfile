@@ -1,10 +1,10 @@
 FROM eclipse-temurin:21-jdk-alpine AS build
 WORKDIR /app
 COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
-RUN ./mvnw dependency:go-offline
+COPY mvnw pom.xml docker-settings.xml ./
+RUN ./mvnw -s docker-settings.xml -Dmaven.artifact.threads=2 -Dmaven.wagon.http.retryHandler.count=5 dependency:go-offline
 COPY src ./src
-RUN ./mvnw package -DskipTests
+RUN ./mvnw -s docker-settings.xml -o package -DskipTests
 RUN java -Djarmode=tools -jar target/*.jar extract --destination extracted && mv extracted/*.jar extracted/app.jar
 
 FROM eclipse-temurin:21-jre-alpine
