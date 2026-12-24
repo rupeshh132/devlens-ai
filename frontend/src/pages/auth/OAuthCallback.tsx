@@ -28,7 +28,17 @@ export function OAuthCallback() {
 
     if (errorParam) {
       setIsLoading(false);
-      setError(`Authentication failed: ${errorParam}`);
+      if (errorParam === "access_denied") {
+        setError("You cancelled the sign-in request. You can try again whenever you're ready.");
+      } else if (
+        errorParam === "oauth_failed" ||
+        errorParam.includes("org.springframework") ||
+        errorParam.includes("[")
+      ) {
+        setError("We couldn't complete your sign-in with this provider right now. Please try again or sign in with Google / email.");
+      } else {
+        setError(errorParam);
+      }
       return;
     }
 
@@ -93,16 +103,19 @@ export function OAuthCallback() {
 
   return (
     <AuthLayout portal={portal}>
-      <div className="space-y-4 text-center">
-        <div className="flex justify-center">
-          <XCircle className="h-11 w-11 text-destructive" strokeWidth={1.5} />
+      <div className="space-y-5 text-center py-2">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 border border-rose-200/80 shadow-sm">
+          <XCircle className="h-7 w-7 text-brand-coral" strokeWidth={1.75} />
         </div>
-        <div>
-          <h1 className="text-2xl font-bold text-[#16325C] tracking-tight mb-1">
-            Authentication Failed
+        <div className="space-y-2">
+          <span className="inline-flex items-center rounded-full bg-rose-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-rose-700 border border-rose-200/70">
+            Sign-In Interrupted
+          </span>
+          <h1 className="text-2xl font-bold text-[#16325C] tracking-tight">
+            Couldn&apos;t Complete Sign-In
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600">
-            {error || "An unexpected error occurred during authentication."}
+          <p className="text-sm text-slate-600 leading-relaxed max-w-sm mx-auto">
+            {error || "Something went wrong while connecting your account. Please try again."}
           </p>
         </div>
 
@@ -110,7 +123,7 @@ export function OAuthCallback() {
           onClick={() => navigate(portal === "student" ? "/learn/login" : "/login")}
           className="w-full h-11 rounded-full font-bold text-sm bg-brand-coral hover:bg-[#e55d4b] text-white shadow-[0_8px_20px_rgba(240,110,93,0.28)] cursor-pointer transition-all"
         >
-          {portal === "student" ? "Back to Student Login" : "Back to Developer Login"}
+          {portal === "student" ? "Try Again — Student Login" : "Try Again — Developer Login"}
         </Button>
 
         <p className="text-center text-xs text-slate-500 pt-1">

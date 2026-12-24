@@ -113,13 +113,12 @@ public class SecurityConfig {
                     String portal = OAuthPortalContextFilter.readPortal(request);
                     OAuthPortalContextFilter.clearCookies(response);
                     cookieAuthorizationRequestRepository.clearAuthorizationRequestCookie(request, response);
-                    String errorMessage = exception != null && exception.getLocalizedMessage() != null
-                            ? exception.getLocalizedMessage()
-                            : "OAuth authentication failed";
+                    String rawMsg = exception != null && exception.getMessage() != null ? exception.getMessage() : "";
+                    String errorCode = rawMsg.contains("access_denied") ? "access_denied" : "oauth_failed";
                     String failureUrl = org.springframework.web.util.UriComponentsBuilder
                             .fromUriString(oAuthProperties.getRedirectUri())
                             .queryParam("portal", portal)
-                            .queryParam("error", errorMessage)
+                            .queryParam("error", errorCode)
                             .encode()
                             .build()
                             .toUriString();
