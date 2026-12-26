@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { SocialAuthButtons } from '@/features/auth/components/SocialAuthButtons';
+import { TurnstileWidget, isTurnstileConfigured } from '@/components/security/TurnstileWidget';
 import {
   learnApi,
   clearAllAuthSessionStorage,
@@ -30,6 +31,8 @@ export function LearnLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   useEffect(() => {
     document.title = 'Sign In | PrepLens Learn';
@@ -44,10 +47,19 @@ export function LearnLogin() {
       return;
     }
 
+    if (isTurnstileConfigured && !turnstileToken) {
+      setError('Please complete the security verification check.');
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const response = await learnApi.post('/auth/login', { email: cleanEmail, password });
+      const response = await learnApi.post(
+        '/auth/login',
+        { email: cleanEmail, password },
+        { headers: turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : undefined }
+      );
       const { token, examGoal, fullName, email: userEmail } = response.data;
 
       clearAllAuthSessionStorage();
@@ -75,6 +87,7 @@ export function LearnLogin() {
 
       navigate('/learn/plan', { replace: true });
     } catch (err: any) {
+      setTurnstileReset((k) => k + 1);
       const msg =
         typeof err.response?.data === 'string'
           ? err.response.data
@@ -178,6 +191,8 @@ export function LearnLogin() {
             />
             <span className="text-xs font-medium text-slate-600">Remember my email on this device</span>
           </label>
+
+          <TurnstileWidget onTokenChange={setTurnstileToken} resetTrigger={turnstileReset} />
 
           <button
             type="submit"

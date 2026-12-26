@@ -14,6 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import { PasswordInput } from "@/components/ui/password-input";
 import { AuthLayout } from "@/layouts/AuthLayout";
+import { TurnstileWidget, isTurnstileConfigured } from "@/components/security/TurnstileWidget";
 
 const REMEMBERED_EMAIL_KEY = "preplens_remembered_dev_email";
 
@@ -39,6 +40,8 @@ export function Login() {
   const location = useLocation();
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const initialEmail = readRememberedEmail();
 
@@ -60,11 +63,19 @@ export function Login() {
   const rememberMe = watch("rememberMe");
 
   const onSubmit = async (data: LoginFormValues) => {
+    if (isTurnstileConfigured && !turnstileToken) {
+      setError("Please complete the security verification check.");
+      return;
+    }
     setError("");
     setIsLoading(true);
     try {
       const cleanEmail = data.email.trim();
-      await login({ email: cleanEmail, password: data.password });
+      await login({
+        email: cleanEmail,
+        password: data.password,
+        turnstileToken: turnstileToken || undefined,
+      });
 
       try {
         if (data.rememberMe) {
@@ -82,6 +93,7 @@ export function Login() {
         : "/dashboard";
       navigate(from, { replace: true });
     } catch (err: unknown) {
+      setTurnstileReset((k) => k + 1);
       const e = err as {
         isAxiosError?: boolean;
         response?: { data?: { message?: string }; status?: number };
@@ -218,6 +230,8 @@ export function Login() {
               Remember my email on this device
             </Label>
           </div>
+
+          <TurnstileWidget onTokenChange={setTurnstileToken} resetTrigger={turnstileReset} />
 
           <Button
             type="submit"

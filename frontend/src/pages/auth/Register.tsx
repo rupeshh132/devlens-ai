@@ -15,6 +15,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { PasswordInput } from "@/components/ui/password-input";
 import { AuthLayout } from "@/layouts/AuthLayout";
 import { api } from "@/lib/api";
+import { TurnstileWidget, isTurnstileConfigured } from "@/components/security/TurnstileWidget";
 
 const registerSchema = z
   .object({
@@ -48,6 +49,8 @@ export function Register() {
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [passwordStrength, setPasswordStrength] = useState(0);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const {
     register,
@@ -88,12 +91,20 @@ export function Register() {
   const handleSendOtp = async () => {
     const isEmailValid = await trigger("email");
     if (!isEmailValid) return;
+    if (isTurnstileConfigured && !turnstileToken) {
+      setError("Please complete the security verification check before requesting OTP.");
+      return;
+    }
 
     setError("");
     setIsSendingOtp(true);
     try {
       const cleanEmail = emailValue.trim();
-      const res = await api.post("/auth/request-otp", { email: cleanEmail });
+      const res = await api.post(
+        "/auth/request-otp",
+        { email: cleanEmail },
+        { headers: turnstileToken ? { "X-Turnstile-Token": turnstileToken } : undefined }
+      );
       setOtpSent(true);
       const devOtp = res.data?.data?.otp || res.data?.otp;
       if (devOtp) {
@@ -103,12 +114,17 @@ export function Register() {
       setError(err.response?.data?.message || "Failed to send OTP. Please try again.");
     } finally {
       setIsSendingOtp(false);
+      setTurnstileReset((k) => k + 1);
     }
   };
 
   const onSubmit = async (data: RegisterFormValues) => {
     if (!otpSent && !data.otp) {
       setError("Please click 'Send OTP' next to your email first.");
+      return;
+    }
+    if (isTurnstileConfigured && !turnstileToken) {
+      setError("Please complete the security verification check.");
       return;
     }
     setError("");
@@ -119,9 +135,11 @@ export function Register() {
         email: data.email.trim(),
         password: data.password,
         otp: data.otp.trim(),
+        turnstileToken: turnstileToken || undefined,
       });
       navigate("/dashboard");
     } catch (err: unknown) {
+      setTurnstileReset((k) => k + 1);
       const e = err as {
         isAxiosError?: boolean;
         response?: { data?: { message?: string }; status?: number };
@@ -350,6 +368,8 @@ export function Register() {
               )}
             </div>
           </div>
+
+          <TurnstileWidget onTokenChange={setTurnstileToken} resetTrigger={turnstileReset} />
 
           <Button
             type="submit"

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, Check, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { SocialAuthButtons } from '@/features/auth/components/SocialAuthButtons';
+import { TurnstileWidget, isTurnstileConfigured } from '@/components/security/TurnstileWidget';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,6 +59,8 @@ export function LearnRegister() {
   const [sendingOtp, setSendingOtp] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [countdown, setCountdown] = useState(0);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   useEffect(() => {
     document.title = 'Create Account | PrepLens Learn';
@@ -78,12 +81,20 @@ export function LearnRegister() {
       return;
     }
     if (countdown > 0) return;
+    if (isTurnstileConfigured && !turnstileToken) {
+      setError('Please complete the security verification check before requesting OTP.');
+      return;
+    }
 
     setError('');
     setSuccessMsg('');
     setSendingOtp(true);
     try {
-      const res = await learnApi.post('/auth/request-otp', { email: cleanEmail });
+      const res = await learnApi.post(
+        '/auth/request-otp',
+        { email: cleanEmail },
+        { headers: turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : undefined }
+      );
       setOtpSent(true);
       setCountdown(60);
       const devOtp = res.data?.data?.otp || res.data?.otp;
@@ -102,6 +113,7 @@ export function LearnRegister() {
       setError(msg);
     } finally {
       setSendingOtp(false);
+      setTurnstileReset((k) => k + 1);
     }
   };
 
@@ -109,6 +121,10 @@ export function LearnRegister() {
     e.preventDefault();
     if (!otpSent) {
       setError('Please verify your email with OTP first.');
+      return;
+    }
+    if (isTurnstileConfigured && !turnstileToken) {
+      setError('Please complete the security verification check.');
       return;
     }
     if (formData.phone && formData.phone.length !== 10) {
@@ -125,12 +141,16 @@ export function LearnRegister() {
     setLoading(true);
 
     try {
-      const response = await learnApi.post('/auth/register', {
-        ...formData,
-        fullName: formData.fullName.trim(),
-        email: cleanEmail,
-        otp: formData.otp.trim(),
-      });
+      const response = await learnApi.post(
+        '/auth/register',
+        {
+          ...formData,
+          fullName: formData.fullName.trim(),
+          email: cleanEmail,
+          otp: formData.otp.trim(),
+        },
+        { headers: turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : undefined }
+      );
       const { token, examGoal, fullName, email: userEmail } = response.data;
 
       clearAllAuthSessionStorage();
@@ -148,6 +168,7 @@ export function LearnRegister() {
 
       navigate('/learn/plan', { replace: true });
     } catch (err: any) {
+      setTurnstileReset((k) => k + 1);
       const msg =
         typeof err.response?.data === 'string'
           ? err.response.data
@@ -399,6 +420,8 @@ export function LearnRegister() {
               className="uppercase font-mono appearance-none block w-full h-9 px-3 bg-white text-[#16325C] border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#16325C]/20 focus:border-[#16325C]"
             />
           </div>
+
+          <TurnstileWidget onTokenChange={setTurnstileToken} resetTrigger={turnstileReset} />
 
           <button
             type="submit"

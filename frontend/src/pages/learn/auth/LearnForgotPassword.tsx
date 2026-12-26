@@ -5,6 +5,7 @@ import { AuthLayout } from '@/layouts/AuthLayout';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { learnApi } from '@/lib/learn-api';
+import { TurnstileWidget, isTurnstileConfigured } from '@/components/security/TurnstileWidget';
 
 export function LearnForgotPassword() {
   const navigate = useNavigate();
@@ -20,6 +21,8 @@ export function LearnForgotPassword() {
   const [error, setError] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
   const [isDone, setIsDone] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   useEffect(() => {
     document.title = 'Forgot Password | PrepLens Learn';
@@ -39,11 +42,20 @@ export function LearnForgotPassword() {
       return;
     }
 
+    if (isTurnstileConfigured && !turnstileToken) {
+      setError('Please complete the security verification check.');
+      return;
+    }
+
     setError('');
     setInfoMsg('');
     setLoading(true);
     try {
-      const res = await learnApi.post('/auth/forgot-password', { email: cleanEmail });
+      const res = await learnApi.post(
+        '/auth/forgot-password',
+        { email: cleanEmail },
+        { headers: turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : undefined }
+      );
       setOtp('');
       setInfoMsg(
         res.data?.message || 'If a student account exists with that email, a 6-digit reset OTP has been sent.'
@@ -51,6 +63,7 @@ export function LearnForgotPassword() {
       setStep('reset');
       setCountdown(60);
     } catch (err: any) {
+      setTurnstileReset((k) => k + 1);
       setError(
         err.response?.data?.message ||
           err.response?.data?.error ||
@@ -90,6 +103,7 @@ export function LearnForgotPassword() {
       setIsDone(true);
       window.setTimeout(() => navigate('/learn/login', { replace: true }), 1800);
     } catch (err: any) {
+      setTurnstileReset((k) => k + 1);
       setError(
         err.response?.data?.message ||
           err.response?.data?.error ||
@@ -157,6 +171,8 @@ export function LearnForgotPassword() {
                     className="appearance-none block w-full h-10 px-3.5 bg-white text-[#16325C] border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#16325C]/20 focus:border-[#16325C]"
                   />
                 </div>
+
+                <TurnstileWidget onTokenChange={setTurnstileToken} resetTrigger={turnstileReset} />
 
                 <Button
                   type="submit"

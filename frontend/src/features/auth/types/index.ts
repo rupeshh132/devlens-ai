@@ -29,6 +29,7 @@ export interface AuthContextType extends AuthState {
 export interface LoginCredentials {
   email: string;
   password?: string;
+  turnstileToken?: string;
 }
 
 export interface RegisterCredentials {
@@ -36,4 +37,5 @@ export interface RegisterCredentials {
   email: string;
   password?: string;
   otp: string;
+  turnstileToken?: string;
 }
