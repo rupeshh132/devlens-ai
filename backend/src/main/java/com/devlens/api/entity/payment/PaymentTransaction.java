@@ -23,8 +23,11 @@ public class PaymentTransaction {
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "course_id", nullable = false)
+    @JoinColumn(name = "course_id", nullable = true)
     private Course course;
+
+    @Column(name = "plan_type", length = 50)
+    private String planType;
 
     @Column(name = "razorpay_order_id", nullable = false)
     private String razorpayOrderId;

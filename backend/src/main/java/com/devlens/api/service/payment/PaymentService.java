@@ -96,6 +96,61 @@ public class PaymentService {
         return resp;
     }
 
+    public static final int DEV_PRO_MONTHLY_PAISE = 39900; // ₹399/month
+    public static final int DEV_PRO_YEARLY_PAISE = 319900; // ₹3,199/year
+
+    /**
+     * Creates a server-priced Razorpay order for Developer Pro (monthly or yearly).
+     */
+    @Transactional
+    public Map<String, Object> createDevProOrderPayload(UUID userId, String billingCycle) throws RazorpayException {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if (user.getSubscriptionPlan() != null && user.getSubscriptionPlan().toUpperCase(Locale.ROOT).contains("PRO")) {
+            throw new IllegalStateException("Already subscribed to Dev Pro");
+        }
+
+        boolean isYearly = "yearly".equalsIgnoreCase(billingCycle != null ? billingCycle.trim() : "");
+        int amountPaise = isYearly ? DEV_PRO_YEARLY_PAISE : DEV_PRO_MONTHLY_PAISE;
+        String planType = isYearly ? "DEV_PRO_YEARLY" : "DEV_PRO_MONTHLY";
+
+        String razorpayOrderId;
+        if (isDevMockCheckoutEnabled()) {
+            razorpayOrderId = "order_mock_devpro_" + UUID.randomUUID().toString().substring(0, 8);
+        } else if (isUnconfiguredKey(razorpayKeyId) || isUnconfiguredKey(razorpayKeySecret)) {
+            throw new IllegalStateException("Payment gateway is not configured");
+        } else {
+            RazorpayClient razorpay = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
+            JSONObject orderRequest = new JSONObject();
+            orderRequest.put("amount", amountPaise);
+            orderRequest.put("currency", "INR");
+            orderRequest.put("receipt", "devpro_" + userId.toString().substring(0, 8) + "_" + System.currentTimeMillis());
+            Order order = razorpay.orders.create(orderRequest);
+            razorpayOrderId = order.get("id");
+        }
+
+        PaymentTransaction tx = new PaymentTransaction();
+        tx.setUser(user);
+        tx.setCourse(null);
+        tx.setPlanType(planType);
+        tx.setRazorpayOrderId(razorpayOrderId);
+        tx.setAmount(amountPaise);
+        tx.setStatus(PaymentTransactionStatus.PENDING);
+        paymentTransactionRepository.save(tx);
+
+        boolean demoMode = razorpayOrderId.startsWith("order_mock_");
+        Map<String, Object> resp = new HashMap<>();
+        resp.put("orderId", razorpayOrderId);
+        resp.put("mode", demoMode ? "demo" : "razorpay");
+        resp.put("amount", amountPaise);
+        resp.put("currency", "INR");
+        resp.put("planType", planType);
+        if (!demoMode && !isUnconfiguredKey(razorpayKeyId)) {
+            resp.put("keyId", razorpayKeyId);
+        }
+        return resp;
+    }
+
     @Transactional
     public String createOrder(UUID userId, UUID courseId) throws RazorpayException {
         User user = userRepository.findById(userId)
@@ -171,19 +226,7 @@ public class PaymentService {
                 if (tx.getStatus() == PaymentTransactionStatus.SUCCESS) {
                     return true; // Idempotency check: Already processed
                 }
-                
-                tx.setRazorpayPaymentId(razorpayPaymentId);
-                tx.setRazorpaySignature(razorpaySignature);
-                tx.setStatus(PaymentTransactionStatus.SUCCESS);
-                paymentTransactionRepository.save(tx);
-
-                if (enrollmentRepository.findByUserIdAndCourseId(tx.getUser().getId(), tx.getCourse().getId()).isEmpty()) {
-                    Enrollment enrollment = new Enrollment();
-                    enrollment.setUser(tx.getUser());
-                    enrollment.setCourse(tx.getCourse());
-                    enrollment.setStatus(EnrollmentStatus.ACTIVE);
-                    enrollmentRepository.save(enrollment);
-                }
+                activateTransaction(tx, razorpayPaymentId, razorpaySignature);
                 return true;
             } else {
                 return false;
@@ -229,19 +272,7 @@ public class PaymentService {
                                 orderId, paymentId, tx.getAmount(), capturedAmountPaise, currency);
                         return;
                     }
-                    tx.setRazorpayPaymentId(paymentId);
-                    tx.setStatus(PaymentTransactionStatus.SUCCESS);
-                    paymentTransactionRepository.save(tx);
-
-                    // Ensure user is enrolled
-                    if (enrollmentRepository.findByUserIdAndCourseId(tx.getUser().getId(), tx.getCourse().getId()).isEmpty()) {
-                        Enrollment enrollment = new Enrollment();
-                        enrollment.setUser(tx.getUser());
-                        enrollment.setCourse(tx.getCourse());
-                        enrollment.setStatus(EnrollmentStatus.ACTIVE);
-                        enrollmentRepository.save(enrollment);
-                        log.info("Enrolled LMS user {} into course {} via Webhook", tx.getUser().getEmail(), tx.getCourse().getTitle());
-                    }
+                    activateTransaction(tx, paymentId, null);
                     return;
                 }
 
@@ -274,6 +305,30 @@ public class PaymentService {
         } catch (Exception e) {
             log.error("Error processing webhook payload", e);
             throw new RuntimeException("Error processing webhook", e);
+        }
+    }
+
+    private void activateTransaction(PaymentTransaction tx, String paymentId, String signature) {
+        tx.setRazorpayPaymentId(paymentId);
+        if (signature != null) {
+            tx.setRazorpaySignature(signature);
+        }
+        tx.setStatus(PaymentTransactionStatus.SUCCESS);
+        paymentTransactionRepository.save(tx);
+
+        if (tx.getCourse() != null) {
+            if (enrollmentRepository.findByUserIdAndCourseId(tx.getUser().getId(), tx.getCourse().getId()).isEmpty()) {
+                Enrollment enrollment = new Enrollment();
+                enrollment.setUser(tx.getUser());
+                enrollment.setCourse(tx.getCourse());
+                enrollment.setStatus(EnrollmentStatus.ACTIVE);
+                enrollmentRepository.save(enrollment);
+            }
+        } else if (tx.getPlanType() != null && tx.getPlanType().startsWith("DEV_PRO")) {
+            User user = tx.getUser();
+            user.setSubscriptionPlan("PRO");
+            userRepository.save(user);
+            log.info("Activated Dev Pro ({}) for user {}", tx.getPlanType(), user.getEmail());
         }
     }
 }

@@ -48,6 +48,32 @@ public class PaymentController {
         }
     }
 
+    @PostMapping("/dev-pro/create-order")
+    public ResponseEntity<Map<String, Object>> createDevProOrder(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @RequestBody(required = false) Map<String, String> body) {
+        try {
+            String billingCycle = body != null ? body.get("billingCycle") : "monthly";
+            Map<String, Object> payload = paymentService.createDevProOrderPayload(userPrincipal.getId(), billingCycle);
+            return ResponseEntity.ok(payload);
+        } catch (RazorpayException e) {
+            log.error("Payment gateway error creating Dev Pro order for user {}", userPrincipal.getId(), e);
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Collections.singletonMap("error", "Payment gateway temporarily unavailable."));
+        } catch (IllegalStateException e) {
+            String msg = e.getMessage() != null ? e.getMessage() : "";
+            if (msg.contains("Already subscribed")) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Collections.singletonMap("error", "Your Dev Pro plan is already active."));
+            }
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Collections.singletonMap("error", "Payment service is currently unavailable."));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Collections.singletonMap("error", "Invalid billing cycle or user request."));
+        }
+    }
+
     @PostMapping("/verify")
     public ResponseEntity<Map<String, String>> verifyPayment(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
