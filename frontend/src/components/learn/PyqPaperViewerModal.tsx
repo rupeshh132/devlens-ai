@@ -678,7 +678,7 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
             {viewMode === 'INTERACTIVE' && (
               <div className="hidden print:flex items-center justify-between px-4 py-3 mb-4 rounded-xl bg-[#0F2454] text-white">
                 <div className="flex items-center gap-3">
-                  <img src="/images/preplens_round_logo.png" alt="PrepLens Logo" className="w-11 h-11 object-contain" />
+                  <img src="/images/preplens_round_logo.png" alt="PrepLens Logo" loading="lazy" decoding="async" className="w-11 h-11 object-contain" />
                   <div>
                     <div className="text-base font-black tracking-tight text-white">{paper.title}</div>
                     <div className="text-[11px] text-blue-100 font-semibold">
@@ -698,6 +698,8 @@ export const PyqPaperViewerModal: React.FC<PyqPaperViewerModalProps> = ({ paper,
               <img 
                 src="/images/preplens_round_logo.png" 
                 alt="" 
+                loading="lazy"
+                decoding="async"
                 className="w-[240px] h-[240px] sm:w-[480px] sm:h-[480px] object-contain select-none"
               />
             </div>

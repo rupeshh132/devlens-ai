@@ -288,7 +288,7 @@ export function PersonalLockerPage() {
       </div>
       <div className="hidden print:flex items-center justify-between px-4 py-3 mb-4 rounded-xl bg-[#0F2454] text-white">
         <div className="flex items-center gap-3">
-          <img src="/images/preplens_round_logo.png" alt="PrepLens Logo" className="w-11 h-11 object-contain" />
+          <img src="/images/preplens_round_logo.png" alt="PrepLens Logo" loading="lazy" decoding="async" className="w-11 h-11 object-contain" />
           <div>
             <h1 className="text-lg font-black tracking-tight text-white">PrepLens Personal Exam Revision Binder</h1>
             <p className="text-[11px] text-blue-100 font-semibold">
