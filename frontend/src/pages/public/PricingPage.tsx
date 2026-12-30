@@ -21,15 +21,15 @@ type PricingWing = "learn" | "developer";
 const LEARN_ANNUAL_PLANS = [
   {
     id: "class9-10",
-    label: "Class 9 & 10",
+    label: "Class 9 / 10",
     tag: "Boards Prep",
     annualPrice: "₹999",
     mrp: "₹1,788",
     validity: "Valid till May 2027",
-    description: "Complete CBSE Class 9 & 10 mastery for top Board percentages.",
+    description: "Complete CBSE Class 9 / 10 mastery for top Board percentages.",
     features: [
       "100% CBSE Science, Maths, SST & English Syllabus",
-      "Full Class 9 & 10 Smart PYQ Archive + Step Marking",
+      "Full Class 9 / 10 Smart PYQ Archive + Step Marking",
       "100 AI Doubt Solver Questions / Day (vs 5 Free)",
       "Formula Cheat Sheets, NCERT Traps & Master Notes PDFs",
       "Unlimited Mock Tests, Custom Drills & Weakness Heatmap",
@@ -38,15 +38,15 @@ const LEARN_ANNUAL_PLANS = [
   },
   {
     id: "class11-12",
-    label: "Class 11 & 12",
+    label: "Class 11 / 12",
     tag: "Senior Boards",
     annualPrice: "₹1,299",
     mrp: "₹2,388",
     validity: "Valid till May 2027",
     description: "Deep PCM / PCB conceptual mastery, derivations & Board drills.",
     features: [
-      "100% Class 11 & 12 Physics, Chemistry, Maths & Biology",
-      "Full Class 11 & 12 Smart PYQ Vault + 80/20 Crash Mode",
+      "100% Class 11 / 12 Physics, Chemistry, Maths & Biology",
+      "Full Class 11 / 12 Smart PYQ Vault + 80/20 Crash Mode",
       "Derivations, Master Notes PDFs & Line-by-Line NCERT Traps",
       "100 AI Doubt Solver Questions / Day + AI Study Roadmap",
       "Unlimited Mocks, Custom Chapter Drills & Weakness Heatmap",

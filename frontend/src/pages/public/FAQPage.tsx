@@ -113,7 +113,7 @@ const FAQS: FaqEntry[] = [
     badge: "Pricing",
     question: "What are the current annual and monthly prices on PrepLens?",
     answer:
-      "Student Passes are billed once per academic cycle via Razorpay: Class 9 & 10 is ₹999 (valid till May 2027), Class 11 & 12 is ₹1,299 (valid till May 2027), and JEE / NEET / Competitive is ₹1,499 (valid till June 2027). Developer Career Tracks are ₹999 per track, and Dev Pro is ₹499/month or ₹3,999/year.",
+      "Student Passes are billed once per academic cycle via Razorpay: Class 9 / 10 is ₹999 (valid till May 2027), Class 11 / 12 is ₹1,299 (valid till May 2027), and JEE / NEET / Competitive is ₹1,499 (valid till June 2027). Developer Career Tracks are ₹999 per track, and Dev Pro is ₹399/month or ₹3,199/year.",
   },
   {
     category: "billing",
