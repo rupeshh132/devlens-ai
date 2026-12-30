@@ -1,21 +1,12 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
-  Atom,
   Award,
-  BookmarkCheck,
-  BookOpen,
   Check,
-  Clock,
   Code2,
   Cpu,
-  FileText,
-  GitBranch,
   GraduationCap,
-  Layers,
   ShieldCheck,
-  Sparkles,
-  Stethoscope,
   Terminal,
   Trophy,
   X,
@@ -28,50 +19,46 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { PublicLayout } from "@/layouts/PublicLayout";
-import {
-  DeveloperSuitePreview,
-  StudentStudyOsPreview,
-} from "@/components/landing/LandingHeroVisuals";
 import { cn } from "@/lib/utils";
 
 type HomeWing = "student" | "dev";
 
 const ACADEMIC_TRACK_CHIPS = [
   { label: "Class 9", sub: "NCERT + PYQs", goal: "Class 9", badge: "Foundation" },
-  { label: "Class 10", sub: "105+ PYQs & Keys", goal: "Class 10", badge: "Boards" },
+  { label: "Class 10", sub: "Boards + Keys", goal: "Class 10", badge: "Boards" },
   { label: "Class 11", sub: "PCM / PCB Core", goal: "Class 11", badge: "Senior" },
-  { label: "Class 12", sub: "Boards + Formula Sync", goal: "Class 12", badge: "Boards" },
-  { label: "NEET UG", sub: "79-Ch NMC + Traps", goal: "NEET UG", badge: "Medical", icon: Stethoscope },
-  { label: "JEE Mains", sub: "NTA 75-Q CBT", goal: "JEE Mains", badge: "Engineering", icon: Atom },
-  { label: "JEE Advanced", sub: "Paper 1 & 2 MSQ", goal: "JEE Advanced", badge: "IIT", icon: Layers },
+  { label: "Class 12", sub: "Boards + Notes", goal: "Class 12", badge: "Boards" },
+  { label: "NEET UG", sub: "NCERT + PYQs", goal: "NEET UG", badge: "Medical" },
+  { label: "JEE Mains", sub: "Mock Tests + PYQs", goal: "JEE Mains", badge: "Engineering" },
+  { label: "JEE Advanced", sub: "Paper 1 & 2", goal: "JEE Advanced", badge: "IIT" },
 ];
 
 const DEVELOPER_PILLARS = [
   {
     title: "Full Stack & Web",
-    tracks: "4 Tracks · ₹999/track",
-    stack: "Java 21 Spring Boot, MERN, Next.js 15 SaaS & React Native",
+    tracks: "4 Tracks · ₹999",
+    stack: "Java Spring Boot, MERN, Next.js & React Native",
     icon: Code2,
     href: "/courses?category=" + encodeURIComponent("Full Stack & Web"),
   },
   {
-    title: "AI, Agents & Data",
-    tracks: "3 Tracks · ₹999/track",
-    stack: "RAG Pipelines, LangGraph & MCP Servers, SQL & BI",
+    title: "AI & Data Science",
+    tracks: "3 Tracks · ₹999",
+    stack: "RAG Apps, AI Agents, Python, SQL & Analytics",
     icon: Cpu,
     href: "/courses?category=" + encodeURIComponent("AI & Data"),
   },
   {
-    title: "DSA, System Design & Go",
-    tracks: "2 Tracks · ₹999/track",
-    stack: "LLD/HLD Interviews, Distributed Systems & Golang gRPC",
+    title: "DSA & System Design",
+    tracks: "2 Tracks · ₹999",
+    stack: "Interview Prep, System Design & Go Backend",
     icon: Terminal,
     href: "/courses?category=" + encodeURIComponent("DSA & Systems"),
   },
   {
     title: "Cloud, Security & QA",
-    tracks: "3 Tracks · ₹999/track",
-    stack: "DevOps K8s & AWS, OWASP Pentesting & Playwright SDET",
+    tracks: "3 Tracks · ₹999",
+    stack: "Docker, Kubernetes, AWS, Security & Testing",
     icon: ShieldCheck,
     href: "/courses?category=" + encodeURIComponent("Cloud, Security & QA"),
   },
@@ -79,24 +66,24 @@ const DEVELOPER_PILLARS = [
 
 const HOME_FAQS = [
   {
-    q: "Who is PrepLens built for — school/entrance students or developers?",
-    a: "PrepLens runs two completely separate, distraction-free portals under one brand: PrepLens Learn (/learn/syllabus) for Class 9–12, NEET UG, and JEE aspirants, and the Developer Suite (/dashboard & /courses) for engineers doing GitHub repo audits, ATS resume matching, and 12 Career Tracks.",
+    q: "Who is PrepLens made for?",
+    a: "PrepLens has two separate spaces: one for Class 9–12, NEET & JEE students, and another for software developers preparing for tech jobs.",
   },
   {
-    q: "How does PrepLens help students stop wasting hours on YouTube and Telegram?",
-    a: "Instead of switching between YouTube shorts, ad-heavy PDF sites, and static timetables, PrepLens combines structured lectures, sanitized Smart PYQs with CBSE step-marking schemes, a built-in Focus Timer, Mistake Locker drills, Weakness Heatmaps, and a Self-Healing Study Plan inside one focused workspace.",
+    q: "Can students use PrepLens for free?",
+    a: "Yes. You can browse chapters and solve sample past papers right away without paying. Free accounts also include daily practice questions and 2 free mock tests.",
   },
   {
-    q: "Can students browse Syllabus and Smart PYQs without paying or logging in?",
-    a: "Yes. Guests can open /learn/syllabus and /learn/pyq right away to browse chapters and try Smart PYQs. Free accounts include 5 daily AI doubts, first 2 topics per chapter, sample PYQs, 2 free mock tests, and daily Mistake Locker recovery drills.",
+    q: "How does it help students focus better?",
+    a: "Everything you need — clean NCERT notes, past papers with step-by-step answers, a built-in focus timer, and a mistake tracker — stays in one ad-free place.",
   },
   {
-    q: "How does PrepLens keep developer GitHub repositories private?",
-    a: "GitHub analysis inspects code structure, modularity, and security patterns transiently in-memory over OAuth. PrepLens never permanently stores your proprietary source code or uses it to train external models.",
+    q: "Is my GitHub code safe during developer audits?",
+    a: "Yes. We only read your repository structure in memory to generate your review. Your source code is never saved on our servers.",
   },
   {
-    q: "How do Developer Virtual Internship Certificates (₹999/track) get verified?",
-    a: "After completing your chosen Career Track modules in Focus Mode, push your final capstone repository to GitHub. Human admins review your repo within 48 hours—approved submissions receive a unique verification URL on /verify/:id, and rejected submissions include actionable feedback with unlimited free retries.",
+    q: "How do developer certificates work?",
+    a: "Complete any career track (₹999), submit your final GitHub project, and our engineers review it within 48 hours to issue a verified certificate link.",
   },
 ];
 
@@ -122,26 +109,15 @@ export function LandingPage() {
 
   return (
     <PublicLayout>
-      {/* 1. Open-Canvas Dual-Wing Hero (Flush to Navbar Container, Zero Box-in-Box Clutter) */}
-      <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top_right,_#E1EEF7_0%,_#FBF9F5_55%,_#FFFFFF_100%)] py-6 sm:py-8 lg:pt-10 lg:pb-11">
-        {/* Subtle Architectural Blueprint Grid */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.35]"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, rgba(22,50,92,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(22,50,92,0.04) 1px, transparent 1px)",
-            backgroundSize: "40px 40px",
-          }}
-        />
-
-        <div className="relative w-full px-3 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
-            {/* Left 6 Cols: Open Editorial Typography with Generous Line-Height & Rhythm */}
+      {/* 1. Clean Editorial Hero with Real Human Photography */}
+      <section className="relative bg-gradient-to-b from-[#F4F8FB] via-[#FBF9F5] to-white py-10 sm:py-14 lg:py-20">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            {/* Left 6 Cols: Short, Clear Copy */}
             <div className="lg:col-span-6 min-w-0">
-              {/* Wing Switcher Pill */}
+              {/* Wing Switcher */}
               <div
-                className="flex flex-col sm:inline-flex sm:flex-row items-stretch sm:items-center gap-1.5 rounded-2xl sm:rounded-full bg-white/95 border border-[#D4DFE9] p-1.5 mb-5 sm:mb-6 shadow-2xs w-full sm:w-auto max-w-full"
+                className="flex flex-col sm:inline-flex sm:flex-row items-stretch sm:items-center gap-1.5 rounded-2xl sm:rounded-full bg-white border border-[#D4DFE9] p-1.5 mb-7 shadow-2xs w-full sm:w-auto"
                 role="tablist"
                 aria-label="Choose PrepLens experience"
               >
@@ -151,13 +127,13 @@ export function LandingPage() {
                   aria-selected={activeWing === "student"}
                   onClick={() => handleSwitchWing("student")}
                   className={cn(
-                    "inline-flex items-center justify-center sm:justify-start gap-2 rounded-xl sm:rounded-full px-3.5 sm:px-4 min-h-[44px] sm:min-h-0 py-2 text-xs font-bold transition-all cursor-pointer",
+                    "inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-full px-4 min-h-[42px] sm:min-h-0 py-2 text-xs font-bold transition-all cursor-pointer",
                     activeWing === "student"
-                      ? "bg-[#16325C] text-white shadow-xs"
+                      ? "bg-[#16325C] text-white"
                       : "text-slate-600 hover:text-[#16325C]"
                   )}
                 >
-                  <GraduationCap className="w-4 h-4 shrink-0" />
+                  <GraduationCap className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                   <span>Students · Class 9–12, JEE &amp; NEET</span>
                 </button>
                 <button
@@ -166,37 +142,36 @@ export function LandingPage() {
                   aria-selected={activeWing === "dev"}
                   onClick={() => handleSwitchWing("dev")}
                   className={cn(
-                    "inline-flex items-center justify-center sm:justify-start gap-2 rounded-xl sm:rounded-full px-3.5 sm:px-4 min-h-[44px] sm:min-h-0 py-2 text-xs font-bold transition-all cursor-pointer",
+                    "inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-full px-4 min-h-[42px] sm:min-h-0 py-2 text-xs font-bold transition-all cursor-pointer",
                     activeWing === "dev"
-                      ? "bg-brand-coral text-white shadow-xs"
+                      ? "bg-brand-coral text-white"
                       : "text-slate-600 hover:text-brand-navy"
                   )}
                 >
-                  <Code2 className="w-4 h-4 shrink-0" />
-                  <span>Developers · GitHub AI &amp; 12 Tracks</span>
+                  <Code2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                  <span>Developers · Coding &amp; Jobs</span>
                 </button>
               </div>
 
               {activeWing === "student" ? (
                 <div>
-                  <div className="inline-flex items-center gap-2 rounded-full bg-[#EAF1F6] border border-[#CFE0EC] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#16325C] mb-4">
-                    <Sparkles className="w-3.5 h-3.5 text-brand-coral" />
-                    Anti-Distraction Exam Preparation OS
-                  </div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-brand-coral mb-3">
+                    Class 9–12 · JEE · NEET
+                  </p>
 
-                  <h1 className="text-[clamp(1.55rem,4.4vw,3.4rem)] font-serif text-brand-navy tracking-[-0.01em] leading-[1.2] mb-3.5 sm:mb-5">
-                    Crack Boards, NEET &amp;{" "}
-                    <span className="text-brand-coral">JEE Without Distractions.</span>
+                  <h1 className="text-3xl sm:text-4xl lg:text-[3.25rem] font-serif text-brand-navy tracking-tight leading-[1.15] mb-4 sm:mb-5">
+                    Study Without Distractions.{" "}
+                    <span className="text-brand-coral">Score Higher.</span>
                   </h1>
 
-                  <p className="text-sm sm:text-base lg:text-[17px] text-slate-600 leading-[1.6] sm:leading-[1.72] max-w-xl mb-5 sm:mb-7">
-                    Stop losing hours to YouTube shorts and messy watermarked Telegram PDFs. Study CBSE &amp; NCERT chapters, solve step-marking Smart PYQs, track Mistakes, and follow an adaptive roadmap in one clean workspace.
+                  <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-lg mb-7">
+                    Clean NCERT notes, real past exam papers, and a focus timer — all in one ad-free place.
                   </p>
 
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 mb-8">
                     <Link to="/learn/syllabus">
-                      <Button className="w-full sm:w-auto h-12 px-7 rounded-full font-bold text-xs uppercase tracking-wider bg-[#16325C] hover:bg-[#0F2445] text-white shadow-sm cursor-pointer">
-                        Open Student Hub <ArrowRight className="ml-2 w-4 h-4" />
+                      <Button className="w-full sm:w-auto h-12 px-7 rounded-full font-bold text-xs uppercase tracking-wider bg-[#16325C] hover:bg-[#0F2445] text-white cursor-pointer">
+                        Start Studying Free <ArrowRight className="ml-2 w-4 h-4" />
                       </Button>
                     </Link>
                     <Link to="/learn/pyq">
@@ -204,70 +179,43 @@ export function LandingPage() {
                         variant="outline"
                         className="w-full sm:w-auto h-12 px-7 rounded-full font-bold text-xs uppercase tracking-wider bg-white border-[#C9DAE6] text-[#16325C] hover:bg-[#EAF1F6] cursor-pointer"
                       >
-                        Try Smart PYQs Free
+                        Solve Past Papers
                       </Button>
                     </Link>
                   </div>
 
-                  {/* Airy 2x2 Feature Highlights (Zero Cramped 4-Col Collision) */}
-                  <div className="pt-6 border-t border-[#DCE5EC] grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
-                    <div className="flex items-start gap-3">
-                      <span className="w-8 h-8 rounded-xl bg-[#EAF1F6] text-[#16325C] flex items-center justify-center shrink-0">
-                        <Clock className="w-4 h-4" />
-                      </span>
-                      <div className="space-y-0.5">
-                        <p className="text-[13px] font-bold text-[#16325C]">Zero Ads &amp; Shorts</p>
-                        <p className="text-xs text-slate-500 leading-relaxed">Built-in 25m Focus Timer &amp; clean PDFs</p>
+                  <div className="pt-6 border-t border-[#DCE5EC] grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm text-slate-700">
+                    {[
+                      "No ads or YouTube shorts",
+                      "Past papers with step answers",
+                      "Save & revise wrong questions",
+                      "Monthly topper cash prizes",
+                    ].map((item) => (
+                      <div key={item} className="flex items-center gap-2.5">
+                        <Check className="w-4 h-4 text-emerald-600 shrink-0" strokeWidth={2.25} />
+                        <span>{item}</span>
                       </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <span className="w-8 h-8 rounded-xl bg-brand-coral/10 text-brand-coral flex items-center justify-center shrink-0">
-                        <FileText className="w-4 h-4" />
-                      </span>
-                      <div className="space-y-0.5">
-                        <p className="text-[13px] font-bold text-[#16325C]">CBSE Step Marking</p>
-                        <p className="text-xs text-slate-500 leading-relaxed">Half-mark examiner split &amp; NCERT traps</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-                        <BookmarkCheck className="w-4 h-4" />
-                      </span>
-                      <div className="space-y-0.5">
-                        <p className="text-[13px] font-bold text-[#16325C]">Mistake Locker + Heatmap</p>
-                        <p className="text-xs text-slate-500 leading-relaxed">Auto-rebalances missed days automatically</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                        <Trophy className="w-4 h-4" />
-                      </span>
-                      <div className="space-y-0.5">
-                        <p className="text-[13px] font-bold text-[#16325C]">₹2,100 Topper Cash Awards</p>
-                        <p className="text-xs text-slate-500 leading-relaxed">Monthly streak prizes + referral XP</p>
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 </div>
               ) : (
                 <div>
-                  <div className="inline-flex items-center gap-2 rounded-full bg-brand-coral/10 border border-brand-coral/25 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-coral mb-4">
-                    <GitBranch className="w-3.5 h-3.5" />
-                    Engineering Intelligence &amp; Career Suite
-                  </div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-brand-coral mb-3">
+                    For Software Developers
+                  </p>
 
-                  <h1 className="text-[clamp(1.55rem,4.4vw,3.4rem)] font-serif text-brand-navy tracking-[-0.01em] leading-[1.2] mb-3.5 sm:mb-5">
-                    Prove Your Code.{" "}
-                    <span className="text-brand-coral">Ship Your Career.</span>
+                  <h1 className="text-3xl sm:text-4xl lg:text-[3.25rem] font-serif text-brand-navy tracking-tight leading-[1.15] mb-4 sm:mb-5">
+                    Build Real Projects.{" "}
+                    <span className="text-brand-coral">Get Hired Faster.</span>
                   </h1>
 
-                  <p className="text-sm sm:text-base lg:text-[17px] text-slate-600 leading-[1.6] sm:leading-[1.72] max-w-xl mb-5 sm:mb-7">
-                    Run transient in-memory GitHub code &amp; security audits, verify ATS resume claims against actual shipped repos, practice adaptive AI technical interviews, and earn human-reviewed Capstone certificates.
+                  <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-lg mb-7">
+                    Review your GitHub code, match your resume to job roles, and earn engineer-reviewed certificates.
                   </p>
 
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 mb-8">
                     <Link to="/login">
-                      <Button className="w-full sm:w-auto h-12 px-7 rounded-full font-bold text-xs uppercase tracking-wider bg-brand-coral hover:bg-[#e55d4b] text-white shadow-sm cursor-pointer">
+                      <Button className="w-full sm:w-auto h-12 px-7 rounded-full font-bold text-xs uppercase tracking-wider bg-brand-coral hover:bg-[#e55d4b] text-white cursor-pointer">
                         Developer Sign In <ArrowRight className="ml-2 w-4 h-4" />
                       </Button>
                     </Link>
@@ -276,131 +224,133 @@ export function LandingPage() {
                         variant="outline"
                         className="w-full sm:w-auto h-12 px-7 rounded-full font-bold text-xs uppercase tracking-wider bg-white border-[#C9DAE6] text-[#16325C] hover:bg-[#EAF1F6] cursor-pointer"
                       >
-                        Explore 12 Dev Tracks
+                        Explore 12 Courses
                       </Button>
                     </Link>
                   </div>
 
-                  {/* Airy 2x2 Engineering Highlights */}
-                  <div className="pt-6 border-t border-[#DCE5EC] grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
-                    <div className="flex items-start gap-3">
-                      <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-                        <ShieldCheck className="w-4 h-4" />
-                      </span>
-                      <div className="space-y-0.5">
-                        <p className="text-[13px] font-bold text-[#16325C]">Transient In-Memory Audit</p>
-                        <p className="text-xs text-slate-500 leading-relaxed">Zero repository source code retention</p>
+                  <div className="pt-6 border-t border-[#DCE5EC] grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm text-slate-700">
+                    {[
+                      "Private code (never stored)",
+                      "Resume vs job skill check",
+                      "12 guided career courses",
+                      "Verified project certificates",
+                    ].map((item) => (
+                      <div key={item} className="flex items-center gap-2.5">
+                        <Check className="w-4 h-4 text-emerald-600 shrink-0" strokeWidth={2.25} />
+                        <span>{item}</span>
                       </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <span className="w-8 h-8 rounded-xl bg-[#EAF1F6] text-[#16325C] flex items-center justify-center shrink-0">
-                        <GitBranch className="w-4 h-4" />
-                      </span>
-                      <div className="space-y-0.5">
-                        <p className="text-[13px] font-bold text-[#16325C]">ATS + JD Claim Match</p>
-                        <p className="text-xs text-slate-500 leading-relaxed">Skills cross-checked against real commits</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <span className="w-8 h-8 rounded-xl bg-brand-coral/10 text-brand-coral flex items-center justify-center shrink-0">
-                        <Code2 className="w-4 h-4" />
-                      </span>
-                      <div className="space-y-0.5">
-                        <p className="text-[13px] font-bold text-[#16325C]">12 Structured Career Tracks</p>
-                        <p className="text-xs text-slate-500 leading-relaxed">Java 21, MERN, LangGraph AI, Go &amp; K8s</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                        <Award className="w-4 h-4" />
-                      </span>
-                      <div className="space-y-0.5">
-                        <p className="text-[13px] font-bold text-[#16325C]">48h Human Capstone Review</p>
-                        <p className="text-xs text-slate-500 leading-relaxed">Public verified badge on /verify/:id</p>
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Right 6 Cols: Interactive Workspace Stage */}
+            {/* Right 6 Cols: Real Human Photograph */}
             <div className="lg:col-span-6 min-w-0">
-              {activeWing === "student" ? (
-                <StudentStudyOsPreview />
-              ) : (
-                <DeveloperSuitePreview />
-              )}
+              <div className="relative rounded-3xl overflow-hidden border border-[#DCE5EC] bg-white shadow-[0_20px_50px_rgba(22,50,92,0.12)]">
+                <img
+                  src={
+                    activeWing === "student"
+                      ? "/images/learn-scholars-cohort.jpg"
+                      : "/images/hero-dev-coding.jpg"
+                  }
+                  alt={
+                    activeWing === "student"
+                      ? "Indian students studying together with textbooks and notes in a quiet library"
+                      : "Software developer working on a laptop at a clean wooden desk"
+                  }
+                  className="w-full h-[300px] sm:h-[380px] lg:h-[430px] object-cover object-center"
+                />
+                <div className="px-5 py-4 bg-white border-t border-[#E6EDF3] flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-[#16325C]">
+                      {activeWing === "student"
+                        ? "416+ Past Papers & Clean Notes"
+                        : "12 Career Tracks & GitHub Audits"}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {activeWing === "student"
+                        ? "Class 9–12, NEET UG & JEE Mains · Free to explore"
+                        : "Real project reviews within 48 hours"}
+                    </p>
+                  </div>
+                  <Link
+                    to={activeWing === "student" ? "/learn/syllabus" : "/courses"}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-coral hover:text-[#16325C] transition-colors shrink-0"
+                  >
+                    {activeWing === "student" ? "Open Student Hub" : "View Courses"}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Flush Proof Ribbon — Bridges Hero to Content Without Dead Whitespace */}
+      {/* 2. Clean Stats Bar */}
       <section className="bg-[#16325C] text-white border-y border-[#234579]">
-        <div className="w-full px-4 sm:px-6">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/15">
-            <div className="py-4 pr-4 lg:px-6 lg:first:pl-0">
-              <p className="text-sm sm:text-base font-bold text-white">7 Academic Tracks</p>
-              <p className="text-xs text-[#A5C5DA] mt-0.5 leading-relaxed">Class 9–12, NEET UG, JEE Mains &amp; Adv</p>
+            <div className="py-5 pr-4 lg:px-6 lg:first:pl-0">
+              <p className="text-lg sm:text-xl font-bold text-white">7 Exam Tracks</p>
+              <p className="text-xs text-[#A5C5DA] mt-0.5">Class 9–12, NEET &amp; JEE</p>
             </div>
-            <div className="py-4 pl-4 lg:px-6">
-              <p className="text-sm sm:text-base font-bold text-white">12 Developer Tracks</p>
-              <p className="text-xs text-[#A5C5DA] mt-0.5 leading-relaxed">Full Stack, AI Agents, DSA, Go &amp; Cloud</p>
+            <div className="py-5 pl-4 lg:px-6">
+              <p className="text-lg sm:text-xl font-bold text-white">416+ Past Papers</p>
+              <p className="text-xs text-[#A5C5DA] mt-0.5">With step-by-step solutions</p>
             </div>
-            <div className="py-4 pr-4 lg:px-6">
-              <p className="text-sm sm:text-base font-bold text-white">₹2,100 Top Rank Prize</p>
-              <p className="text-xs text-[#A5C5DA] mt-0.5 leading-relaxed">Monthly scholar cash awards &amp; streaks</p>
+            <div className="py-5 pr-4 lg:px-6">
+              <p className="text-lg sm:text-xl font-bold text-white">12 Dev Courses</p>
+              <p className="text-xs text-[#A5C5DA] mt-0.5">Full Stack, AI, DSA &amp; Cloud</p>
             </div>
-            <div className="py-4 pl-4 lg:px-6 lg:last:pr-0">
-              <p className="text-sm sm:text-base font-bold text-white">Zero Code Retention</p>
-              <p className="text-xs text-[#A5C5DA] mt-0.5 leading-relaxed">Transient in-memory GitHub OAuth scan</p>
+            <div className="py-5 pl-4 lg:px-6 lg:last:pr-0">
+              <p className="text-lg sm:text-xl font-bold text-white">₹2,100 Top Prize</p>
+              <p className="text-xs text-[#A5C5DA] mt-0.5">Monthly rewards for students</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. High-Contrast Asymmetric Split: Distraction Chaos vs. PrepLens Navy OS */}
-      <section className="py-6 sm:py-10 md:py-14 bg-white border-b border-[#E6E3DC]">
-        <div className="w-full px-3 sm:px-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-8">
-            <div className="max-w-2xl space-y-1.5 sm:space-y-2">
-              <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-brand-coral">
-                Why Good Students Still Lose Marks
-              </span>
-              <h2 className="fluid-h2 lg:text-4xl font-serif text-brand-navy tracking-[-0.01em] leading-[1.25]">
-                Replace Scattered Distractions with a Complete Study OS
+      {/* 3. Simple Comparison: Why Students Prefer PrepLens */}
+      <section className="py-12 sm:py-16 lg:py-20 bg-white border-b border-[#E6E3DC]">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
+            <div className="max-w-xl space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-brand-coral">
+                Why PrepLens
+              </p>
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif text-brand-navy leading-tight">
+                Less Clutter. More Focus.
               </h2>
             </div>
             <Link
               to="/features"
-              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 text-xs font-bold text-[#16325C] hover:text-brand-coral shrink-0"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#16325C] hover:text-brand-coral shrink-0"
             >
-              Inspect all 12 platform tools <ArrowRight className="w-4 h-4" />
+              See all features <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="grid lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
-            {/* Chaos Side (Left 5 Cols) */}
-            <div className="lg:col-span-5 min-w-0 rounded-2xl sm:rounded-3xl bg-[#F7F5F0] border border-[#E6E0D4] p-4 sm:p-6 lg:p-8 flex flex-col justify-between">
+          <div className="grid lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+            {/* Before PrepLens */}
+            <div className="lg:col-span-5 rounded-3xl bg-[#F7F5F0] border border-[#E6E0D4] p-6 sm:p-8 flex flex-col justify-between">
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-100/80 border border-rose-200 px-3 py-1 text-[11px] font-bold text-rose-800 mb-4">
-                  <X className="w-3.5 h-3.5" /> Typical YouTube &amp; Telegram Prep
-                </div>
-                <h3 className="font-serif text-2xl text-brand-navy leading-[1.3] mb-5">
-                  Where Focus &amp; Consistency Quietly Break
+                <p className="text-xs font-bold uppercase tracking-wider text-rose-700 mb-3">
+                  Without PrepLens
+                </p>
+                <h3 className="font-serif text-xl sm:text-2xl text-brand-navy mb-5">
+                  Where Study Time Gets Wasted
                 </h3>
-                <ul className="space-y-4 text-sm text-slate-700 leading-[1.65]">
+                <ul className="space-y-4 text-sm text-slate-700 leading-relaxed">
                   {[
-                    "Open YouTube for 1 chapter lecture → lose 90 minutes to Shorts & feed recommendations.",
-                    "Download messy Telegram/coaching PDFs filled with watermarks and missing marking keys.",
-                    "No automatic record of wrong MCQs — repeat the same conceptual traps on exam day.",
-                    "One missed week makes rigid static PDF timetables useless, triggering backlog stress.",
+                    "YouTube lectures lead straight to Shorts and distractions.",
+                    "Telegram PDFs are messy and miss marking keys.",
+                    "Wrong answers get forgotten before the real exam.",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-3">
-                      <span className="w-5 h-5 rounded-full bg-rose-200/70 text-rose-700 flex items-center justify-center shrink-0 mt-1">
-                        <X className="w-3 h-3" />
-                      </span>
+                      <X className="w-4 h-4 text-rose-600 shrink-0 mt-1" strokeWidth={2.25} />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -408,122 +358,100 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* PrepLens OS Side (Right 7 Cols — Deep Navy Contrast Card) */}
-            <div className="lg:col-span-7 min-w-0 rounded-2xl sm:rounded-3xl bg-[#16325C] text-white p-4 sm:p-6 lg:p-8 shadow-sm flex flex-col justify-between">
+            {/* With PrepLens */}
+            <div className="lg:col-span-7 rounded-3xl bg-[#16325C] text-white p-6 sm:p-8 flex flex-col justify-between">
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-bold text-emerald-300 mb-3 sm:mb-4">
-                  <Check className="w-3.5 h-3.5" /> PrepLens Anti-Distraction OS
-                </div>
-                <h3 className="font-serif text-xl sm:text-[1.75rem] text-white leading-[1.3] mb-4 sm:mb-5">
-                  Built to Keep You Locked In Till Exam Day
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-3">
+                  With PrepLens
+                </p>
+                <h3 className="font-serif text-xl sm:text-2xl text-white mb-6">
+                  One Calm Workspace Until Exam Day
                 </h3>
-                <div className="mobile-swipe-row sm:grid sm:grid-cols-2 gap-3 sm:gap-4 text-sm leading-[1.65]">
+                <div className="grid sm:grid-cols-2 gap-4">
                   {[
                     {
-                      title: "All-in-One Topic Studio",
-                      body: "Lectures, Master Notes PDFs, Formulas & NCERT Line-Traps without ever leaving your study tab.",
+                      title: "Clean Study Notes",
+                      body: "Chapter notes, formulas, and lectures in one tab.",
                     },
                     {
-                      title: "Step-Marking Smart PYQs",
-                      body: "Sanitized question archives with CBSE half-mark splits, examiner pitfalls, and timed CBT mode.",
+                      title: "Past Papers + Keys",
+                      body: "Real board & entrance papers with step marking.",
                     },
                     {
-                      title: "Mistake Locker + Heatmap",
-                      body: "Every wrong MCQ routes straight into Mistake Locker recovery drills synced with your weak topics.",
+                      title: "Mistake Tracker",
+                      body: "Wrong MCQs are saved so you revise them daily.",
                     },
                     {
-                      title: "AI Self-Healing Roadmap",
-                      body: "Missed 2 study days? Rebalance your daily schedule around your actual exam countdown in 1 click.",
+                      title: "Flexible Study Plan",
+                      body: "Missed a day? Your schedule adjusts in 1 click.",
                     },
                   ].map((point) => (
                     <div
                       key={point.title}
-                      className="rounded-2xl bg-[#0F2344] border border-white/10 p-4 space-y-1.5"
+                      className="rounded-2xl bg-[#0F2344] border border-white/10 p-4 space-y-1"
                     >
                       <div className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <p className="font-bold text-white text-[13px]">{point.title}</p>
+                        <Check className="w-4 h-4 text-emerald-400 shrink-0" strokeWidth={2.25} />
+                        <p className="font-bold text-white text-sm">{point.title}</p>
                       </div>
                       <p className="text-xs text-white/75 leading-relaxed">{point.body}</p>
                     </div>
                   ))}
                 </div>
               </div>
-
-              <div className="pt-5 mt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-[#A5C5DA]">
-                  Guest-friendly Syllabus &amp; Smart PYQs · Zero ads inside study tabs
-                </span>
-                <Link
-                  to="/learn/syllabus"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-white hover:text-brand-coral transition-colors"
-                >
-                  Open Student Study Hub <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Architectural Track Directory: 7 Academic Chips + Clean Dev Ledger */}
-      <section className="py-6 sm:py-10 md:py-14 bg-[#F7F5F0] border-b border-[#E6E3DC]">
-        <div className="w-full px-3 sm:px-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-8">
-            <div className="max-w-2xl space-y-1.5 sm:space-y-2">
-              <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#4A7B9D]">
-                19 Structured Tracks Across 2 Independent Portals
-              </span>
-              <h2 className="fluid-h2 lg:text-4xl font-serif text-brand-navy tracking-[-0.01em] leading-[1.25]">
-                Jump Straight Into Your Track
-              </h2>
-            </div>
-            <p className="text-sm text-slate-600 max-w-md leading-relaxed">
-              Students work strictly inside PrepLens Learn. Developers work inside the Engineering Portal — zero workspace overlap.
+      {/* 4. Choose Your Track */}
+      <section className="py-12 sm:py-16 lg:py-20 bg-[#F7F5F0] border-b border-[#E6E3DC]">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="max-w-xl space-y-2 mb-8 sm:mb-10">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#4A7B9D]">
+              19 Guided Tracks
             </p>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif text-brand-navy leading-tight">
+              Pick Your Class or Career Track
+            </h2>
           </div>
 
-          <div className="grid lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
-            {/* Academic Wing (Left 6 Cols) */}
-            <div className="lg:col-span-6 min-w-0 bg-white rounded-2xl sm:rounded-3xl border border-[#DCE5EC] p-4 sm:p-6 lg:p-7 flex flex-col justify-between">
+          <div className="grid lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+            {/* Academic Wing */}
+            <div className="lg:col-span-6 bg-white rounded-3xl border border-[#DCE5EC] p-6 sm:p-8 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between gap-3 mb-5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#EAF1F6] text-[#16325C] flex items-center justify-center shrink-0">
-                      <BookOpen className="w-5 h-5" />
-                    </div>
-                    <div className="space-y-0.5">
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#4A7B9D]">
-                        Academic &amp; Entrance Portal
-                      </span>
-                      <h3 className="font-serif text-xl sm:text-2xl text-brand-navy leading-[1.28]">
-                        PrepLens Learn (7 Tracks)
-                      </h3>
-                    </div>
+                <div className="flex items-center justify-between gap-3 mb-6">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#4A7B9D]">
+                      For Students
+                    </p>
+                    <h3 className="font-serif text-xl sm:text-2xl text-brand-navy mt-0.5">
+                      Class 9–12, JEE &amp; NEET
+                    </h3>
                   </div>
                   <Link
                     to="/learn/pyq"
                     className="text-xs font-bold text-[#16325C] hover:text-brand-coral shrink-0"
                   >
-                    Smart PYQs →
+                    Past Papers →
                   </Link>
                 </div>
 
-                <div className="mobile-swipe-row sm:grid sm:grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3 mb-5 sm:mb-6">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
                   {ACADEMIC_TRACK_CHIPS.map((track) => (
                     <button
                       key={track.goal}
                       type="button"
                       onClick={() => handleOpenAcademicTrack(track.goal)}
-                      className="rounded-2xl border border-[#DCE5EC] bg-[#F7FAFC] hover:bg-[#16325C] hover:text-white hover:border-[#16325C] p-3.5 min-h-[44px] text-left transition-all group cursor-pointer space-y-1"
+                      className="rounded-2xl border border-[#DCE5EC] bg-[#F7FAFC] hover:bg-[#16325C] hover:text-white hover:border-[#16325C] p-3.5 text-left transition-colors group cursor-pointer space-y-1"
                     >
-                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#4A7B9D] group-hover:text-[#A5C5DA]">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#4A7B9D] group-hover:text-[#A5C5DA]">
                         {track.badge}
                       </span>
-                      <p className="text-sm font-bold text-[#16325C] group-hover:text-white leading-snug">
+                      <p className="text-sm font-bold text-[#16325C] group-hover:text-white">
                         {track.label}
                       </p>
-                      <p className="text-xs text-slate-500 group-hover:text-white/80 leading-snug">
+                      <p className="text-xs text-slate-500 group-hover:text-white/80">
                         {track.sub}
                       </p>
                     </button>
@@ -532,8 +460,8 @@ export function LandingPage() {
               </div>
 
               <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-slate-500 leading-relaxed">
-                  Guest exploration free · Yearly passes from ₹999
+                <span className="text-xs text-slate-500">
+                  Free to explore · Passes from ₹999/yr
                 </span>
                 <Link to="/learn/syllabus">
                   <Button className="h-10 px-5 rounded-xl bg-[#16325C] hover:bg-[#0F2445] text-white text-xs font-bold cursor-pointer">
@@ -543,28 +471,23 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Developer Wing (Right 6 Cols — Clean Architectural Ledger Rows) */}
-            <div className="lg:col-span-6 min-w-0 bg-white rounded-2xl sm:rounded-3xl border border-[#DCE5EC] p-4 sm:p-6 lg:p-7 flex flex-col justify-between">
+            {/* Developer Wing */}
+            <div className="lg:col-span-6 bg-white rounded-3xl border border-[#DCE5EC] p-6 sm:p-8 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between gap-3 mb-5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-brand-coral/10 text-brand-coral flex items-center justify-center shrink-0">
-                      <Code2 className="w-5 h-5" />
-                    </div>
-                    <div className="space-y-0.5">
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-brand-coral">
-                        Software Engineering Portal
-                      </span>
-                      <h3 className="font-serif text-xl sm:text-2xl text-brand-navy leading-[1.28]">
-                        Developer Suite (12 Career Tracks)
-                      </h3>
-                    </div>
+                <div className="flex items-center justify-between gap-3 mb-6">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-brand-coral">
+                      For Developers
+                    </p>
+                    <h3 className="font-serif text-xl sm:text-2xl text-brand-navy mt-0.5">
+                      12 Job-Ready Courses
+                    </h3>
                   </div>
                   <Link
                     to="/repositories"
                     className="text-xs font-bold text-brand-coral hover:text-brand-navy shrink-0"
                   >
-                    Repo Audits →
+                    Code Audit →
                   </Link>
                 </div>
 
@@ -575,22 +498,20 @@ export function LandingPage() {
                       <Link
                         key={pillar.title}
                         to={pillar.href}
-                        className="py-3.5 flex items-start justify-between gap-4 hover:bg-[#FAFBFD] px-2 -mx-2 rounded-xl transition-colors group"
+                        className="py-3.5 flex items-center justify-between gap-4 hover:bg-[#FAFBFD] px-2 -mx-2 rounded-xl transition-colors group"
                       >
-                        <div className="flex items-start gap-3 min-w-0">
-                          <span className="w-8 h-8 rounded-lg bg-brand-cream border border-[#E6E3DC] text-brand-coral flex items-center justify-center shrink-0 mt-0.5">
-                            <Icon className="w-4 h-4" />
-                          </span>
-                          <div className="space-y-1 min-w-0">
-                            <p className="text-sm font-bold text-brand-navy group-hover:text-brand-coral transition-colors leading-snug">
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <Icon className="w-5 h-5 text-[#16325C] group-hover:text-brand-coral shrink-0" strokeWidth={1.75} />
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-brand-navy group-hover:text-brand-coral transition-colors">
                               {pillar.title}
                             </p>
-                            <p className="text-xs text-slate-600 leading-relaxed">
+                            <p className="text-xs text-slate-500 truncate">
                               {pillar.stack}
                             </p>
                           </div>
                         </div>
-                        <span className="text-[11px] font-bold text-[#16325C] bg-[#EAF1F6] px-2.5 py-1 rounded-full shrink-0 mt-0.5">
+                        <span className="text-[11px] font-bold text-[#16325C] bg-[#EAF1F6] px-2.5 py-1 rounded-full shrink-0">
                           {pillar.tracks}
                         </span>
                       </Link>
@@ -600,12 +521,12 @@ export function LandingPage() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-slate-500 leading-relaxed">
-                  48h human capstone review · Track &amp; Dev Pro options
+                <span className="text-xs text-slate-500">
+                  48h project review · Verified certificate
                 </span>
                 <Link to="/courses">
                   <Button className="h-10 px-5 rounded-xl bg-brand-coral hover:bg-[#e55d4b] text-white text-xs font-bold cursor-pointer">
-                    Browse 12 Dev Tracks
+                    Browse 12 Courses
                   </Button>
                 </Link>
               </div>
@@ -614,46 +535,44 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 4. Contrasting Verified Outcomes Band (Warm Scholar Awards vs. Dark Dev Capstone Studio) */}
-      <section className="py-6 sm:py-10 md:py-14 bg-white border-b border-[#E6E3DC]">
-        <div className="w-full px-3 sm:px-6">
-          <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
-            {/* Student Monthly Awards (Warm Editorial Highlight) */}
-            <div className="min-w-0 rounded-2xl sm:rounded-3xl bg-[#FDF8EE] border border-[#EADBC0] p-4 sm:p-6 lg:p-8 flex flex-col justify-between">
+      {/* 5. Rewards & Real Mentorship (With Real Human Photo) */}
+      <section className="py-12 sm:py-16 lg:py-20 bg-white border-b border-[#E6E3DC]">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="grid md:grid-cols-2 gap-6 lg:gap-8">
+            {/* Student Monthly Awards */}
+            <div className="rounded-3xl bg-[#FDF8EE] border border-[#EADBC0] p-6 sm:p-8 flex flex-col justify-between">
               <div>
-                <div className="inline-flex items-center gap-2 rounded-full bg-amber-100 border border-amber-300/60 px-3 py-1 text-[11px] font-bold text-amber-900 mb-3 sm:mb-4">
-                  <Trophy className="w-3.5 h-3.5 text-amber-700" /> Student Habit &amp; Cash Rewards
+                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-800 mb-3">
+                  <Trophy className="w-4 h-4 text-amber-700" strokeWidth={1.75} />
+                  Student Monthly Rewards
                 </div>
-                <h2 className="font-serif fluid-h2 sm:text-3xl text-brand-navy leading-[1.28] mb-2.5 sm:mb-3">
-                  Daily Streaks That Reward Consistency
+                <h2 className="font-serif text-2xl sm:text-3xl text-brand-navy leading-snug mb-3">
+                  Stay Consistent. Win Monthly Prizes.
                 </h2>
-                <p className="text-sm text-slate-600 leading-[1.6] sm:leading-[1.7] mb-4 sm:mb-6">
-                  Consistent Daily PYQs, Mock Tests, and Mistake Locker drills earn Leaderboard XP. Top 3 monthly eligible Premium scholars win cash awards and trophies, plus +200 XP on referrals.
+                <p className="text-sm text-slate-600 leading-relaxed mb-6">
+                  Practice daily papers and mock tests to climb the leaderboard. Top 3 students each month win cash prizes.
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-5 sm:mb-6 text-center">
-                  <div className="rounded-2xl bg-white border border-[#EADBC0] p-3.5 space-y-1">
-                    <p className="text-[11px] font-bold uppercase text-amber-700">1st Place</p>
-                    <p className="text-xl font-black text-[#16325C]">₹2,100</p>
-                    <p className="text-[11px] text-slate-500">+ Trophy</p>
+                <div className="grid grid-cols-3 gap-3 mb-6 text-center">
+                  <div className="rounded-2xl bg-white border border-[#EADBC0] p-3.5">
+                    <p className="text-[11px] font-bold uppercase text-amber-700">1st</p>
+                    <p className="text-lg sm:text-xl font-black text-[#16325C] mt-0.5">₹2,100</p>
                   </div>
-                  <div className="rounded-2xl bg-white border border-[#EADBC0] p-3.5 space-y-1">
-                    <p className="text-[11px] font-bold uppercase text-[#4A7B9D]">2nd Place</p>
-                    <p className="text-xl font-black text-[#16325C]">₹1,100</p>
-                    <p className="text-[11px] text-slate-500">Monthly</p>
+                  <div className="rounded-2xl bg-white border border-[#EADBC0] p-3.5">
+                    <p className="text-[11px] font-bold uppercase text-[#4A7B9D]">2nd</p>
+                    <p className="text-lg sm:text-xl font-black text-[#16325C] mt-0.5">₹1,100</p>
                   </div>
-                  <div className="rounded-2xl bg-white border border-[#EADBC0] p-3.5 space-y-1">
-                    <p className="text-[11px] font-bold uppercase text-brand-coral">3rd Place</p>
-                    <p className="text-xl font-black text-[#16325C]">₹500</p>
-                    <p className="text-[11px] text-slate-500">Monthly</p>
+                  <div className="rounded-2xl bg-white border border-[#EADBC0] p-3.5">
+                    <p className="text-[11px] font-bold uppercase text-brand-coral">3rd</p>
+                    <p className="text-lg sm:text-xl font-black text-[#16325C] mt-0.5">₹500</p>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2">
+              <div className="flex flex-wrap items-center gap-4">
                 <Link to="/learn/leaderboard">
                   <Button className="h-10 px-5 rounded-xl bg-[#16325C] text-white hover:bg-[#0F2445] font-bold text-xs cursor-pointer">
-                    View National Leaderboard
+                    View Leaderboard
                   </Button>
                 </Link>
                 <Link
@@ -665,99 +584,94 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Developer Capstone Review Studio (Deep Slate Contrast) */}
-            <div className="min-w-0 rounded-2xl sm:rounded-3xl bg-[#0F172A] text-white border border-slate-800 p-4 sm:p-6 lg:p-8 flex flex-col justify-between">
-              <div>
-                <div className="inline-flex items-center gap-2 rounded-full bg-brand-coral/20 border border-brand-coral/40 px-3 py-1 text-[11px] font-bold text-brand-coral mb-4">
-                  <Award className="w-3.5 h-3.5" /> Mentored Developer Internships
-                </div>
-                <h2 className="font-serif text-2xl sm:text-3xl text-white leading-[1.28] mb-3">
-                  Build Real Capstones. Get Reviewed in 48 Hours.
-                </h2>
-                <p className="text-sm text-slate-300 leading-[1.7] mb-6">
-                  Enroll per career track (₹999), learn in distraction-free Focus Mode, push your capstone architecture to GitHub, and get reviewed by engineers for a LinkedIn-ready /verify/:id certificate.
-                </p>
-
-                <div className="grid sm:grid-cols-2 gap-3 mb-6 text-xs">
-                  <div className="rounded-2xl bg-white/[0.06] border border-white/10 p-4 flex items-start gap-3">
-                    <FileText className="w-4 h-4 text-brand-coral shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                      <p className="font-bold text-white text-[13px]">Actionable Code Feedback</p>
-                      <p className="text-slate-300 leading-relaxed">Unlimited free resubmissions</p>
-                    </div>
-                  </div>
-                  <div className="rounded-2xl bg-white/[0.06] border border-white/10 p-4 flex items-start gap-3">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                      <p className="font-bold text-white text-[13px]">Public Certificate ID</p>
-                      <p className="text-slate-300 leading-relaxed">Verifiable on /verify/:id</p>
-                    </div>
-                  </div>
-                </div>
+            {/* Developer Capstone Review with Real Photo */}
+            <div className="rounded-3xl bg-[#0F172A] text-white border border-slate-800 overflow-hidden flex flex-col justify-between">
+              <div className="h-44 sm:h-48 w-full overflow-hidden border-b border-white/10">
+                <img
+                  src="/assets/features/mock-interview.jpg"
+                  alt="Developer practicing technical interview and project review on video call"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover object-top"
+                />
               </div>
+              <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-coral mb-2.5">
+                    <Award className="w-4 h-4" strokeWidth={1.75} />
+                    Developer Certificates
+                  </div>
+                  <h2 className="font-serif text-2xl sm:text-3xl text-white leading-snug mb-3">
+                    Real Project Reviews in 48 Hours.
+                  </h2>
+                  <p className="text-sm text-slate-300 leading-relaxed mb-6">
+                    Pick a ₹999 course, push your final project to GitHub, and get engineer feedback plus a verified certificate link.
+                  </p>
+                </div>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <Link to="/courses">
-                  <Button className="h-10 px-5 rounded-xl bg-brand-coral hover:bg-[#e55d4b] text-white font-bold text-xs cursor-pointer">
-                    Enroll in a Track — ₹999
-                  </Button>
-                </Link>
-                <Link
-                  to="/dev-pricing"
-                  className="text-xs font-bold text-[#8DB4C9] hover:text-white transition-colors"
-                >
-                  Compare Dev Pro (₹499/mo) →
-                </Link>
+                <div className="flex flex-wrap items-center gap-4">
+                  <Link to="/courses">
+                    <Button className="h-10 px-5 rounded-xl bg-brand-coral hover:bg-[#e55d4b] text-white font-bold text-xs cursor-pointer">
+                      Enroll in a Track — ₹999
+                    </Button>
+                  </Link>
+                  <Link
+                    to="/dev-pricing"
+                    className="text-xs font-bold text-[#8DB4C9] hover:text-white transition-colors"
+                  >
+                    Dev Pro (₹399/mo) →
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 5. Transparent INR Plans Card + Open Editorial FAQ */}
-      <section className="py-6 sm:py-10 md:py-14 bg-[#FBF9F5]">
-        <div className="w-full px-3 sm:px-6">
-          <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-start">
-            {/* Left 5 Cols: Real INR Plans Summary */}
-            <div className="lg:col-span-5 min-w-0 space-y-5">
+      {/* 6. Simple Pricing + Short FAQs */}
+      <section className="py-12 sm:py-16 lg:py-20 bg-[#FBF9F5]">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+            {/* Pricing Summary */}
+            <div className="lg:col-span-5 space-y-5">
               <div className="space-y-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-brand-coral">
-                  Zero Hidden Subscriptions
-                </span>
-                <h2 className="font-serif text-2xl sm:text-4xl text-brand-navy leading-[1.25]">
-                  Honest INR Plans
+                <p className="text-xs font-bold uppercase tracking-wider text-brand-coral">
+                  Simple Pricing
+                </p>
+                <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl text-brand-navy leading-tight">
+                  Start Free. Upgrade Anytime.
                 </h2>
-                <p className="text-sm text-slate-600 leading-[1.7]">
-                  Start free on both wings. Unlock full exams or engineering tracks via Razorpay (UPI / Cards / NetBanking).
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Pay securely in INR via UPI, Cards, or NetBanking.
                 </p>
               </div>
 
-              <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#DCE5EC] p-4 sm:p-6 shadow-2xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 border-b border-slate-100 pb-4">
-                  <div className="space-y-1">
-                    <p className="text-[11px] font-bold text-[#4A7B9D] uppercase tracking-wider">Student Passes</p>
-                    <p className="font-serif text-lg sm:text-xl text-brand-navy leading-snug">Class 9–12, JEE &amp; NEET</p>
+              <div className="bg-white rounded-3xl border border-[#DCE5EC] p-6 space-y-4">
+                <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                  <div>
+                    <p className="text-xs font-bold text-[#4A7B9D] uppercase">Students</p>
+                    <p className="font-serif text-lg text-brand-navy">Class 9–12, JEE &amp; NEET</p>
                   </div>
-                  <div className="sm:text-right shrink-0 space-y-0.5">
-                    <p className="text-lg sm:text-xl font-black text-[#16325C]">₹999 – ₹1,499</p>
-                    <p className="text-xs text-slate-500">per academic year</p>
+                  <div className="text-right shrink-0">
+                    <p className="text-lg font-black text-[#16325C]">₹999 – ₹1,499</p>
+                    <p className="text-xs text-slate-500">per year</p>
                   </div>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 pb-1">
-                  <div className="space-y-1">
-                    <p className="text-[11px] font-bold text-brand-coral uppercase tracking-wider">Developer Wing</p>
-                    <p className="font-serif text-lg sm:text-xl text-brand-navy leading-snug">Career Tracks &amp; Dev Pro</p>
+                <div className="flex items-center justify-between gap-4 pb-1">
+                  <div>
+                    <p className="text-xs font-bold text-brand-coral uppercase">Developers</p>
+                    <p className="font-serif text-lg text-brand-navy">Courses &amp; Dev Pro</p>
                   </div>
-                  <div className="sm:text-right shrink-0 space-y-0.5">
-                    <p className="text-lg sm:text-xl font-black text-[#16325C]">₹999 / track</p>
-                    <p className="text-xs text-slate-500">Dev Pro ₹499/mo · ₹3,999/yr</p>
+                  <div className="text-right shrink-0">
+                    <p className="text-lg font-black text-[#16325C]">₹999 / track</p>
+                    <p className="text-xs text-slate-500">Dev Pro ₹399/mo · ₹3,199/yr</p>
                   </div>
                 </div>
 
                 <div className="pt-2 flex flex-col sm:flex-row gap-3">
                   <Link to="/pricing" className="flex-1">
                     <Button className="w-full h-11 rounded-xl bg-[#16325C] hover:bg-[#0F2445] text-white text-xs font-bold cursor-pointer">
-                      Compare All Plans
+                      Compare Plans
                     </Button>
                   </Link>
                   <Link to="/learn/pricing" className="flex-1">
@@ -765,24 +679,24 @@ export function LandingPage() {
                       variant="outline"
                       className="w-full h-11 rounded-xl border-[#C9DAE6] text-[#16325C] hover:bg-[#EAF1F6] text-xs font-bold cursor-pointer"
                     >
-                      Student Checkout
+                      Student Passes
                     </Button>
                   </Link>
                 </div>
               </div>
             </div>
 
-            {/* Right 7 Cols: Open Editorial FAQ Accordion (Directly on Page Canvas, Distinct from Subpage Cards) */}
-            <div className="lg:col-span-7 min-w-0">
+            {/* Short FAQs */}
+            <div className="lg:col-span-7">
               <div className="flex items-center justify-between gap-3 mb-4 pb-4 border-b border-[#E2DFD7]">
-                <h2 className="font-serif text-2xl sm:text-3xl text-brand-navy leading-[1.28]">
-                  Quick Answers
+                <h2 className="font-serif text-2xl sm:text-3xl text-brand-navy">
+                  Common Questions
                 </h2>
                 <Link
                   to="/faq"
                   className="text-xs font-bold text-brand-coral hover:text-brand-navy shrink-0"
                 >
-                  View all 12 FAQs →
+                  All FAQs →
                 </Link>
               </div>
 
@@ -793,10 +707,10 @@ export function LandingPage() {
                     value={`faq-${i}`}
                     className="border-b border-[#E2DFD7] last:border-0"
                   >
-                    <AccordionTrigger className="text-left font-serif text-lg text-brand-navy hover:text-brand-coral hover:no-underline py-4 leading-[1.4] cursor-pointer">
+                    <AccordionTrigger className="text-left font-serif text-base sm:text-lg text-brand-navy hover:text-brand-coral hover:no-underline py-4 cursor-pointer">
                       {item.q}
                     </AccordionTrigger>
-                    <AccordionContent className="text-sm text-slate-600 leading-[1.72] pb-4">
+                    <AccordionContent className="text-sm text-slate-600 leading-relaxed pb-4">
                       {item.a}
                     </AccordionContent>
                   </AccordionItem>
@@ -807,15 +721,15 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 6. Crisp Navy Dual-Portal Footer CTA Band (Explicit text-white) */}
-      <section className="py-6 sm:py-10 bg-[#16325C] text-white border-t border-[#234579]">
-        <div className="w-full px-3 sm:px-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6">
-          <div className="space-y-1.5">
-            <h2 className="font-serif text-2xl sm:text-3xl text-white tracking-[-0.01em] leading-[1.28]">
-              Pick Your Wing and Start Free Today.
+      {/* 7. Bottom CTA */}
+      <section className="py-10 sm:py-12 bg-[#16325C] text-white border-t border-[#234579]">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="space-y-1">
+            <h2 className="font-serif text-2xl sm:text-3xl text-white">
+              Ready to Start Free Today?
             </h2>
-            <p className="text-sm text-[#B8D2E3] leading-relaxed">
-              Class 9–12, NEET &amp; JEE aspirants enter the Study Hub. Engineers start inside the Developer Portal.
+            <p className="text-sm text-[#B8D2E3]">
+              Students start in Study Hub. Developers start in the Engineering Portal.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 shrink-0 w-full md:w-auto">
@@ -826,7 +740,7 @@ export function LandingPage() {
             </Link>
             <Link to="/register">
               <Button className="w-full sm:w-auto h-11 px-6 rounded-full font-bold text-xs uppercase tracking-wider bg-brand-coral hover:bg-[#e55d4b] text-white cursor-pointer">
-                Create Developer Account
+                Developer Sign Up
               </Button>
             </Link>
           </div>
