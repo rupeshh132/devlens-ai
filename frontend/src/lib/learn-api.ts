@@ -164,6 +164,7 @@ const AUTH_LOCAL_STORAGE_KEYS = [
   'learn_subscription_plan',
   'learn_subscribed_until',
   'dismissed_phone_banner',
+  'preplens_active_focus_session',
   'preplens_user',
   'user',
 ] as const;

@@ -5,6 +5,17 @@ import { toast } from 'sonner';
 
 const FOCUS_SESSION_STORAGE_KEY = 'preplens_active_focus_session';
 
+function getCurrentFocusOwner(): string {
+  try {
+    const token = localStorage.getItem('learn_token');
+    const email = (localStorage.getItem('learn_user_email') || '').trim().toLowerCase();
+    if (!token || !email) return 'guest';
+    return email;
+  } catch {
+    return 'guest';
+  }
+}
+
 // Peaceful 3-tone synthesizer chime via Web Audio API (C5 -> E5 -> G5)
 const playCompletionChime = () => {
   try {
@@ -46,7 +57,10 @@ const saveSessionSnapshot = (data: {
     if (!data.isActive) {
       localStorage.removeItem(FOCUS_SESSION_STORAGE_KEY);
     } else {
-      localStorage.setItem(FOCUS_SESSION_STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(
+        FOCUS_SESSION_STORAGE_KEY,
+        JSON.stringify({ ...data, ownerEmail: getCurrentFocusOwner() })
+      );
     }
   } catch (e) {}
 };
@@ -71,13 +85,18 @@ export function FocusTimerWidget() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const hasStartedSessionRef = useRef<boolean>(false);
 
-  // Restore session from localStorage on mount (survives F5 / page reload)
+  // Restore session from localStorage on mount (survives F5 / page reload, strictly scoped to owner)
   useEffect(() => {
     try {
       const savedRaw = localStorage.getItem(FOCUS_SESSION_STORAGE_KEY);
       if (!savedRaw) return;
       const saved = JSON.parse(savedRaw);
-      if (saved && saved.isActive) {
+      const currentOwner = getCurrentFocusOwner();
+      if (!saved || !saved.ownerEmail || saved.ownerEmail !== currentOwner) {
+        localStorage.removeItem(FOCUS_SESSION_STORAGE_KEY);
+        return;
+      }
+      if (saved.isActive) {
         setSelectedDurationMins(saved.selectedDurationMins || 25);
         setIsStrictMode(!!saved.isStrictMode);
         setStrictModeFailed(!!saved.strictModeFailed);
