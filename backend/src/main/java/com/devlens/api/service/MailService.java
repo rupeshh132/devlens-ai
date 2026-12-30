@@ -10,12 +10,28 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class MailService {
+
+    private static final String RESEND_API_URL = "https://api.resend.com/emails";
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     private final JavaMailSender mailSender;
 
@@ -27,6 +43,9 @@ public class MailService {
 
     @Value("${app.mail.from:}")
     private String configuredFromAddress;
+
+    @Value("${app.mail.resend-api-enabled:false}")
+    private boolean resendApiEnabled = false;
 
     @Value("${app.frontend.url:http://localhost:5173}")
     private String frontendUrl;
@@ -83,11 +102,17 @@ public class MailService {
             return;
         }
         try {
+            String fromAddress = resolveFromAddress();
+            if (resendApiEnabled && "resend".equalsIgnoreCase(fromEmail != null ? fromEmail.trim() : "")) {
+                sendViaResendApi(fromAddress, to, subject, plainText, htmlBody);
+                log.info("{} email sent via Resend HTTPS API to {}", logLabel, to);
+                return;
+            }
+
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             boolean multipart = htmlBody != null && !htmlBody.isBlank();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, multipart, StandardCharsets.UTF_8.name());
 
-            String fromAddress = resolveFromAddress();
             helper.setFrom(new InternetAddress(fromAddress, SENDER_DISPLAY_NAME, StandardCharsets.UTF_8.name()));
             helper.setReplyTo(fromAddress);
             helper.setTo(to);
@@ -106,6 +131,32 @@ public class MailService {
             if (propagateFailure) {
                 throw new IllegalStateException("Unable to send verification email right now. Please try again.", e);
             }
+        }
+    }
+
+    private void sendViaResendApi(String fromAddress, String to, String subject, String plainText, String htmlBody)
+            throws Exception {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("from", SENDER_DISPLAY_NAME + " <" + fromAddress + ">");
+        payload.put("to", List.of(to));
+        payload.put("reply_to", fromAddress);
+        payload.put("subject", subject);
+        payload.put("text", plainText);
+        if (htmlBody != null && !htmlBody.isBlank()) {
+            payload.put("html", htmlBody);
+        }
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(RESEND_API_URL))
+                .timeout(Duration.ofSeconds(15))
+                .header("Authorization", "Bearer " + mailPassword.trim())
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(OBJECT_MAPPER.writeValueAsString(payload), StandardCharsets.UTF_8))
+                .build();
+
+        HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new IllegalStateException("Resend API returned status " + response.statusCode() + ": " + response.body());
         }
     }
 

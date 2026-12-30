@@ -112,7 +112,6 @@ public class OtpService {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "OTP service temporarily busy. Please try again later.");
         }
 
-        emailCooldown.put(cleanEmail, Boolean.TRUE);
         String otp = String.format("%06d", random.nextInt(1_000_000));
 
         OtpVerification verification = OtpVerification.builder()
@@ -133,6 +132,7 @@ public class OtpService {
             mailService.sendOtpEmail(cleanEmail, otp);
         }
 
+        emailCooldown.put(cleanEmail, Boolean.TRUE);
         return otp;
     }
 
