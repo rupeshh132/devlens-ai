@@ -109,10 +109,10 @@ export function LandingPage() {
 
   return (
     <PublicLayout>
-      {/* 1. Clean Editorial Hero with Left-Side Faded Photography */}
-      <section className="relative overflow-hidden bg-[#F7F9FC] py-10 sm:py-14 lg:py-20 min-h-[480px] lg:min-h-[540px] flex items-center">
-        {/* Left-Side Full-Bleed Photo Fading Smoothly Into Text */}
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-full lg:w-[60%]" aria-hidden="true">
+      {/* 1. Clean Editorial Hero: Crisp Photo on Mobile, Left-Side Faded Photo on Desktop */}
+      <section className="relative overflow-hidden bg-[#F7F9FC] py-8 sm:py-12 lg:py-20 lg:min-h-[540px] flex items-center">
+        {/* Desktop Left-Side Full-Bleed Photo Fading Smoothly Into Text */}
+        <div className="hidden lg:block pointer-events-none absolute inset-y-0 left-0 w-[60%]" aria-hidden="true">
           <img
             src={
               activeWing === "student"
@@ -120,18 +120,17 @@ export function LandingPage() {
                 : "/images/hero-dev-coding.jpg"
             }
             alt=""
-            className="w-full h-full object-cover object-left opacity-30 sm:opacity-35 lg:opacity-90"
+            className="w-full h-full object-cover object-left opacity-90"
           />
-          {/* Smooth fade from photo on left into clean canvas behind text on right */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#F7F9FC]/80 via-[#F7F9FC]/85 to-[#F7F9FC] lg:bg-gradient-to-r lg:from-[#F7F9FC]/10 lg:via-[#F7F9FC]/55 lg:to-[#F7F9FC]" />
-          <div className="hidden lg:block absolute inset-y-0 right-0 w-1/2 bg-gradient-to-r from-transparent to-[#F7F9FC]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#F7F9FC]/10 via-[#F7F9FC]/55 to-[#F7F9FC]" />
+          <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-r from-transparent to-[#F7F9FC]" />
         </div>
 
         <div className="relative z-10 w-full px-4 sm:px-6 lg:px-10">
           <div className="lg:ml-auto lg:w-[54%] min-w-0">
             {/* Wing Switcher */}
             <div
-              className="flex flex-col sm:inline-flex sm:flex-row items-stretch sm:items-center gap-1 rounded-2xl sm:rounded-full bg-white/95 backdrop-blur-xs border border-slate-200 p-1 mb-6 shadow-2xs w-full sm:w-auto"
+              className="flex flex-col sm:inline-flex sm:flex-row items-stretch sm:items-center gap-1 rounded-2xl sm:rounded-full bg-white/95 backdrop-blur-xs border border-slate-200 p-1 mb-5 sm:mb-6 shadow-2xs w-full sm:w-auto"
               role="tablist"
               aria-label="Choose PrepLens experience"
             >
@@ -141,7 +140,7 @@ export function LandingPage() {
                 aria-selected={activeWing === "student"}
                 onClick={() => handleSwitchWing("student")}
                 className={cn(
-                  "inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-full px-4 min-h-[40px] sm:min-h-0 py-2 text-xs font-semibold transition-all cursor-pointer",
+                  "inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-full px-3.5 sm:px-4 min-h-[42px] sm:min-h-0 py-2 text-xs font-semibold transition-all cursor-pointer",
                   activeWing === "student"
                     ? "bg-[#16325C] text-white"
                     : "text-slate-600 hover:text-[#16325C]"
@@ -156,7 +155,7 @@ export function LandingPage() {
                 aria-selected={activeWing === "dev"}
                 onClick={() => handleSwitchWing("dev")}
                 className={cn(
-                  "inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-full px-4 min-h-[40px] sm:min-h-0 py-2 text-xs font-semibold transition-all cursor-pointer",
+                  "inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-full px-3.5 sm:px-4 min-h-[42px] sm:min-h-0 py-2 text-xs font-semibold transition-all cursor-pointer",
                   activeWing === "dev"
                     ? "bg-brand-coral text-white"
                     : "text-slate-600 hover:text-brand-navy"
@@ -167,22 +166,39 @@ export function LandingPage() {
               </button>
             </div>
 
+            {/* Mobile & Tablet Clean Uncropped Photo */}
+            <div className="lg:hidden mb-6 rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-xs">
+              <img
+                src={
+                  activeWing === "student"
+                    ? "/images/learn-scholars-cohort.jpg"
+                    : "/images/hero-dev-coding.jpg"
+                }
+                alt={
+                  activeWing === "student"
+                    ? "Indian students studying together with textbooks and notes"
+                    : "Software developer working on a laptop at a clean wooden desk"
+                }
+                className="w-full aspect-[16/10] object-cover object-center"
+              />
+            </div>
+
             {activeWing === "student" ? (
               <div>
-                <p className="text-xs font-semibold tracking-wide text-brand-coral mb-3">
+                <p className="text-xs font-semibold tracking-wide text-brand-coral mb-2.5">
                   Class 9–12 · JEE · NEET
                 </p>
 
-                <h1 className="text-3xl sm:text-4xl lg:text-[3rem] font-serif text-[#16325C] tracking-tight leading-[1.22] mb-4">
+                <h1 className="text-[1.75rem] sm:text-4xl lg:text-[3rem] font-serif text-[#16325C] tracking-tight leading-[1.22] mb-3.5 sm:mb-4">
                   Study Without Distractions.{" "}
                   <span className="text-brand-coral">Score Higher.</span>
                 </h1>
 
-                <p className="text-base text-slate-700 leading-relaxed max-w-xl mb-7">
+                <p className="text-[15px] sm:text-base text-slate-700 leading-relaxed max-w-xl mb-6 sm:mb-7">
                   Clean NCERT notes, real past exam papers, and a built-in focus timer — all in one ad-free place.
                 </p>
 
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-8">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-7 sm:mb-8">
                   <Link to="/learn/syllabus">
                     <Button className="w-full sm:w-auto h-11 px-6 rounded-full font-semibold text-sm bg-[#16325C] hover:bg-[#0F2445] text-white cursor-pointer">
                       Start Studying Free <ArrowRight className="ml-2 w-4 h-4" />
@@ -214,20 +230,20 @@ export function LandingPage() {
               </div>
             ) : (
               <div>
-                <p className="text-xs font-semibold tracking-wide text-brand-coral mb-3">
+                <p className="text-xs font-semibold tracking-wide text-brand-coral mb-2.5">
                   For Software Developers
                 </p>
 
-                <h1 className="text-3xl sm:text-4xl lg:text-[3rem] font-serif text-[#16325C] tracking-tight leading-[1.22] mb-4">
+                <h1 className="text-[1.75rem] sm:text-4xl lg:text-[3rem] font-serif text-[#16325C] tracking-tight leading-[1.22] mb-3.5 sm:mb-4">
                   Build Real Projects.{" "}
                   <span className="text-brand-coral">Get Hired Faster.</span>
                 </h1>
 
-                <p className="text-base text-slate-700 leading-relaxed max-w-xl mb-7">
+                <p className="text-[15px] sm:text-base text-slate-700 leading-relaxed max-w-xl mb-6 sm:mb-7">
                   Review your GitHub code, match your resume to job roles, and earn engineer-reviewed certificates.
                 </p>
 
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-8">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-7 sm:mb-8">
                   <Link to="/login">
                     <Button className="w-full sm:w-auto h-11 px-6 rounded-full font-semibold text-sm bg-brand-coral hover:bg-[#e55d4b] text-white cursor-pointer">
                       Developer Sign In <ArrowRight className="ml-2 w-4 h-4" />
@@ -265,21 +281,21 @@ export function LandingPage() {
       {/* 2. Clean Stats Bar */}
       <section className="bg-[#16325C] text-white">
         <div className="w-full px-4 sm:px-6 lg:px-10">
-          <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/10">
-            <div className="py-5 pr-4 lg:px-6 lg:first:pl-0">
-              <p className="text-lg font-semibold text-white">7 Exam Tracks</p>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5 py-6 lg:py-0 lg:gap-0 lg:divide-x lg:divide-white/10">
+            <div className="lg:py-5 lg:pr-6">
+              <p className="text-base sm:text-lg font-semibold text-white">7 Exam Tracks</p>
               <p className="text-xs text-[#A5C5DA] mt-0.5">Class 9–12, NEET &amp; JEE</p>
             </div>
-            <div className="py-5 pl-4 lg:px-6">
-              <p className="text-lg font-semibold text-white">416+ Past Papers</p>
+            <div className="lg:py-5 lg:px-6">
+              <p className="text-base sm:text-lg font-semibold text-white">416+ Past Papers</p>
               <p className="text-xs text-[#A5C5DA] mt-0.5">With step-by-step solutions</p>
             </div>
-            <div className="py-5 pr-4 lg:px-6">
-              <p className="text-lg font-semibold text-white">12 Dev Courses</p>
+            <div className="lg:py-5 lg:px-6">
+              <p className="text-base sm:text-lg font-semibold text-white">12 Dev Courses</p>
               <p className="text-xs text-[#A5C5DA] mt-0.5">Full Stack, AI, DSA &amp; Cloud</p>
             </div>
-            <div className="py-5 pl-4 lg:px-6 lg:last:pr-0">
-              <p className="text-lg font-semibold text-white">₹2,100 Top Prize</p>
+            <div className="lg:py-5 lg:pl-6">
+              <p className="text-base sm:text-lg font-semibold text-white">₹2,100 Top Prize</p>
               <p className="text-xs text-[#A5C5DA] mt-0.5">Monthly rewards for students</p>
             </div>
           </div>
@@ -471,15 +487,15 @@ export function LandingPage() {
                       <Link
                         key={pillar.title}
                         to={pillar.href}
-                        className="py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/80 px-2 -mx-2 rounded-xl transition-colors group"
+                        className="py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4 hover:bg-slate-50/80 px-2 -mx-2 rounded-xl transition-colors group"
                       >
-                        <div className="flex items-center gap-3.5 min-w-0">
-                          <Icon className="w-5 h-5 text-[#16325C] group-hover:text-brand-coral shrink-0" strokeWidth={1.75} />
+                        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                          <Icon className="w-5 h-5 text-[#16325C] group-hover:text-brand-coral shrink-0 mt-0.5 sm:mt-0" strokeWidth={1.75} />
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-[#16325C] group-hover:text-brand-coral transition-colors">
                               {pillar.title}
                             </p>
-                            <p className="text-xs text-slate-500 truncate">
+                            <p className="text-xs text-slate-500 leading-relaxed">
                               {pillar.stack}
                             </p>
                           </div>
@@ -526,21 +542,21 @@ export function LandingPage() {
                   Practice daily papers and mock tests to climb the leaderboard. Top 3 students each month win cash prizes.
                 </p>
 
-                <div className="grid grid-cols-3 gap-3.5 mb-8 text-center">
-                  <div className="rounded-xl bg-white border border-amber-200/90 p-4 shadow-2xs">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">1st Place</p>
-                    <p className="text-xl sm:text-2xl font-bold text-[#16325C] mt-1">₹2,100</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">+ Trophy</p>
+                <div className="grid grid-cols-3 gap-2 sm:gap-3.5 mb-8 text-center">
+                  <div className="rounded-xl bg-white border border-amber-200/90 p-2.5 sm:p-4 shadow-2xs">
+                    <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-amber-700">1st Place</p>
+                    <p className="text-base sm:text-2xl font-bold text-[#16325C] mt-1">₹2,100</p>
+                    <p className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5">+ Trophy</p>
                   </div>
-                  <div className="rounded-xl bg-white border border-slate-200 p-4 shadow-2xs">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A7B9D]">2nd Place</p>
-                    <p className="text-xl sm:text-2xl font-bold text-[#16325C] mt-1">₹1,100</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Monthly</p>
+                  <div className="rounded-xl bg-white border border-slate-200 p-2.5 sm:p-4 shadow-2xs">
+                    <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#4A7B9D]">2nd Place</p>
+                    <p className="text-base sm:text-2xl font-bold text-[#16325C] mt-1">₹1,100</p>
+                    <p className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5">Monthly</p>
                   </div>
-                  <div className="rounded-xl bg-white border border-slate-200 p-4 shadow-2xs">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-coral">3rd Place</p>
-                    <p className="text-xl sm:text-2xl font-bold text-[#16325C] mt-1">₹500</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Monthly</p>
+                  <div className="rounded-xl bg-white border border-slate-200 p-2.5 sm:p-4 shadow-2xs">
+                    <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-brand-coral">3rd Place</p>
+                    <p className="text-base sm:text-2xl font-bold text-[#16325C] mt-1">₹500</p>
+                    <p className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5">Monthly</p>
                   </div>
                 </div>
               </div>
@@ -562,13 +578,13 @@ export function LandingPage() {
 
             {/* Developer Capstone Review with Properly Framed Real Photo */}
             <div className="rounded-2xl bg-[#F6F8FB] border border-slate-200/90 overflow-hidden flex flex-col justify-between">
-              <div className="h-52 sm:h-60 w-full overflow-hidden border-b border-slate-200/80 bg-slate-100">
+              <div className="aspect-[16/10] sm:aspect-auto sm:h-60 w-full overflow-hidden border-b border-slate-200/80 bg-slate-100">
                 <img
                   src="/assets/features/mock-interview.jpg"
                   alt="Developer practicing technical interview and project review on video call"
                   loading="lazy"
                   decoding="async"
-                  className="w-full h-full object-cover object-[center_28%]"
+                  className="w-full h-full object-cover object-[center_25%]"
                 />
               </div>
               <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between">
@@ -622,23 +638,23 @@ export function LandingPage() {
                 </p>
               </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-4">
-                <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4 border-b border-slate-100 pb-4">
                   <div>
                     <p className="text-xs font-semibold text-[#4A7B9D] uppercase">Students</p>
                     <p className="font-serif text-lg text-[#16325C]">Class 9–12, JEE &amp; NEET</p>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="sm:text-right shrink-0">
                     <p className="text-lg font-bold text-[#16325C]">₹999 – ₹1,499</p>
                     <p className="text-xs text-slate-500">per year</p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-4 pb-1">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4 pb-1">
                   <div>
                     <p className="text-xs font-semibold text-brand-coral uppercase">Developers</p>
                     <p className="font-serif text-lg text-[#16325C]">Courses &amp; Dev Pro</p>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="sm:text-right shrink-0">
                     <p className="text-lg font-bold text-[#16325C]">₹999 / track</p>
                     <p className="text-xs text-slate-500">Dev Pro ₹399/mo · ₹3,199/yr</p>
                   </div>

@@ -222,24 +222,24 @@ export function FeaturesPage() {
               <p className="text-xs font-semibold uppercase tracking-wider text-brand-coral">
                 Platform Tools
               </p>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif text-[#16325C] leading-tight">
+              <h1 className="text-[1.75rem] sm:text-4xl lg:text-5xl font-serif text-[#16325C] leading-[1.2]">
                 Everything Inside PrepLens
               </h1>
-              <p className="text-base text-slate-600 leading-relaxed">
+              <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed">
                 Two clean workspaces — one for Class 9–12, JEE &amp; NEET students, and one for software developers. Click any tool below to open it directly.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 shrink-0 w-full lg:w-auto">
               <Link to="/learn/syllabus">
-                <Button className="h-11 px-6 rounded-full bg-[#16325C] hover:bg-[#0F2445] text-white text-xs font-semibold cursor-pointer">
+                <Button className="w-full sm:w-auto h-11 px-6 rounded-full bg-[#16325C] hover:bg-[#0F2445] text-white text-xs font-semibold cursor-pointer">
                   Open Student Hub <ArrowRight className="ml-1.5 w-4 h-4" />
                 </Button>
               </Link>
               <Link to="/how-it-works">
                 <Button
                   variant="outline"
-                  className="h-11 px-6 rounded-full border-slate-300 bg-white text-[#16325C] hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                  className="w-full sm:w-auto h-11 px-6 rounded-full border-slate-300 bg-white text-[#16325C] hover:bg-slate-50 text-xs font-semibold cursor-pointer"
                 >
                   Step-by-Step Guide →
                 </Button>

@@ -229,12 +229,12 @@ export function PricingPage() {
 
           {wing === "learn" ? (
             <div className="space-y-6">
-              {/* 3 Annual Student Cards — Cleanly Above the Fold */}
-              <div className="mobile-swipe-row md:grid md:grid-cols-3 gap-3 sm:gap-5 items-stretch">
+              {/* 3 Annual Student Cards — Clean Vertical Stack on Mobile, 3-Col on Desktop */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 items-stretch">
                 {LEARN_ANNUAL_PLANS.map((plan) => (
                   <div
                     key={plan.id}
-                    className="rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col justify-between transition-all bg-white text-brand-navy border border-[#DCE5EC] shadow-2xs hover:border-[#8DB4C9] hover:shadow-md"
+                    className="rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between transition-all bg-white text-brand-navy border border-[#DCE5EC] shadow-2xs hover:border-[#8DB4C9] hover:shadow-md"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
@@ -246,15 +246,15 @@ export function PricingPage() {
                         </span>
                       </div>
 
-                      <h3 className="text-2xl font-serif mb-1.5 text-brand-navy">
+                      <h3 className="text-xl sm:text-2xl font-serif mb-1.5 text-brand-navy">
                         {plan.label}
                       </h3>
-                      <p className="text-xs sm:text-sm leading-relaxed min-h-[38px] text-slate-600">
+                      <p className="text-xs sm:text-sm leading-relaxed sm:min-h-[38px] text-slate-600">
                         {plan.description}
                       </p>
 
-                      <div className="mt-4 mb-5 pb-4 border-b border-slate-100 flex items-baseline gap-2.5">
-                        <span className="text-4xl font-black tracking-tight text-brand-navy">
+                      <div className="mt-4 mb-5 pb-4 border-b border-slate-100 flex flex-wrap items-baseline gap-2.5">
+                        <span className="text-3xl sm:text-4xl font-black tracking-tight text-brand-navy">
                           {plan.annualPrice}
                         </span>
                         <span className="text-sm line-through text-slate-400">
